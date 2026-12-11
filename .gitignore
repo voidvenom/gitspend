@@ -1,0 +1,38 @@
+# Binaries
+/diffcost
+/diffcost-*
+/dist/
+/bin/
+*.exe
+
+# Test & coverage
+coverage.out
+*.test
+
+# Exported report artifacts (keep static HTML assets trackable)
+*.pdf
+*.csv
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Local workbench configs & runtime agent state (keep AGENTS.md, CLAUDE.md, .agents/product-marketing.md trackable)
+.mcp.json
+opencode.json
+.codex/
+.claude/
+.omc/
+.serena/
+.agents/bin/
+.agents/skills/
+skills-lock.json
+
+# Local config overrides
+.env
+pricing.local.json

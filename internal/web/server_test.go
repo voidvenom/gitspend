@@ -1,0 +1,289 @@
+package web
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/voidvenom/diffcost/internal/model"
+)
+
+func webTestFixture() (model.ScanSummary, []model.Session) {
+	now := time.Date(2026, 12, 11, 14, 0, 0, 0, time.UTC)
+	sessions := []model.Session{
+		{
+			ID:                "s1",
+			Agent:             model.AgentCodex,
+			RepoName:          "diffcost",
+			GitBranch:         "main",
+			PrimaryModel:      "gpt-5.3-codex",
+			StartTime:         now.Add(-30 * time.Minute),
+			EndTime:           now,
+			CostUSD:           4.50,
+			EstimatedWasteUSD: 2.10,
+			LinesAdded:        120,
+			LinesRemoved:      30,
+			WasteSignals: []model.WasteSignal{
+				{
+					Kind:              "error_loop",
+					Severity:          "high",
+					Title:             "Tool Error Loop",
+					Detail:            "15 errors",
+					EstimatedWasteUSD: 2.10,
+					Tip:               "Stop after 3 retries",
+				},
+			},
+		},
+		{
+			ID:           "s2",
+			Agent:        model.AgentClaude,
+			RepoName:     "api-gateway",
+			GitBranch:    "feat/cache",
+			PrimaryModel: "claude-sonnet-4-5",
+			StartTime:    now.Add(-25 * time.Hour),
+			EndTime:      now.Add(-24 * time.Hour),
+			CostUSD:      2.25,
+			LinesAdded:   80,
+			LinesRemoved: 10,
+		},
+		{
+			ID:                "s3",
+			Agent:             model.AgentOpenCode,
+			RepoName:          "diffcost",
+			GitBranch:         "feat/tui",
+			PrimaryModel:      "gemini-2.5-pro",
+			StartTime:         now.Add(-2 * time.Hour),
+			EndTime:           now.Add(-1 * time.Hour),
+			CostUSD:           1.80,
+			EstimatedWasteUSD: 0.45,
+			WasteSignals: []model.WasteSignal{
+				{
+					Kind:              "low_cache_hit",
+					Severity:          "medium",
+					Title:             "Cache Miss Tax",
+					Detail:            "25% cache hit",
+					EstimatedWasteUSD: 0.45,
+					Tip:               "Keep prefix steady",
+				},
+			},
+		},
+	}
+
+	sum := model.ScanSummary{
+		GeneratedAt:       now,
+		Days:              30,
+		SessionCount:      len(sessions),
+		TotalCostUSD:      8.55,
+		EstimatedWasteUSD: 2.55,
+		WasteRatio:        2.55 / 8.55,
+		Repos: []model.RepoSummary{
+			{RepoName: "diffcost", Sessions: 2, CostUSD: 6.30, EstimatedWasteUSD: 2.55, TopAgent: model.AgentCodex},
+			{RepoName: "api-gateway", Sessions: 1, CostUSD: 2.25, TopAgent: model.AgentClaude},
+		},
+		Branches: []model.BranchSummary{
+			{RepoName: "diffcost", Branch: "main", Sessions: 1, CostUSD: 4.50, EstimatedWasteUSD: 2.10, TopAgent: model.AgentCodex},
+			{RepoName: "api-gateway", Branch: "feat/cache", Sessions: 1, CostUSD: 2.25, TopAgent: model.AgentClaude},
+			{RepoName: "diffcost", Branch: "feat/tui", Sessions: 1, CostUSD: 1.80, EstimatedWasteUSD: 0.45, TopAgent: model.AgentOpenCode},
+		},
+		TopWasteSessions: []model.Session{sessions[0], sessions[2]},
+	}
+
+	return sum, sessions
+}
+
+func assertSecurityHeaders(t *testing.T, h http.Header, isAPI bool) {
+	t.Helper()
+	if got := h.Get("X-Content-Type-Options"); got != "nosniff" {
+		t.Fatalf("expected X-Content-Type-Options=nosniff, got %q", got)
+	}
+	if got := h.Get("X-Frame-Options"); got != "DENY" {
+		t.Fatalf("expected X-Frame-Options=DENY, got %q", got)
+	}
+	if got := h.Get("Referrer-Policy"); got != "no-referrer" {
+		t.Fatalf("expected Referrer-Policy=no-referrer, got %q", got)
+	}
+
+	csp := h.Get("Content-Security-Policy")
+	if csp == "" || !strings.Contains(csp, "script-src 'self'") {
+		t.Fatalf("expected strict CSP header, got %q", csp)
+	}
+	if strings.Contains(csp, "unsafe-inline") || strings.Contains(csp, "unsafe-eval") {
+		t.Fatalf("CSP must not contain unsafe-inline or unsafe-eval: %q", csp)
+	}
+
+	if isAPI {
+		if cc := h.Get("Cache-Control"); cc != "no-store" {
+			t.Fatalf("expected Cache-Control=no-store on API response, got %q", cc)
+		}
+	}
+}
+
+func TestWebDashboardStaticAssetsAndHeaders(t *testing.T) {
+	sum, sessions := webTestFixture()
+	srv := NewServer(sum, sessions)
+
+	assets := []struct {
+		path string
+		want string
+	}{
+		{"/", "diffcost"},
+		{"/app.css", "--bg"},
+		{"/app.js", "/api/summary"},
+	}
+
+	for _, tc := range assets {
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, tc.path, nil)
+		rec := httptest.NewRecorder()
+		srv.Handler().ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("expected 200 on %s, got %d", tc.path, rec.Code)
+		}
+		assertSecurityHeaders(t, rec.Header(), false)
+		if !strings.Contains(rec.Body.String(), tc.want) {
+			t.Fatalf("expected %q in response body of %s", tc.want, tc.path)
+		}
+	}
+
+	// Non-GET/HEAD should be rejected.
+	postReq := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/summary", nil)
+	postRec := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(postRec, postReq)
+	if postRec.Code != http.StatusMethodNotAllowed {
+		t.Fatalf("expected 405 on POST /api/summary, got %d", postRec.Code)
+	}
+}
+
+func TestWebAPISummaryReposWasteAndSessionFilters(t *testing.T) {
+	sum, sessions := webTestFixture()
+	srv := NewServer(sum, sessions)
+
+	// /api/summary
+	recSum := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(recSum, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/summary", nil))
+	if recSum.Code != http.StatusOK {
+		t.Fatalf("expected 200 on /api/summary, got %d", recSum.Code)
+	}
+	assertSecurityHeaders(t, recSum.Header(), true)
+	var gotSum model.ScanSummary
+	if err := json.Unmarshal(recSum.Body.Bytes(), &gotSum); err != nil {
+		t.Fatal(err)
+	}
+	if gotSum.TotalCostUSD != 8.55 || gotSum.SessionCount != 3 {
+		t.Fatalf("unexpected /api/summary payload: %+v", gotSum)
+	}
+
+	// /api/repos unfiltered and filtered
+	recRepos := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(recRepos, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/repos?agent=claude", nil))
+	if recRepos.Code != http.StatusOK {
+		t.Fatalf("expected 200 on /api/repos, got %d", recRepos.Code)
+	}
+	assertSecurityHeaders(t, recRepos.Header(), true)
+	var reposPayload struct {
+		Repos    []model.RepoSummary   `json:"repos"`
+		Branches []model.BranchSummary `json:"branches"`
+	}
+	if err := json.Unmarshal(recRepos.Body.Bytes(), &reposPayload); err != nil {
+		t.Fatal(err)
+	}
+	if len(reposPayload.Repos) != 1 || reposPayload.Repos[0].RepoName != "api-gateway" {
+		t.Fatalf("expected 1 claude repo (api-gateway), got %+v", reposPayload.Repos)
+	}
+	if len(reposPayload.Branches) != 1 || reposPayload.Branches[0].Branch != "feat/cache" {
+		t.Fatalf("expected 1 claude branch (feat/cache), got %+v", reposPayload.Branches)
+	}
+
+	// /api/waste severity + repo filter
+	recWaste := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(recWaste, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/waste?severity=high&repo=diffcost", nil))
+	if recWaste.Code != http.StatusOK {
+		t.Fatalf("expected 200 on /api/waste, got %d", recWaste.Code)
+	}
+	assertSecurityHeaders(t, recWaste.Header(), true)
+	var wasteOut []model.Session
+	if err := json.Unmarshal(recWaste.Body.Bytes(), &wasteOut); err != nil {
+		t.Fatal(err)
+	}
+	if len(wasteOut) != 1 || wasteOut[0].ID != "s1" {
+		t.Fatalf("expected only s1 on high severity waste filter, got %+v", wasteOut)
+	}
+
+	// /api/sessions query filters
+	cases := []struct {
+		name     string
+		url      string
+		wantIDs  []string
+		wantJSON string
+	}{
+		{"all", "/api/sessions", []string{"s1", "s2", "s3"}, ""},
+		{"agent", "/api/sessions?agent=codex", []string{"s1"}, ""},
+		{"repo+branch", "/api/sessions?repo=diffcost&branch=feat/tui", []string{"s3"}, ""},
+		{"waste_only", "/api/sessions?waste_only=1", []string{"s1", "s3"}, ""},
+		{"q_search", "/api/sessions?q=sonnet", []string{"s2"}, ""},
+		{"date", "/api/sessions?date=" + sessions[0].EndTime.Local().Format("2006-01-02"), []string{"s1", "s3"}, ""},
+		{"empty_not_null", "/api/sessions?agent=nonexistent", nil, "[]"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			srv.Handler().ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, tc.url, nil))
+			if rec.Code != http.StatusOK {
+				t.Fatalf("expected 200 on %s, got %d", tc.url, rec.Code)
+			}
+			assertSecurityHeaders(t, rec.Header(), true)
+
+			if tc.wantJSON != "" && strings.TrimSpace(rec.Body.String()) != tc.wantJSON {
+				t.Fatalf("expected raw JSON %s, got %s", tc.wantJSON, rec.Body.String())
+			}
+
+			var out []model.Session
+			if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+				t.Fatal(err)
+			}
+			if len(out) != len(tc.wantIDs) {
+				t.Fatalf("url %s: expected %d sessions %v, got %d", tc.url, len(tc.wantIDs), tc.wantIDs, len(out))
+			}
+			for i, wantID := range tc.wantIDs {
+				if out[i].ID != wantID {
+					t.Fatalf("url %s: index %d expected %s, got %s", tc.url, i, wantID, out[i].ID)
+				}
+			}
+		})
+	}
+}
+
+func TestWebServerServeGracefulShutdownAndPortValidation(t *testing.T) {
+	sum, sessions := webTestFixture()
+	srv := NewServer(sum, sessions)
+
+	if err := srv.Serve(context.Background(), -1); err == nil {
+		t.Fatalf("expected error on negative port")
+	}
+	if err := srv.Serve(context.Background(), 70000); err == nil {
+		t.Fatalf("expected error on port > 65535")
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	errCh := make(chan error, 1)
+	go func() {
+		errCh <- srv.Serve(ctx, 0)
+	}()
+
+	time.Sleep(40 * time.Millisecond)
+	cancel()
+
+	select {
+	case err := <-errCh:
+		if err != nil {
+			t.Fatalf("expected clean nil on graceful shutdown, got %v", err)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatalf("server did not shut down within 3s")
+	}
+}

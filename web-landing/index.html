@@ -1,0 +1,1895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>diffcost: Git-Aware AI Coding Spend &amp; Loop-Waste CLI</title>
+  <meta name="description" content="Attribute Claude Code, Codex CLI, OpenCode, and Gemini CLI spend to Git branches ($/100 LOC) and catch zero-diff waste loops in one local Go binary." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://diffcost.dev/" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="diffcost" />
+  <meta property="og:title" content="diffcost: Git-Aware AI Coding Spend &amp; Loop-Waste CLI" />
+  <meta property="og:description" content="See which Git branch burned your AI spend ($/100 LOC) and catch zero-diff spins and tool error loops locally in one pure-Go binary." />
+  <meta property="og:url" content="https://diffcost.dev/" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="diffcost: Git-Aware AI Coding Spend &amp; Loop-Waste CLI" />
+  <meta name="twitter:description" content="Local metadata-only analyzer for Claude Code, Codex CLI, OpenCode, and Gemini CLI. Attributes spend to PR diffs and catches runaway loops." />
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230B0D10' stroke='%2334D399' stroke-width='2'/%3E%3Cpath d='M9 12h6M12 9v6M9 21h14' stroke='%2334D399' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M19 10v8M16.8 11.8c0-1 1-1.6 2.2-1.6 1.2 0 2.1.6 2.1 1.5 0 1-1 1.4-2.1 1.7-1.2.3-2.2.7-2.2 1.8 0 1 1 1.6 2.2 1.6 1.3 0 2.2-.6 2.2-1.6' stroke='%23F2F4F7' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=JetBrains+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600&display=swap" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "diffcost",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Linux, macOS, Windows",
+        "softwareVersion": "0.1.0",
+        "license": "https://opensource.org/licenses/MIT",
+        "url": "https://diffcost.dev/",
+        "downloadUrl": "https://github.com/voidvenom/diffcost/releases",
+        "description": "Pure-Go (CGO_ENABLED=0), metadata-only Git-aware AI coding agent cost, PR diff attribution ($/100 LOC), and runaway-loop waste analyzer for Claude Code, Codex CLI, OpenCode, and Gemini CLI.",
+        "offers": [
+          {
+            "@type": "Offer",
+            "name": "Core (MIT)",
+            "price": "0",
+            "priceCurrency": "USD",
+            "description": "Free MIT open-source CLI, Bubble Tea TUI, localhost web UI, 4-agent log parsing, Git/PR $/100 LOC attribution, and runaway-loop detection."
+          },
+          {
+            "@type": "Offer",
+            "name": "Pro (One-Time License)",
+            "price": "29",
+            "priceCurrency": "USD",
+            "description": "One-time Pro license with offline Ed25519 key for up to 5 machines, branded CSV/Markdown/HTML->PDF client invoice exports with markup, and automated budget guard hooks."
+          },
+          {
+            "@type": "Offer",
+            "name": "Pro (Monthly)",
+            "price": "9",
+            "priceCurrency": "USD",
+            "priceSpecification": {
+              "@type": "UnitPriceSpecification",
+              "price": "9",
+              "priceCurrency": "USD",
+              "unitCode": "MON"
+            },
+            "description": "Monthly Pro billing option for commercial exports and automated budget guard hooks."
+          },
+          {
+            "@type": "Offer",
+            "name": "Team Sync (Up to 5 seats)",
+            "price": "29",
+            "priceCurrency": "USD",
+            "priceSpecification": {
+              "@type": "UnitPriceSpecification",
+              "price": "29",
+              "priceCurrency": "USD",
+              "unitCode": "MON"
+            },
+            "description": "Encrypted numeric-only team telemetry sync, central repo dashboard, and Slack/Telegram runaway-loop alerts for up to 5 seats."
+          },
+          {
+            "@type": "Offer",
+            "name": "Team Sync (Up to 15 seats)",
+            "price": "49",
+            "priceCurrency": "USD",
+            "priceSpecification": {
+              "@type": "UnitPriceSpecification",
+              "price": "49",
+              "priceCurrency": "USD",
+              "unitCode": "MON"
+            },
+            "description": "Encrypted numeric-only team telemetry sync, central repo dashboard, and Slack/Telegram runaway-loop alerts for up to 15 seats."
+          }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How is diffcost different from ccusage or provider billing pages?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Token counters report total daily spend across one tool. diffcost ties sessions across Claude Code, Codex CLI, OpenCode, and Gemini CLI to specific Git repositories, branches, and PR diffs ($/100 LOC), and flags zero-diff spins, tool error loops, cache-miss tax, and compaction churn."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does diffcost upload my prompts, source code, or API keys?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Parsers extract only structural metadata: timestamps, paths, branch names, model IDs, numeric token counts, diff line counts, and tool-error streaks. Prompt bodies and source files are discarded on read, OpenCode SQLite opens read-only, and diffcost serve binds strictly to 127.0.0.1."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does diffcost still work on a flat Claude Max or ChatGPT Pro subscription?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. diffcost tracks API-equivalent spend, cache hit rate, and runaway loops per repo and branch so you can see which tasks burn through your quota, compare Claude against Codex or Gemini, and export client billing summaries."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does diffcost avoid double-counting Claude streaming logs or Codex cached tokens?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "For Claude Code, diffcost prefers authoritative cost-state snapshots and otherwise deduplicates streaming assistant entries by message.id. For Codex CLI, it takes the maximum of cumulative total_token_usage snapshots and subtracts cached_input_tokens from input_tokens before applying input rates."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What is included in the MIT free core vs the $29 Pro license?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "All local log parsing, Git repo and PR attribution, waste detection, Bubble Tea TUI, and the localhost web dashboard are MIT-licensed and free forever. Pro ($29 one-time or $9/mo) unlocks branded client invoice exports (HTML to PDF, CSV, Markdown with client name and markup) and commercial budget guard automation."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does offline Pro license verification work?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "After checkout via Merchant of Record, you receive a signed offline Ed25519 token stored in ~/.config/diffcost/license.json or DIFFCOST_LICENSE_KEY. The binary verifies the signature locally with zero network calls required on CLI runs."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <style>
+    :root {
+      --bg: #0B0D10;
+      --surface-1: #12151A;
+      --surface-2: #171B22;
+      --surface-3: #1E242D;
+      --border: #252A33;
+      --border-strong: #353D4B;
+      --text: #F2F4F7;
+      --text-2: #C2CAD6;
+      --muted: #939DAC;
+      --emerald: #34D399;
+      --emerald-dim: rgba(52, 211, 153, 0.14);
+      --emerald-border: rgba(52, 211, 153, 0.36);
+      --emerald-ink: #052E16;
+      --amber: #FBBF24;
+      --amber-dim: rgba(251, 191, 36, 0.14);
+      --amber-border: rgba(251, 191, 36, 0.34);
+      --red: #FCA5A5;
+      --red-solid: #EF4444;
+      --red-dim: rgba(239, 68, 68, 0.16);
+      --red-border: rgba(248, 113, 113, 0.38);
+      --sky: #7DD3FC;
+      --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-sans: "Public Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --radius-md: 12px;
+      --radius-lg: 14px;
+      --radius-pill: 999px;
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--text);
+      color-scheme: dark;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow-x: hidden;
+    }
+
+    ::selection {
+      background: rgba(52, 211, 153, 0.28);
+      color: var(--text);
+    }
+
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: 6px;
+      border: 2px solid var(--bg);
+    }
+
+    a {
+      color: var(--text);
+      text-underline-offset: 3px;
+      text-decoration-color: var(--border-strong);
+      transition: color 160ms var(--ease-out), text-decoration-color 160ms var(--ease-out);
+    }
+    a:hover {
+      color: var(--emerald);
+      text-decoration-color: var(--emerald);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--emerald);
+      outline-offset: 2px;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 12px;
+      z-index: 100;
+      background: var(--text);
+      color: var(--bg);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .skip-link:focus {
+      left: 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+      font-family: var(--font-mono);
+    }
+
+    /* Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(11, 13, 16, 0.9);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 64px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .brand-tag {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--emerald);
+      background: var(--emerald-dim);
+      border: 1px solid var(--emerald-border);
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .hero-top > *,
+    .proof-grid > *,
+    .split-deep > *,
+    .pricing-grid > *,
+    .close-box > *,
+    .faq-grid > * {
+      min-width: 0;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      font-size: 0.92rem;
+      color: var(--text-2);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .nav-links a:hover {
+      color: var(--text);
+    }
+
+    .nav-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .nav-cta:hover {
+      border-color: var(--emerald);
+      color: var(--emerald);
+    }
+
+    /* Typography */
+    h1, h2, h3 {
+      font-family: var(--font-display);
+      letter-spacing: -0.025em;
+      color: var(--text);
+      margin: 0;
+      text-wrap: balance;
+    }
+
+    h1 {
+      font-size: clamp(2.25rem, 4.7vw, 3.65rem);
+      line-height: 1.07;
+      font-weight: 700;
+      max-width: 18ch;
+    }
+
+    h2 {
+      font-size: clamp(1.65rem, 3vw, 2.25rem);
+      line-height: 1.15;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    h3 {
+      font-size: 1.15rem;
+      line-height: 1.3;
+      font-weight: 600;
+    }
+
+    .lead {
+      font-size: clamp(1.04rem, 1.4vw, 1.18rem);
+      color: var(--text-2);
+      max-width: 62ch;
+      margin: 18px 0 0;
+      line-height: 1.62;
+    }
+
+    .section {
+      padding: 72px 0 0;
+    }
+
+    section[id],
+    .close-box[id],
+    .tier-card[id] {
+      scroll-margin-top: 84px;
+    }
+
+    .section-head {
+      margin-bottom: 28px;
+      max-width: 68ch;
+    }
+
+    .section-sub {
+      color: var(--muted);
+      margin: 8px 0 0;
+      max-width: 62ch;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 56px 0 28px;
+    }
+
+    .hero-top {
+      display: grid;
+      grid-template-columns: 0.96fr 1.04fr;
+      gap: 28px;
+      align-items: end;
+      margin-bottom: 32px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-top: 26px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 0 20px;
+      border-radius: 9px;
+      background: var(--emerald);
+      color: var(--emerald-ink);
+      font-weight: 600;
+      font-size: 0.96rem;
+      text-decoration: none;
+      border: 1px solid var(--emerald);
+      cursor: pointer;
+      transition: transform 140ms var(--ease-out), background-color 140ms var(--ease-out);
+    }
+    .btn-primary:hover {
+      background: #4AE0AA;
+      color: var(--emerald-ink);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 0 18px;
+      border-radius: 9px;
+      background: var(--surface-1);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.95rem;
+      text-decoration: none;
+      border: 1px solid var(--border-strong);
+      cursor: pointer;
+      transition: border-color 140ms var(--ease-out), color 140ms var(--ease-out);
+    }
+    .btn-secondary:hover {
+      border-color: var(--text-2);
+      color: var(--text);
+    }
+
+    .install-chip {
+      background: var(--surface-1);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .install-chip-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .install-chip-label .tabular {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .copy-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .copy-row code {
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      color: var(--text);
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: none;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .copy-btn {
+      flex-shrink: 0;
+      min-height: 34px;
+      padding: 4px 11px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .copy-btn:hover {
+      border-color: var(--emerald);
+      color: var(--emerald);
+    }
+
+    .agent-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      margin-top: 12px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .agent-strip span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      display: inline-block;
+    }
+
+    /* Interactive Command Deck (Hero Signature) */
+    .deck {
+      background: var(--surface-1);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.45);
+    }
+
+    .deck-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .deck-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .deck-tab {
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out), border-color 140ms var(--ease-out);
+    }
+    .deck-tab:hover {
+      color: var(--text);
+      background: var(--surface-3);
+    }
+    .deck-tab[aria-selected="true"] {
+      background: var(--bg);
+      color: var(--emerald);
+      border-color: var(--emerald-border);
+    }
+
+    .deck-meta {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .deck-panel {
+      padding: 20px 22px 22px;
+      background: #0D1014;
+      font-family: var(--font-mono);
+      font-size: 0.83rem;
+      line-height: 1.55;
+      overflow-x: auto;
+    }
+    .deck-panel[hidden] {
+      display: none;
+    }
+
+    .term-cmd {
+      color: var(--emerald);
+      margin-bottom: 12px;
+      display: block;
+    }
+    .term-dim { color: var(--muted); }
+    .term-bright { color: var(--text); font-weight: 600; }
+    .term-amber { color: var(--amber); }
+    .term-red { color: var(--red); }
+    .term-sky { color: var(--sky); }
+
+    .term-pre {
+      margin: 0;
+      white-space: pre;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--text-2);
+    }
+
+    .pr-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .pr-preview-card {
+      font-family: var(--font-sans);
+      background: var(--surface-1);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 18px;
+      color: var(--text);
+    }
+    .pr-preview-card h4 {
+      margin: 0 0 12px;
+      font-family: var(--font-display);
+      font-size: 1rem;
+    }
+
+    .mini-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      margin-bottom: 14px;
+    }
+    .mini-table th, .mini-table td {
+      text-align: left;
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .mini-table th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.78rem;
+    }
+    .pill-sev {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+    .pill-high {
+      background: var(--red-dim);
+      color: var(--red);
+      border: 1px solid var(--red-border);
+    }
+    .pill-med {
+      background: var(--amber-dim);
+      color: var(--amber);
+      border: 1px solid var(--amber-border);
+    }
+
+    /* Empirical Proof Strip */
+    .proof-band {
+      margin-top: 28px;
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px 26px;
+    }
+
+    .proof-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .proof-lead {
+      font-size: 1.05rem;
+      color: var(--text);
+      margin: 0 0 8px;
+      line-height: 1.5;
+    }
+    .proof-note {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .stack-meter {
+      display: flex;
+      height: 14px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .seg-productive { width: 73.1%; background: var(--emerald); }
+    .seg-zerodiff { width: 19.6%; background: var(--amber); }
+    .seg-compaction { width: 3.7%; background: #F97316; }
+    .seg-errors { width: 3.6%; background: var(--red-solid); }
+
+    .meter-legend {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 14px;
+      font-size: 0.82rem;
+      color: var(--text-2);
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .legend-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    /* Comparison Table */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+    }
+
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.93rem;
+      min-width: 680px;
+    }
+
+    .compare-table th,
+    .compare-table td {
+      padding: 14px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    .compare-table thead th {
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .compare-table th.col-diffcost,
+    .compare-table td.col-diffcost {
+      background: rgba(52, 211, 153, 0.05);
+      color: var(--text);
+    }
+
+    .compare-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .status-yes {
+      color: var(--emerald);
+      font-weight: 600;
+    }
+    .status-no {
+      color: var(--muted);
+    }
+    .status-partial {
+      color: var(--amber);
+      font-weight: 500;
+    }
+
+    /* Asymmetric Workflow / Architecture Section */
+    .split-deep {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+    }
+
+    .rule-list {
+      list-style: none;
+      padding: 0;
+      margin: 16px 0 0;
+      display: grid;
+      gap: 14px;
+    }
+
+    .rule-item {
+      padding: 14px 16px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .rule-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .rule-desc {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--text-2);
+    }
+
+    .privacy-list {
+      padding-left: 18px;
+      margin: 14px 0 0;
+      color: var(--text-2);
+      display: grid;
+      gap: 10px;
+    }
+
+    .cli-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .cli-pill {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .cli-pill code {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      color: var(--emerald);
+      display: block;
+      margin-bottom: 3px;
+    }
+    .cli-pill span {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    /* Pricing */
+    .pricing-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+
+    .billing-switch {
+      display: inline-flex;
+      background: var(--surface-1);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .bill-btn {
+      min-height: 36px;
+      padding: 6px 14px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .bill-btn[aria-pressed="true"] {
+      background: var(--surface-3);
+      color: var(--text);
+    }
+
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .tier-card {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 26px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .tier-card.tier-pro {
+      border-color: var(--emerald-border);
+      background: linear-gradient(180deg, rgba(52, 211, 153, 0.06) 0%, var(--surface-1) 42%);
+    }
+
+    .tier-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .tier-badge {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      background: var(--emerald-dim);
+      color: var(--emerald);
+      border: 1px solid var(--emerald-border);
+    }
+
+    .tier-badge-muted {
+      background: var(--surface-2);
+      color: var(--muted);
+      border-color: var(--border);
+    }
+
+    .tier-price {
+      font-family: var(--font-display);
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      margin: 6px 0;
+    }
+
+    .tier-price small {
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .tier-for {
+      font-size: 0.92rem;
+      color: var(--text-2);
+      margin: 6px 0 0;
+    }
+
+    .tier-list {
+      list-style: none;
+      padding: 16px 0 0;
+      margin: 16px 0 0;
+      border-top: 1px solid var(--border);
+      display: grid;
+      gap: 10px;
+      font-size: 0.91rem;
+      color: var(--text-2);
+    }
+
+    .tier-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+    }
+
+    .check-ico {
+      flex-shrink: 0;
+      margin-top: 3px;
+      color: var(--emerald);
+    }
+
+    .waitlist-form {
+      display: grid;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .waitlist-form label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .waitlist-form input,
+    .waitlist-form select {
+      width: 100%;
+      min-height: 42px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+    }
+
+    .microcopy {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin: 8px 0 0;
+    }
+
+    /* FAQ */
+    .faq-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    details.faq-item {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+    }
+
+    details.faq-item[open] {
+      border-color: var(--border-strong);
+    }
+
+    details.faq-item summary {
+      cursor: pointer;
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--text);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 28px;
+    }
+    details.faq-item summary::-webkit-details-marker {
+      display: none;
+    }
+    details.faq-item summary::after {
+      content: "+";
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      color: var(--emerald);
+      flex-shrink: 0;
+    }
+    details.faq-item[open] summary::after {
+      content: "−";
+    }
+    details.faq-item p {
+      margin: 12px 0 0;
+      font-size: 0.93rem;
+      color: var(--text-2);
+      line-height: 1.6;
+    }
+
+    /* Closing CTA Section */
+    .close-box {
+      margin-top: 72px;
+      background: var(--surface-1);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 32px 28px;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 28px;
+      align-items: center;
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 64px;
+      padding: 28px 0 42px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .footer-links a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+    .footer-links a:hover {
+      color: var(--text);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .hero-top,
+      .proof-grid,
+      .split-deep,
+      .pricing-grid,
+      .close-box,
+      .faq-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 0 16px;
+      }
+      .nav-bar {
+        gap: 10px;
+      }
+      .brand-tag,
+      .nav-links a.hide-sm {
+        display: none;
+      }
+      .nav-links {
+        gap: 12px;
+      }
+      .nav-cta {
+        padding: 7px 10px;
+        font-size: 0.82rem;
+      }
+      .hero {
+        padding-top: 28px;
+      }
+      .section {
+        padding-top: 52px;
+      }
+      .cli-grid,
+      .meter-legend {
+        grid-template-columns: 1fr;
+      }
+      .deck-panel {
+        padding: 14px;
+        font-size: 0.76rem;
+      }
+      .hero-actions .btn-primary,
+      .hero-actions .btn-secondary {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a class="brand" href="#top" aria-label="diffcost home">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="20" height="20" rx="5" stroke="#34D399" stroke-width="1.75"/>
+          <path d="M6.5 9h4M8.5 7v4M6.5 16.5h11" stroke="#34D399" stroke-width="1.75" stroke-linecap="round"/>
+          <path d="M15.5 7.2v6.4M13.8 8.7c0-.8.8-1.3 1.7-1.3 1 0 1.7.5 1.7 1.2s-.8 1.1-1.7 1.4c-.9.3-1.7.6-1.7 1.4 0 .8.8 1.3 1.7 1.3 1 0 1.7-.5 1.7-1.3" stroke="#F2F4F7" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        <span>diffcost</span>
+        <span class="brand-tag">MIT + Pro</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#compare" class="hide-sm">Compare</a>
+        <a href="#how-it-works" class="hide-sm">How it works</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#faq" class="hide-sm">FAQ</a>
+        <a href="https://github.com/voidvenom/diffcost" rel="noopener noreferrer">GitHub</a>
+        <a class="nav-cta" href="#install">Install CLI</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="container">
+        <div class="hero-top">
+          <div>
+            <h1>See which Git branch burned your AI spend.</h1>
+            <p class="lead">
+              diffcost parses local logs from Claude Code, Codex CLI, OpenCode, and Gemini CLI in one pure-Go binary. It attributes spend to shipped Git diffs (<code>$/100 LOC</code>) and flags zero-diff spins and tool error loops before your bill spikes.
+            </p>
+            <div class="hero-actions">
+              <a class="btn-primary" href="#pricing">Get Pro ($29 one-time)</a>
+              <a class="btn-secondary" href="#install">Install MIT Core</a>
+            </div>
+            <div class="agent-strip" aria-label="Supported local coding agents">
+              <span><i class="dot" aria-hidden="true"></i>Claude Code <code>.jsonl</code></span>
+              <span><i class="dot" aria-hidden="true"></i>Codex CLI <code>.jsonl.zst</code></span>
+              <span><i class="dot" aria-hidden="true"></i>OpenCode SQLite (read-only)</span>
+              <span><i class="dot" aria-hidden="true"></i>Gemini CLI</span>
+            </div>
+          </div>
+
+          <div class="install-chip">
+            <div class="install-chip-label">
+              <span>Run locally in under 3 seconds (CGO_ENABLED=0)</span>
+              <span class="tabular">MIT Core</span>
+            </div>
+            <div class="copy-row">
+              <code id="install-cmd">go install github.com/voidvenom/diffcost/cmd/diffcost@latest</code>
+              <button class="copy-btn" type="button" data-copy="install-cmd">Copy</button>
+            </div>
+            <p class="microcopy">
+              Reads only timestamps, paths, branch names, token counts, and diff line totals. Prompt text is never stored.
+            </p>
+          </div>
+        </div>
+
+        <div class="deck" aria-label="Interactive CLI and PR output preview">
+          <div class="deck-bar">
+            <div class="deck-tabs" role="tablist" aria-label="diffcost command views">
+              <button class="deck-tab" role="tab" id="tab-scan" aria-selected="true" aria-controls="panel-scan" type="button">diffcost scan</button>
+              <button class="deck-tab" role="tab" id="tab-waste" aria-selected="false" aria-controls="panel-waste" type="button">diffcost waste</button>
+              <button class="deck-tab" role="tab" id="tab-pr" aria-selected="false" aria-controls="panel-pr" type="button">diffcost pr --markdown</button>
+              <button class="deck-tab" role="tab" id="tab-guard" aria-selected="false" aria-controls="panel-guard" type="button">diffcost guard</button>
+            </div>
+            <div class="deck-meta">Aggregate 30d metrics (illustrative repo labels)</div>
+          </div>
+
+          <div class="deck-panel" role="tabpanel" id="panel-scan" aria-labelledby="tab-scan">
+            <span class="term-cmd">$ diffcost scan --days 30</span>
+<pre class="term-pre"><span class="term-bright">diffcost — Git-Aware AI Coding Spend &amp; Waste Report (last 30 days)</span>
+====================================================================
+Total Spend:      <span class="term-bright">$355.78</span>        Est. Waste:    <span class="term-amber">$95.81 (26.9%)</span>
+Sessions:         <span class="term-bright">147</span>            Cache Hit:     <span class="term-bright">97.1%</span>
+Lines Changed:    <span class="term-sky">+49641/-7473</span>   Cost/100 LOC:  <span class="term-bright">$0.62</span>
+Tokens:           1.42B total (20.6M in / 7.9M out / 1.37B cache-read)
+
+<span class="term-bright">By Agent</span>
+--------
+AGENT       SESSIONS      SPEND      WASTE       TOKENS      LINES +/-
+claude            69    $232.20     <span class="term-amber">$29.99</span>       697.8M   +20490/-1047
+codex             73    $123.58     <span class="term-amber">$65.82</span>       640.0M   +29151/-6426
+opencode           5      $0.00      $0.00        83.4M               -
+
+<span class="term-bright">Top Repositories</span> <span class="term-dim">(illustrative repo names)</span>
+----------------
+REPO                       SESS      SPEND      WASTE     LINES +/-  $/100LOC TOP AGENT
+acme/payments-api            42    $138.40     <span class="term-amber">$38.10</span>  +18420/-3110     $0.64    claude
+acme/checkout-worker         31     $89.20     <span class="term-amber">$32.45</span>   +9810/-1920     $0.76     codex
+acme/cli-runner              19     $48.60      $3.90   +8400/-1140     $0.51    claude
+
+<span class="term-dim">Unpriced Models ($0 / unknown): codex-auto-review (run diffcost pricing sync or pricing.json)</span></pre>
+          </div>
+
+          <div class="deck-panel" role="tabpanel" id="panel-waste" aria-labelledby="tab-waste" hidden>
+            <span class="term-cmd">$ diffcost waste --days 30</span>
+<pre class="term-pre"><span class="term-bright">Runaway Loop &amp; Waste Report (last 30 days)</span>
+==========================================
+Flagged sessions: <span class="term-amber">10 / 147</span>  |  Est. Waste: <span class="term-amber">$95.81 / $355.78 (26.9%)</span>
+
+1. acme/checkout-worker [codex] branch=feat/webhook-retry model=gpt-5.4
+   Spend: $24.60  |  Est. Waste: <span class="term-red">$17.22</span>  |  Turns: 28  |  Lines: -
+   - <span class="term-red">[HIGH] High-Cost Zero-Diff Spin (~$17.22)</span>: $24.60 spent across 28 turns with 0 lines added/removed
+     Tip: Point the agent directly to target files/symbols or start a fresh session instead of letting it wander without edits.
+
+2. acme/payments-api [claude] branch=fix/idempotency-lock model=claude-sonnet-4
+   Spend: $13.80  |  Est. Waste: <span class="term-amber">$6.45</span>  |  Turns: 19  |  Lines: +112/-38
+   - <span class="term-amber">[MEDIUM] Tool Error Loop (~$6.45)</span>: 9 tool errors (max streak: 5 consecutive failures)
+     Tip: Break out after 3 failed retries, inspect test/build output manually, or provide a tighter repro command.</pre>
+          </div>
+
+          <div class="deck-panel" role="tabpanel" id="panel-pr" aria-labelledby="tab-pr" hidden>
+            <div class="pr-toggle-row">
+              <span class="term-cmd" style="margin:0;">$ diffcost pr --dir . --markdown</span>
+              <button class="copy-btn" type="button" id="pr-view-toggle" aria-pressed="false">Show raw Markdown</button>
+            </div>
+            <div class="pr-preview-card" id="pr-rendered">
+              <h4><code>diffcost</code> AI Spend &amp; Efficiency — <code>acme/payments-api</code> (<code>feat/idempotency-key</code> -&gt; <code>main</code>)</h4>
+              <table class="mini-table">
+                <thead>
+                  <tr><th scope="col">Metric</th><th scope="col">Value</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>AI Spend</strong></td><td class="tabular"><strong>$14.80</strong> (Est. waste: $3.10)</td></tr>
+                  <tr><td><strong>Matched Sessions</strong></td><td class="tabular">4</td></tr>
+                  <tr><td><strong>Branch Diff</strong></td><td class="tabular">+418/-92 across 9 files (6 commits)</td></tr>
+                  <tr><td><strong>Cost / 100 LOC</strong></td><td class="tabular">$2.90</td></tr>
+                  <tr><td><strong>Cache Hit Rate</strong></td><td class="tabular">96.4%</td></tr>
+                </tbody>
+              </table>
+              <p style="margin:0 0 10px;font-size:0.86rem;color:var(--text-2);">
+                <strong>Models Used:</strong> <code>claude-sonnet-4</code> $10.20 (18.4M tokens) · <code>gpt-5.4</code> $4.60 (6.9M tokens)
+              </p>
+              <div style="font-size:0.85rem;padding:10px 12px;border-radius:8px;background:var(--surface-2);border:1px solid var(--amber-border);">
+                <span class="pill-sev pill-med">MEDIUM</span>
+                <strong>Tool Error Loop (~$3.10)</strong>: 8 tool errors (max streak: 4 consecutive failures)
+              </div>
+            </div>
+            <pre class="term-pre" id="pr-raw" hidden>### `diffcost` AI Spend &amp; Efficiency — `acme/payments-api` (`feat/idempotency-key` -&gt; `main`)
+
+| Metric | Value |
+| :--- | :--- |
+| **AI Spend** | **$14.80** (Est. waste: $3.10) |
+| **Matched Sessions** | 4 |
+| **Branch Diff** | `+418/-92` across 9 files (6 commits) |
+| **Cost / 100 LOC** | $2.90 |
+| **Cache Hit Rate** | 96.4% |
+
+**Models Used:**
+- `claude-sonnet-4`: $10.20 (18.4M tokens)
+- `gpt-5.4`: $4.60 (6.9M tokens)
+
+&gt; **Runaway / Waste Alerts:**
+&gt; - **Tool Error Loop** (`medium`, ~$3.10): 8 tool errors (max streak: 4 consecutive failures)</pre>
+          </div>
+
+          <div class="deck-panel" role="tabpanel" id="panel-guard" aria-labelledby="tab-guard" hidden>
+            <span class="term-cmd">$ diffcost guard --max-daily 25 --max-waste-pct 25 --repo payments-api</span>
+<pre class="term-pre"><span class="term-red">diffcost guard: FAIL (1 policy violation(s))</span>
+Evaluated: 42 session(s)  |  Total Spend: $138.40  |  Est. Waste: <span class="term-amber">$38.10 (27.5%)</span>
+Peaks:     Session $24.60  |  Daily $18.40  |  Errors 9
+
+<span class="term-bright">Violations:</span>
+  - <span class="term-red">[max_waste_pct]</span> waste ratio 27.5% exceeded limit 25.0% ($38.10 / $138.40)
+
+$ echo $?
+<span class="term-red">2</span>
+
+<span class="term-dim"># Wire into Claude Code / Codex hooks or GitHub Actions to stop silent burn automatically.</span></pre>
+          </div>
+        </div>
+
+        <div class="proof-band" aria-label="Empirical benchmark summary">
+          <div class="proof-grid">
+            <div>
+              <p class="proof-lead">
+                <strong>26.9% of coding-agent spend ($95.81 of $355.78) went to zero-diff spins and loops</strong> across 147 real local sessions.
+              </p>
+              <p class="proof-note">
+                Across 38 repos and 81 branches (priced with 1,541 verified LiteLLM and OpenRouter models, zero guessed rates), prompt caching averaged 97.1%. Almost three-quarters of waste ($69.60 of $95.81) came from 7 sessions running 8+ turns with zero shipped diff lines.
+              </p>
+            </div>
+            <div>
+              <div class="stack-meter" role="img" aria-label="Spend composition: 73.1% productive spend, 19.6% zero-diff spins, 3.7% compaction churn, 3.6% tool error loops">
+                <div class="seg-productive"></div>
+                <div class="seg-zerodiff"></div>
+                <div class="seg-compaction"></div>
+                <div class="seg-errors"></div>
+              </div>
+              <div class="meter-legend">
+                <div class="legend-item">
+                  <span class="legend-name"><i class="swatch" style="background:var(--emerald)"></i>Productive spend</span>
+                  <span class="tabular">$259.97</span>
+                </div>
+                <div class="legend-item">
+                  <span class="legend-name"><i class="swatch" style="background:var(--amber)"></i>Zero-diff spins</span>
+                  <span class="tabular">$69.60</span>
+                </div>
+                <div class="legend-item">
+                  <span class="legend-name"><i class="swatch" style="background:#F97316"></i>Compaction churn</span>
+                  <span class="tabular">$13.29</span>
+                </div>
+                <div class="legend-item">
+                  <span class="legend-name"><i class="swatch" style="background:var(--red-solid)"></i>Tool error loops</span>
+                  <span class="tabular">$12.91</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="compare">
+      <div class="container">
+        <div class="section-head">
+          <h2>Why not just a token counter?</h2>
+          <p class="section-sub">
+            Daily token totals tell you how much money left your card. They cannot tell you which branch shipped code or which agent got stuck failing tests for twenty turns.
+          </p>
+        </div>
+
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Comparison between token counters, cloud proxies, and diffcost">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th scope="col">Capability</th>
+                <th scope="col">Token counters (e.g. ccusage)</th>
+                <th scope="col">Cloud LLM proxies</th>
+                <th scope="col" class="col-diffcost">diffcost</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Git repo, branch &amp; PR cost (<code>$/100 LOC</code>)</strong></td>
+                <td class="status-no">None (daily/session totals only)</td>
+                <td class="status-no">Manual custom tags only</td>
+                <td class="col-diffcost status-yes">Automatic commit-window + PR diff attribution</td>
+              </tr>
+              <tr>
+                <td><strong>Runaway-loop &amp; zero-diff detection</strong></td>
+                <td class="status-no">None</td>
+                <td class="status-partial">Custom alert rules after setup</td>
+                <td class="col-diffcost status-yes">4 deterministic detectors out of the box</td>
+              </tr>
+              <tr>
+                <td><strong>Multi-agent local log support</strong></td>
+                <td class="status-partial">Mostly Claude Code</td>
+                <td class="status-partial">Requires proxy URL / SDK wrap</td>
+                <td class="col-diffcost status-yes">Claude, Codex (<code>.jsonl.zst</code>), OpenCode SQLite, Gemini</td>
+              </tr>
+              <tr>
+                <td><strong>Prompt &amp; source-code privacy</strong></td>
+                <td class="status-yes">Local execution</td>
+                <td class="status-no">Routes prompts to third-party servers</td>
+                <td class="col-diffcost status-yes">Metadata-only on disk; web UI locked to <code>127.0.0.1</code></td>
+              </tr>
+              <tr>
+                <td><strong>Runtime &amp; installation</strong></td>
+                <td>Node / npm package</td>
+                <td>Docker / SaaS account</td>
+                <td class="col-diffcost status-yes">Single static Go binary (<code>CGO_ENABLED=0</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Client invoice export &amp; exit-code guard</strong></td>
+                <td class="status-no">None</td>
+                <td class="status-partial">Enterprise tier dashboards</td>
+                <td class="col-diffcost status-yes">Pro HTML-&gt;PDF/CSV invoices + exit-code <code>2</code> guard</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="how-it-works">
+      <div class="container">
+        <div class="section-head">
+          <h2>Built for messy real-world logs and strict local privacy</h2>
+          <p class="section-sub">
+            Parsing coding-agent logs accurately takes more than summing JSON fields. Streaming chunks repeat usage, cached reads get double-billed, and large tool outputs overflow standard line scanners.
+          </p>
+        </div>
+
+        <div class="split-deep">
+          <div class="panel">
+            <h3>Four deterministic waste detectors</h3>
+            <ul class="rule-list">
+              <li class="rule-item">
+                <div class="rule-top">
+                  <strong>Tool Error Loop</strong>
+                  <span class="pill-sev pill-high">error_loop</span>
+                </div>
+                <p class="rule-desc">
+                  Flags <code>MaxErrorStreak &gt;= 4</code> or <code>ToolErrorCount &gt;= 8</code> (high severity at 6+ consecutive errors or 15+ total).
+                </p>
+              </li>
+              <li class="rule-item">
+                <div class="rule-top">
+                  <strong>High-Cost Zero-Diff Spin</strong>
+                  <span class="pill-sev pill-high">zero_diff_burn</span>
+                </div>
+                <p class="rule-desc">
+                  Flags sessions spending <code>$1.50+</code> across <code>8+</code> turns with <code>0</code> lines added or removed (high severity at <code>$5.00+</code>).
+                </p>
+              </li>
+              <li class="rule-item">
+                <div class="rule-top">
+                  <strong>Cache Miss Tax</strong>
+                  <span class="pill-sev pill-med">low_cache_hit</span>
+                </div>
+                <p class="rule-desc">
+                  Triggers when cache hit ratio drops below <code>35%</code> over <code>200K+</code> input tokens with <code>$0.50+</code> spend.
+                </p>
+              </li>
+              <li class="rule-item">
+                <div class="rule-top">
+                  <strong>Compaction / Abort Churn</strong>
+                  <span class="pill-sev pill-med">compaction_churn</span>
+                </div>
+                <p class="rule-desc">
+                  Detects <code>2+</code> context compactions or aborted turns where sessions repeatedly re-ingest large context.
+                </p>
+              </li>
+            </ul>
+          </div>
+
+          <div class="panel">
+            <h3>Accurate parsers and metadata-only guarantee</h3>
+            <ul class="privacy-list">
+              <li>
+                <strong>Claude Code deduplication:</strong> Uses authoritative <code>cost-state</code> snapshots when present, or deduplicates streaming <code>assistant</code> entries by <code>message.id</code>.
+              </li>
+              <li>
+                <strong>Codex CLI cumulative math:</strong> Takes the <code>max</code> of cumulative <code>total_token_usage</code> and subtracts <code>cached_input_tokens</code> from <code>input_tokens</code> so cached reads are never billed twice.
+              </li>
+              <li>
+                <strong>OpenCode read-only SQLite:</strong> Opens <code>opencode.db</code> with <code>?mode=ro&amp;_pragma=busy_timeout(2000)</code> and merges <code>session_v2</code> + <code>session</code> cleanly.
+              </li>
+              <li>
+                <strong>Verified pricing with zero guesses:</strong> Embeds 1,541 verified model prices (1,431 LiteLLM + 110 OpenRouter) via <code>diffcost pricing sync/show/list</code>, leaving unpriced identifiers explicitly as <code>unknown</code> (<code>$0</code>).
+              </li>
+              <li>
+                <strong>No prompt retention:</strong> Raw prompt bodies, assistant text, source files, and API keys are discarded while streaming. <code>diffcost serve</code> binds exclusively to <code>127.0.0.1</code>.
+              </li>
+            </ul>
+
+            <div class="cli-grid" aria-label="Core CLI commands">
+              <div class="cli-pill">
+                <code>diffcost tui --days 30</code>
+                <span>4-tab Bubble Tea dashboard with live filter</span>
+              </div>
+              <div class="cli-pill">
+                <code>diffcost serve --port 7420</code>
+                <span>Localhost zero-CDN web dashboard</span>
+              </div>
+              <div class="cli-pill">
+                <code>diffcost export --format html</code>
+                <span>Print/PDF &amp; CSV client billing sheets</span>
+              </div>
+              <div class="cli-pill">
+                <code>diffcost guard --max-daily 25</code>
+                <span>Exit code 2 hook for CI &amp; local agents</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="pricing">
+      <div class="container">
+        <div class="pricing-controls">
+          <div>
+            <h2>Keep local visibility free. Pay only for client billing or CI guards.</h2>
+            <p class="section-sub">
+              Every diagnostic command stays MIT-licensed forever. Upgrade only when you invoice clients or enforce automated budget stops.
+            </p>
+          </div>
+          <div class="billing-switch" role="group" aria-label="Pro billing preference">
+            <button class="bill-btn" type="button" id="bill-onetime" aria-pressed="true">$29 one-time</button>
+            <button class="bill-btn" type="button" id="bill-monthly" aria-pressed="false">$9 / month</button>
+          </div>
+        </div>
+
+        <div class="pricing-grid">
+          <article class="tier-card">
+            <div>
+              <div class="tier-head">
+                <h3>Core</h3>
+                <span class="tier-badge tier-badge-muted">MIT Open Source</span>
+              </div>
+              <div class="tier-price tabular">$0 <small>forever</small></div>
+              <p class="tier-for">For individual developers inspecting local coding-agent spend and waste.</p>
+              <ul class="tier-list">
+                <li>
+                  <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span>Unlimited local history across Claude Code, Codex (<code>.jsonl.zst</code>), OpenCode, and Gemini CLI</span>
+                </li>
+                <li>
+                  <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span>Git repo, branch, and PR attribution (<code>diffcost pr --markdown</code>, <code>$/100 LOC</code>)</span>
+                </li>
+                <li>
+                  <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span>4-rule waste detector, Bubble Tea TUI, localhost web UI, and custom <code>pricing.json</code></span>
+                </li>
+              </ul>
+            </div>
+            <a class="btn-secondary" href="#install">Install MIT Binary</a>
+          </article>
+
+          <article class="tier-card tier-pro" id="pro-tier">
+            <div>
+              <div class="tier-head">
+                <h3>Pro</h3>
+                <span class="tier-badge">Recommended</span>
+              </div>
+              <div class="tier-price tabular" id="pro-price-display">$29 <small id="pro-price-sub">one-time (or $9/mo)</small></div>
+              <p class="tier-for">For freelancers, agencies billing clients, and developers gating runaway loops in hooks/CI.</p>
+              <ul class="tier-list">
+                <li>
+                  <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span>Everything in Core, plus offline Ed25519 key for up to 5 machines &amp; 12 months of v1.x updates</span>
+                </li>
+                <li>
+                  <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span>Client &amp; invoice reports (<code>diffcost export</code> to CSV, Markdown, print/PDF-ready HTML with <code>--client</code> &amp; <code>--markup</code>)</span>
+                </li>
+                <li>
+                  <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span>Commercial <code>diffcost guard</code> budget hooks, GitHub Action PR checks, and per-repo model efficiency breakdown</span>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <!-- OWNER NOTE: Replace href="#checkout-pro" with your live Polar.sh or Lemon Squeezy checkout URL once billing is active -->
+              <a class="btn-primary" style="width:100%;" id="pro-cta-btn" href="#checkout-pro">Buy Pro — $29 one-time</a>
+              <p class="microcopy" id="pro-cta-note">Processed in USD via Merchant of Record with VAT/tax invoicing. 14-day refund guarantee.</p>
+            </div>
+          </article>
+
+          <article class="tier-card" id="team-waitlist">
+            <div>
+              <div class="tier-head">
+                <h3>Team Sync</h3>
+                <span class="tier-badge tier-badge-muted">Early Access</span>
+              </div>
+              <div class="tier-price tabular">$29–$49 <small>/ mo per team</small></div>
+              <p class="tier-for">$29/mo for up to 5 seats · $49/mo for up to 15 seats (+$5/seat above 15). Zero prompt or source sync.</p>
+              <ul class="tier-list">
+                <li>
+                  <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span>Opt-in encrypted numeric-only push (repo hash, branch, spend, waste, LOC)</span>
+                </li>
+                <li>
+                  <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span>Shared engineering budget caps per repo + Slack and Telegram runaway-loop alerts</span>
+                </li>
+              </ul>
+            </div>
+
+            <!-- OWNER NOTE: Set action="https://api.diffcost.dev/v1/waitlist" once your Oracle 1 GB VPS webhook/API service is deployed -->
+            <form class="waitlist-form" method="post" action="https://api.diffcost.dev/v1/waitlist">
+              <div>
+                <label for="waitlist-email">Work email</label>
+                <input id="waitlist-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required />
+              </div>
+              <div>
+                <label for="waitlist-size">Team size</label>
+                <select id="waitlist-size" name="team_size">
+                  <option value="2-5">2–5 developers ($29/mo tier)</option>
+                  <option value="6-15">6–15 developers ($49/mo tier)</option>
+                  <option value="16+">16+ developers</option>
+                </select>
+              </div>
+              <button class="btn-secondary" type="submit" style="width:100%;">Join Team Sync Waitlist</button>
+            </form>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <div class="container">
+        <div class="section-head">
+          <h2>Frequently asked questions</h2>
+        </div>
+
+        <div class="faq-grid">
+          <details class="faq-item" open>
+            <summary>How is diffcost different from ccusage or provider billing pages?</summary>
+            <p>
+              Token counters report daily spend totals for one agent. <code>diffcost</code> covers Claude Code, Codex CLI, OpenCode, and Gemini CLI together, ties spend directly to Git branches and PR diffs (<code>$/100 LOC</code>), and isolates money burned in zero-diff spins and tool error loops.
+            </p>
+          </details>
+
+          <details class="faq-item" open>
+            <summary>Does diffcost upload my prompts, source code, or API keys?</summary>
+            <p>
+              No. Parsers extract only structural metadata (timestamps, paths, branch names, model IDs, numeric token counters, diff line counts, and error counts). Raw prompts and file contents are discarded while reading, OpenCode SQLite opens read-only, and <code>diffcost serve</code> binds exclusively to <code>127.0.0.1</code>.
+            </p>
+          </details>
+
+          <details class="faq-item">
+            <summary>What if I pay for a flat Claude Max or ChatGPT Pro subscription?</summary>
+            <p>
+              <code>diffcost</code> calculates API-equivalent cost, prompt-cache efficiency, and runaway-loop waste per repository. You still see which tasks burn through your rate-limit budget and what each project costs if billed to a client or run on API keys.
+            </p>
+          </details>
+
+          <details class="faq-item">
+            <summary>How does it avoid double-counting Claude streams or Codex cached tokens?</summary>
+            <p>
+              For Claude Code, <code>diffcost</code> prefers authoritative <code>cost-state</code> snapshots and otherwise deduplicates streaming <code>assistant</code> rows by <code>message.id</code>. For Codex CLI, it reads the maximum of cumulative <code>total_token_usage</code> and subtracts <code>cached_input_tokens</code> from <code>input_tokens</code> before applying input pricing.
+            </p>
+          </details>
+
+          <details class="faq-item">
+            <summary>What is included in Core (MIT) vs the $29 Pro license?</summary>
+            <p>
+              Local scanning, Git/PR attribution, waste detection, TUI, and the localhost web UI are free forever under MIT. Pro ($29 one-time or $9/mo) unlocks commercial client billing exports (<code>diffcost export</code> with <code>--client</code> and <code>--markup</code> to CSV/Markdown/HTML-&gt;PDF) and automated budget guard hooks.
+            </p>
+          </details>
+
+          <details class="faq-item">
+            <summary>How does offline Pro license verification work?</summary>
+            <p>
+              After checkout via Merchant of Record, you receive a signed offline Ed25519 key (<code>dc1.&lt;payload&gt;.&lt;sig&gt;</code>) saved in <code>~/.config/diffcost/license.json</code> or passed via <code>DIFFCOST_LICENSE_KEY</code>. The CLI verifies the signature locally with zero network requests.
+            </p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="container" id="install" aria-label="Install and Pro activation next steps">
+      <div class="close-box" id="checkout-pro">
+        <div>
+          <h2>Audit your last 30 days in three seconds.</h2>
+          <p class="section-sub" style="margin-bottom:18px;">
+            Install the MIT core binary via Go or download prebuilt <code>CGO_ENABLED=0</code> archives for Linux, macOS, and Windows from GitHub Releases. Already picked up a Pro key? Activate it offline in one command.
+          </p>
+          <div class="hero-actions" style="margin-top:0;">
+            <a class="btn-primary" href="https://github.com/voidvenom/diffcost/releases" rel="noopener noreferrer">Download Binary Releases</a>
+            <a class="btn-secondary" href="https://github.com/voidvenom/diffcost" rel="noopener noreferrer">View Source on GitHub</a>
+          </div>
+        </div>
+
+        <div class="install-chip">
+          <div class="install-chip-label">
+            <span>Quick verification &amp; Pro activation</span>
+            <span class="tabular">v0.1</span>
+          </div>
+          <pre class="term-pre" style="font-size:0.8rem;line-height:1.65;"># 1. Inspect local spend &amp; waste (MIT Core)
+diffcost scan --days 30
+diffcost waste --days 30
+
+# 2. Check license / activate Pro key offline
+export DIFFCOST_LICENSE_KEY="dc1.&lt;payload&gt;.&lt;sig&gt;"
+diffcost license status</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;align-items:center;">
+      <div>
+        <strong>diffcost</strong> · Built in pure Go (<code>CGO_ENABLED=0</code>) · MIT Core
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/voidvenom/diffcost" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/voidvenom/diffcost/releases" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/voidvenom/diffcost/blob/main/docs/PRICING.md" rel="noopener noreferrer">Pricing Spec</a>
+        <a href="https://github.com/voidvenom/diffcost/blob/main/LICENSE" rel="noopener noreferrer">MIT License</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="sr-only" aria-live="polite" id="live-announcer"></div>
+
+  <script>
+    (function () {
+      const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+      const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
+      const announcer = document.getElementById('live-announcer');
+
+      function activateTab(tab) {
+        tabs.forEach((t) => {
+          const selected = t === tab;
+          t.setAttribute('aria-selected', selected ? 'true' : 'false');
+          t.tabIndex = selected ? 0 : -1;
+        });
+        panels.forEach((p) => {
+          p.hidden = p.id !== tab.getAttribute('aria-controls');
+        });
+      }
+
+      tabs.forEach((tab, idx) => {
+        tab.tabIndex = idx === 0 ? 0 : -1;
+        tab.addEventListener('click', () => activateTab(tab));
+        tab.addEventListener('keydown', (e) => {
+          let nextIdx = -1;
+          if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+          if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+          if (nextIdx >= 0) {
+            e.preventDefault();
+            tabs[nextIdx].focus();
+            activateTab(tabs[nextIdx]);
+          }
+        });
+      });
+
+      const prToggle = document.getElementById('pr-view-toggle');
+      const prRendered = document.getElementById('pr-rendered');
+      const prRaw = document.getElementById('pr-raw');
+      if (prToggle && prRendered && prRaw) {
+        prToggle.addEventListener('click', () => {
+          const showRaw = prRaw.hidden;
+          prRaw.hidden = !showRaw;
+          prRendered.hidden = showRaw;
+          prToggle.setAttribute('aria-pressed', showRaw ? 'true' : 'false');
+          prToggle.textContent = showRaw ? 'Show rendered card' : 'Show raw Markdown';
+        });
+      }
+
+      document.querySelectorAll('[data-copy]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const target = document.getElementById(btn.getAttribute('data-copy'));
+          if (!target) return;
+          const text = target.textContent.trim();
+          try {
+            await navigator.clipboard.writeText(text);
+            const orig = btn.textContent;
+            btn.textContent = 'Copied';
+            announcer.textContent = 'Copied command to clipboard';
+            setTimeout(() => {
+              btn.textContent = orig;
+            }, 1600);
+          } catch (_) {
+            btn.textContent = 'Select & copy';
+          }
+        });
+      });
+
+      const btnOneTime = document.getElementById('bill-onetime');
+      const btnMonthly = document.getElementById('bill-monthly');
+      const proPrice = document.getElementById('pro-price-display');
+      const proCta = document.getElementById('pro-cta-btn');
+      if (btnOneTime && btnMonthly && proPrice && proCta) {
+        function setProMode(mode) {
+          const isOneTime = mode === 'onetime';
+          btnOneTime.setAttribute('aria-pressed', isOneTime ? 'true' : 'false');
+          btnMonthly.setAttribute('aria-pressed', isOneTime ? 'false' : 'true');
+          if (isOneTime) {
+            proPrice.innerHTML = '$29 <small id="pro-price-sub">one-time (or $9/mo)</small>';
+            proCta.textContent = 'Buy Pro — $29 one-time';
+          } else {
+            proPrice.innerHTML = '$9 <small id="pro-price-sub">/ month (or $29 one-time)</small>';
+            proCta.textContent = 'Start Pro — $9/month';
+          }
+        }
+        btnOneTime.addEventListener('click', () => setProMode('onetime'));
+        btnMonthly.addEventListener('click', () => setProMode('monthly'));
+      }
+    })();
+  </script>
+</body>
+</html>

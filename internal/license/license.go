@@ -1,0 +1,597 @@
+// Package license provides offline-first Ed25519/HMAC license verification and feature entitlements.
+package license
+
+import (
+	"crypto/ed25519"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+const (
+	// RequirePro toggles strict enforcement of Pro/Team entitlements.
+	// Set to true at launch once billing and key issuance are live.
+	RequirePro = false
+
+	// EnvLicenseKey is the environment variable checked for an offline license token.
+	EnvLicenseKey = "DIFFCOST_LICENSE_KEY"
+
+	tokenPrefix         = "dc1"
+	maxLicenseFileBytes = 64 * 1024
+	minHMACKeyBytes     = 32
+
+	// Public Ed25519 verification key for offline license tokens (no private key in repo).
+	defaultEd25519PubKeyB64 = "ECgvvyNL5xPxgELAW2D563nE8++ekDq6v5djU0iVx5k="
+)
+
+// Tier represents the license tier granted to the local installation.
+type Tier string
+
+const (
+	// TierFree represents the default open-source tier.
+	TierFree Tier = "free"
+	// TierPro unlocks client billing invoices and Pro export branding.
+	TierPro Tier = "pro"
+	// TierTeam unlocks Pro capabilities plus multi-developer Team Sync.
+	TierTeam Tier = "team"
+)
+
+// Feature identifies a capability subject to entitlement checks.
+type Feature string
+
+const (
+	// FeatureExportBasic covers standard metadata CSV/Markdown exports.
+	FeatureExportBasic Feature = "export_basic"
+	// FeatureExportClient covers client/project branding and pass-through markup.
+	FeatureExportClient Feature = "export_client"
+	// FeatureExportHTML covers standalone print/PDF-ready HTML invoices.
+	FeatureExportHTML Feature = "export_html"
+	// FeatureGuard covers budget and runaway-loop policy checks.
+	FeatureGuard Feature = "guard"
+	// FeatureTeamSync covers multi-developer team synchronization.
+	FeatureTeamSync Feature = "team_sync"
+)
+
+var (
+	// ErrProRequired is returned when RequirePro is active and a Pro feature is invoked without a license.
+	ErrProRequired = errors.New("pro license required")
+	// ErrInvalidToken indicates a malformed or non-matching license token.
+	ErrInvalidToken = errors.New("invalid license token")
+	// ErrInvalidSignature indicates cryptographic verification failed.
+	ErrInvalidSignature = errors.New("license signature verification failed")
+	// ErrExpired indicates the license expiration timestamp has passed.
+	ErrExpired = errors.New("license has expired")
+)
+
+// Claims holds signed metadata inside an offline license token.
+type Claims struct {
+	LicenseID string    `json:"license_id,omitempty"`
+	Tier      Tier      `json:"tier"`
+	Holder    string    `json:"holder,omitempty"`
+	IssuedAt  time.Time `json:"issued_at,omitzero"`
+	ExpiresAt time.Time `json:"expires_at,omitzero"`
+	Features  []string  `json:"features,omitempty"`
+}
+
+// File represents the optional JSON license file stored at ~/.config/diffcost/license.json.
+type File struct {
+	Key       string `json:"key,omitempty"`
+	Payload   string `json:"payload,omitempty"`
+	Signature string `json:"signature,omitempty"`
+	Algorithm string `json:"algorithm,omitempty"`
+}
+
+// Verifier validates detached signatures over raw license payload bytes.
+type Verifier interface {
+	Verify(payload, signature []byte) error
+	Algorithm() string
+}
+
+// Ed25519Verifier verifies Ed25519-signed license payloads.
+type Ed25519Verifier struct {
+	pub ed25519.PublicKey
+}
+
+// NewEd25519Verifier constructs an Ed25519 verifier from a 32-byte public key.
+func NewEd25519Verifier(pubKey []byte) (*Ed25519Verifier, error) {
+	if len(pubKey) != ed25519.PublicKeySize {
+		return nil, fmt.Errorf("ed25519 public key must be %d bytes, got %d", ed25519.PublicKeySize, len(pubKey))
+	}
+
+	cp := make(ed25519.PublicKey, ed25519.PublicKeySize)
+	copy(cp, pubKey)
+
+	return &Ed25519Verifier{pub: cp}, nil
+}
+
+// Algorithm returns the verifier algorithm identifier.
+func (v *Ed25519Verifier) Algorithm() string {
+	return "ed25519"
+}
+
+// Verify validates signature against payload using Ed25519.
+func (v *Ed25519Verifier) Verify(payload, signature []byte) error {
+	if v == nil || len(v.pub) != ed25519.PublicKeySize {
+		return ErrInvalidSignature
+	}
+
+	if len(signature) != ed25519.SignatureSize || !ed25519.Verify(v.pub, payload, signature) {
+		return ErrInvalidSignature
+	}
+
+	return nil
+}
+
+// HMACVerifier verifies HMAC-SHA256-signed license payloads.
+type HMACVerifier struct {
+	secret []byte
+}
+
+// NewHMACVerifier constructs an HMAC-SHA256 verifier requiring at least 32 bytes of key material.
+func NewHMACVerifier(secret []byte) (*HMACVerifier, error) {
+	if len(secret) < minHMACKeyBytes {
+		return nil, fmt.Errorf("hmac secret must be at least %d bytes, got %d", minHMACKeyBytes, len(secret))
+	}
+
+	cp := make([]byte, len(secret))
+	copy(cp, secret)
+
+	return &HMACVerifier{secret: cp}, nil
+}
+
+// Algorithm returns the verifier algorithm identifier.
+func (v *HMACVerifier) Algorithm() string {
+	return "hmac-sha256"
+}
+
+// Verify validates signature against payload in constant time using HMAC-SHA256.
+func (v *HMACVerifier) Verify(payload, signature []byte) error {
+	if v == nil || len(v.secret) < minHMACKeyBytes {
+		return ErrInvalidSignature
+	}
+
+	mac := hmac.New(sha256.New, v.secret)
+	mac.Write(payload)
+	expected := mac.Sum(nil)
+
+	if !hmac.Equal(signature, expected) {
+		return ErrInvalidSignature
+	}
+
+	return nil
+}
+
+// DefaultVerifier returns the built-in Ed25519 offline license verifier.
+func DefaultVerifier() Verifier {
+	raw, err := base64.StdEncoding.DecodeString(defaultEd25519PubKeyB64)
+	if err != nil || len(raw) != ed25519.PublicKeySize {
+		return &Ed25519Verifier{}
+	}
+
+	v, err := NewEd25519Verifier(raw)
+	if err != nil {
+		return &Ed25519Verifier{}
+	}
+
+	return v
+}
+
+// Status summarizes the resolved local license state and entitlements.
+type Status struct {
+	Tier         Tier      `json:"tier"`
+	Valid        bool      `json:"valid"`
+	Active       bool      `json:"active"`
+	Expired      bool      `json:"expired"`
+	Source       string    `json:"source"`
+	ConfigPath   string    `json:"config_path,omitempty"`
+	LicenseID    string    `json:"license_id,omitempty"`
+	Holder       string    `json:"holder,omitempty"`
+	Algorithm    string    `json:"algorithm,omitempty"`
+	ExpiresAt    time.Time `json:"expires_at,omitzero"`
+	RequirePro   bool      `json:"require_pro"`
+	Reason       string    `json:"reason,omitempty"`
+	Capabilities []string  `json:"capabilities"`
+}
+
+// HasTier reports whether status represents an active license at or above required tier.
+func (s Status) HasTier(required Tier) bool {
+	if required == TierFree {
+		return true
+	}
+
+	if !s.Active || !s.Valid {
+		return false
+	}
+
+	switch required {
+	case TierPro:
+		return s.Tier == TierPro || s.Tier == TierTeam
+	case TierTeam:
+		return s.Tier == TierTeam
+	default:
+		return false
+	}
+}
+
+// Options configures how Load discovers and validates an offline license.
+type Options struct {
+	EnvKey      string
+	ConfigPath  string
+	Verifier    Verifier
+	Now         func() time.Time
+	RequirePro  bool
+	DisableEnv  bool
+	DisableFile bool
+}
+
+// DefaultOptions returns standard environment and config-path discovery options.
+func DefaultOptions() Options {
+	cfgPath, _ := DefaultConfigPath()
+
+	return Options{
+		ConfigPath: cfgPath,
+		Verifier:   DefaultVerifier(),
+		Now:        time.Now,
+		RequirePro: RequirePro,
+	}
+}
+
+// DefaultConfigPath resolves ~/.config/diffcost/license.json (or $XDG_CONFIG_HOME/diffcost/license.json).
+func DefaultConfigPath() (string, error) {
+	if xdg := strings.TrimSpace(os.Getenv("XDG_CONFIG_HOME")); xdg != "" {
+		return filepath.Join(filepath.Clean(xdg), "diffcost", "license.json"), nil
+	}
+
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", fmt.Errorf("resolving home directory: %w", err)
+	}
+
+	return filepath.Join(home, ".config", "diffcost", "license.json"), nil
+}
+
+// Load evaluates environment and config-file licenses without leaking raw keys.
+func Load(opts Options) Status {
+	nowFn := opts.Now
+	if nowFn == nil {
+		nowFn = time.Now
+	}
+
+	verifier := opts.Verifier
+	if verifier == nil {
+		verifier = DefaultVerifier()
+	}
+
+	cfgPath := opts.ConfigPath
+	if cfgPath == "" && !opts.DisableFile {
+		cfgPath, _ = DefaultConfigPath()
+	}
+
+	base := Status{
+		Tier:         TierFree,
+		Source:       "none",
+		ConfigPath:   cfgPath,
+		Algorithm:    verifier.Algorithm(),
+		RequirePro:   opts.RequirePro,
+		Reason:       "no license configured",
+		Capabilities: capabilitiesForTier(TierFree),
+	}
+
+	if !opts.DisableEnv {
+		envKey := strings.TrimSpace(opts.EnvKey)
+		if envKey == "" {
+			envKey = strings.TrimSpace(os.Getenv(EnvLicenseKey))
+		}
+
+		if envKey != "" {
+			return evaluateToken(base, "env", envKey, verifier, nowFn())
+		}
+	}
+
+	if opts.DisableFile || cfgPath == "" {
+		return base
+	}
+
+	token, found, err := loadTokenFromFile(cfgPath)
+	if !found {
+		return base
+	}
+
+	if err != nil {
+		base.Source = "file"
+		base.Reason = err.Error()
+		return base
+	}
+
+	return evaluateToken(base, "file", token, verifier, nowFn())
+}
+
+func loadTokenFromFile(path string) (string, bool, error) {
+	clean := filepath.Clean(path)
+	dir := filepath.Dir(clean)
+	name := filepath.Base(clean)
+
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return "", false, nil
+		}
+
+		return "", true, fmt.Errorf("opening license config dir: %w", err)
+	}
+	defer func() { _ = root.Close() }()
+
+	f, err := root.Open(name)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return "", false, nil
+		}
+
+		return "", true, fmt.Errorf("opening license file: %w", err)
+	}
+	defer func() { _ = f.Close() }()
+
+	raw, err := io.ReadAll(io.LimitReader(f, maxLicenseFileBytes+1))
+	if err != nil {
+		return "", true, fmt.Errorf("reading license file: %w", err)
+	}
+
+	if len(raw) > maxLicenseFileBytes {
+		return "", true, fmt.Errorf("license file exceeds %d byte limit", maxLicenseFileBytes)
+	}
+
+	var lf File
+	if err := json.Unmarshal(raw, &lf); err != nil {
+		return "", true, fmt.Errorf("parsing license file: %w", err)
+	}
+
+	if key := strings.TrimSpace(lf.Key); key != "" {
+		return key, true, nil
+	}
+
+	if lf.Payload != "" && lf.Signature != "" {
+		return tokenPrefix + "." + strings.TrimSpace(lf.Payload) + "." + strings.TrimSpace(lf.Signature), true, nil
+	}
+
+	return "", true, errors.New("license file missing key or payload/signature")
+}
+
+func evaluateToken(base Status, source, token string, verifier Verifier, now time.Time) Status {
+	base.Source = source
+
+	claims, err := VerifyToken(token, verifier, now)
+	if err != nil {
+		base.Reason = err.Error()
+		if errors.Is(err, ErrExpired) {
+			base.Expired = true
+		}
+
+		return base
+	}
+
+	tier := normalizeTier(claims.Tier)
+	if tier == TierFree {
+		base.Reason = "license claims specify free tier"
+		return base
+	}
+
+	base.Tier = tier
+	base.Valid = true
+	base.Active = true
+	base.LicenseID = claims.LicenseID
+	base.Holder = claims.Holder
+	base.ExpiresAt = claims.ExpiresAt
+	base.Reason = "active"
+	base.Capabilities = capabilitiesForTier(tier)
+
+	return base
+}
+
+// VerifyToken parses and cryptographically verifies a compact dc1.<payload>.<sig> token.
+func VerifyToken(token string, v Verifier, now time.Time) (Claims, error) {
+	if v == nil {
+		return Claims{}, ErrInvalidSignature
+	}
+
+	parts := strings.Split(strings.TrimSpace(token), ".")
+	if len(parts) != 3 || parts[0] != tokenPrefix {
+		return Claims{}, ErrInvalidToken
+	}
+
+	payload, err := base64.RawURLEncoding.Strict().DecodeString(parts[1])
+	if err != nil || len(payload) == 0 {
+		return Claims{}, fmt.Errorf("%w: invalid payload encoding", ErrInvalidToken)
+	}
+
+	sig, err := base64.RawURLEncoding.Strict().DecodeString(parts[2])
+	if err != nil || len(sig) == 0 {
+		return Claims{}, fmt.Errorf("%w: invalid signature encoding", ErrInvalidToken)
+	}
+
+	if err := v.Verify(payload, sig); err != nil {
+		return Claims{}, err
+	}
+
+	var claims Claims
+	if err := json.Unmarshal(payload, &claims); err != nil {
+		return Claims{}, fmt.Errorf("%w: malformed claims", ErrInvalidToken)
+	}
+
+	if !claims.ExpiresAt.IsZero() && now.After(claims.ExpiresAt) {
+		return claims, ErrExpired
+	}
+
+	return claims, nil
+}
+
+// EncodeEd25519Token builds and signs a compact dc1 token using an Ed25519 private key.
+func EncodeEd25519Token(claims Claims, privKey ed25519.PrivateKey) (string, error) {
+	if len(privKey) != ed25519.PrivateKeySize {
+		return "", fmt.Errorf("ed25519 private key must be %d bytes, got %d", ed25519.PrivateKeySize, len(privKey))
+	}
+
+	return encodeWithSigner(claims, func(payload []byte) ([]byte, error) {
+		return ed25519.Sign(privKey, payload), nil
+	})
+}
+
+// EncodeHMACToken builds and signs a compact dc1 token using HMAC-SHA256.
+func EncodeHMACToken(claims Claims, secret []byte) (string, error) {
+	if len(secret) < minHMACKeyBytes {
+		return "", fmt.Errorf("hmac secret must be at least %d bytes, got %d", minHMACKeyBytes, len(secret))
+	}
+
+	return encodeWithSigner(claims, func(payload []byte) ([]byte, error) {
+		mac := hmac.New(sha256.New, secret)
+		mac.Write(payload)
+		return mac.Sum(nil), nil
+	})
+}
+
+func encodeWithSigner(claims Claims, sign func([]byte) ([]byte, error)) (string, error) {
+	payload, err := json.Marshal(claims)
+	if err != nil {
+		return "", fmt.Errorf("marshaling claims: %w", err)
+	}
+
+	sig, err := sign(payload)
+	if err != nil {
+		return "", fmt.Errorf("signing claims: %w", err)
+	}
+
+	return tokenPrefix + "." +
+		base64.RawURLEncoding.EncodeToString(payload) + "." +
+		base64.RawURLEncoding.EncodeToString(sig), nil
+}
+
+// Decision describes the outcome of checking a Feature against a license Status.
+type Decision struct {
+	Allowed    bool
+	Notice     string
+	UpgradeErr error
+}
+
+// Check evaluates whether feature is permitted under status and enforcement mode.
+func Check(status Status, feature Feature, requirePro bool) Decision {
+	requiredTier := requiredTierForFeature(feature)
+	if status.HasTier(requiredTier) {
+		return Decision{Allowed: true}
+	}
+
+	if requirePro {
+		return Decision{
+			Allowed:    false,
+			UpgradeErr: fmt.Errorf("%w for %s (configure %s or ~/.config/diffcost/license.json)", ErrProRequired, feature, EnvLicenseKey),
+		}
+	}
+
+	var notice string
+	if requiredTier != TierFree {
+		notice = fmt.Sprintf("note: Pro preview active (%s) — add a license via %s or ~/.config/diffcost/license.json for production Pro use", feature, EnvLicenseKey)
+	}
+
+	return Decision{
+		Allowed: true,
+		Notice:  notice,
+	}
+}
+
+func requiredTierForFeature(f Feature) Tier {
+	switch f {
+	case FeatureExportBasic, FeatureGuard:
+		return TierFree
+	case FeatureExportClient, FeatureExportHTML:
+		return TierPro
+	case FeatureTeamSync:
+		return TierTeam
+	default:
+		return TierPro
+	}
+}
+
+func normalizeTier(t Tier) Tier {
+	switch Tier(strings.ToLower(strings.TrimSpace(string(t)))) {
+	case TierPro:
+		return TierPro
+	case TierTeam:
+		return TierTeam
+	case TierFree:
+		return TierFree
+	default:
+		return TierFree
+	}
+}
+
+func capabilitiesForTier(t Tier) []string {
+	switch t {
+	case TierTeam:
+		return []string{
+			"local_scan_and_pr",
+			"budget_guard_hooks",
+			"csv_markdown_export",
+			"client_invoice_html_and_markup",
+			"team_sync",
+		}
+	case TierPro:
+		return []string{
+			"local_scan_and_pr",
+			"budget_guard_hooks",
+			"csv_markdown_export",
+			"client_invoice_html_and_markup",
+		}
+	case TierFree:
+		return []string{
+			"local_scan_and_pr",
+			"budget_guard_hooks",
+			"csv_markdown_export",
+		}
+	default:
+		return nil
+	}
+}
+
+// FormatStatusText renders a concise, secret-free summary of license status.
+func FormatStatusText(s Status) string {
+	var b strings.Builder
+
+	b.WriteString("diffcost License Status\n")
+	b.WriteString("=======================\n")
+	fmt.Fprintf(&b, "Tier:          %s\n", s.Tier)
+	fmt.Fprintf(&b, "Active:        %t\n", s.Active)
+	fmt.Fprintf(&b, "Source:        %s\n", s.Source)
+
+	if s.ConfigPath != "" {
+		fmt.Fprintf(&b, "Config Path:   %s\n", s.ConfigPath)
+	}
+
+	if s.LicenseID != "" {
+		fmt.Fprintf(&b, "License ID:    %s\n", s.LicenseID)
+	}
+
+	if s.Holder != "" {
+		fmt.Fprintf(&b, "Holder:        %s\n", s.Holder)
+	}
+
+	if !s.ExpiresAt.IsZero() {
+		fmt.Fprintf(&b, "Expires At:    %s\n", s.ExpiresAt.UTC().Format(time.RFC3339))
+	}
+
+	mode := "mvp-preview (soft notice)"
+	if s.RequirePro {
+		mode = "enforced (RequirePro)"
+	}
+
+	fmt.Fprintf(&b, "Enforcement:   %s\n", mode)
+	fmt.Fprintf(&b, "Status Note:   %s\n", s.Reason)
+	fmt.Fprintf(&b, "Capabilities:  %s\n", strings.Join(s.Capabilities, ", "))
+
+	return b.String()
+}

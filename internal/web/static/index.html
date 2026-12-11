@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <title>diffcost — Local AI Coding Spend &amp; Waste Observability</title>
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-lockup">
+          <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 17l5-5 4 4 7-8" />
+            <path d="M16 8h4v4" />
+            <rect x="2.5" y="3" width="19" height="18" rx="3" />
+          </svg>
+          <h1>diffcost</h1>
+        </div>
+        <span class="meta-chip" id="window-pill">loading</span>
+        <span class="meta-chip meta-chip-privacy">100% local · metadata-only</span>
+        <span class="meta-updated" id="meta-updated">Loading local telemetry…</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-secondary" id="export-json-btn" title="Download filtered JSON snapshot">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span>Export JSON</span>
+        </button>
+        <button type="button" class="btn btn-primary" id="copy-md-btn" title="Copy GitHub PR Markdown report for current view">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="9" width="13" height="13" rx="2" />
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+          </svg>
+          <span id="copy-md-label">Copy PR Markdown</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="sr-only" id="live-status" aria-live="polite"></div>
+
+    <div class="error-banner hidden" id="error-banner" role="alert">
+      <div class="error-text" id="error-text">Unable to load telemetry from local server.</div>
+      <button type="button" class="btn btn-secondary" id="retry-btn">Retry</button>
+    </div>
+
+    <section class="filter-bar" aria-label="Dashboard cross-filters">
+      <div class="agent-pills" id="agent-pills" role="group" aria-label="Filter by coding agent">
+        <button type="button" class="filter-pill is-active" data-agent="">All agents</button>
+        <button type="button" class="filter-pill" data-agent="claude"><span class="dot dot-claude"></span>Claude</button>
+        <button type="button" class="filter-pill" data-agent="codex"><span class="dot dot-codex"></span>Codex</button>
+        <button type="button" class="filter-pill" data-agent="opencode"><span class="dot dot-opencode"></span>OpenCode</button>
+        <button type="button" class="filter-pill" data-agent="gemini"><span class="dot dot-gemini"></span>Gemini</button>
+      </div>
+
+      <div class="filter-inputs">
+        <label class="select-wrap">
+          <span class="sr-only">Repository filter</span>
+          <select id="repo-filter" aria-label="Filter by repository">
+            <option value="">All repositories</option>
+          </select>
+        </label>
+
+        <div class="search-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input id="search-input" type="search" placeholder="Filter repo, branch, model, signal…" aria-label="Search sessions and signals" />
+        </div>
+
+        <button type="button" class="filter-pill" id="waste-only-btn" aria-pressed="false">Waste only</button>
+        <button type="button" class="filter-pill hidden" id="date-chip-btn" title="Clear selected date"></button>
+        <button type="button" class="btn-link hidden" id="reset-filters-btn">Reset</button>
+      </div>
+
+      <div class="scope-count" id="scope-count">0 sessions</div>
+    </section>
+
+    <section class="telemetry-strip" id="telemetry-strip" aria-label="Summary metrics">
+      <div class="metric-cell">
+        <div class="metric-label">Total AI Spend</div>
+        <div class="metric-value metric-skeleton" id="kpi-spend">—</div>
+        <div class="metric-sub" id="kpi-spend-sub">Loading…</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label">Estimated Waste</div>
+        <div class="metric-value val-amber metric-skeleton" id="kpi-waste">—</div>
+        <div class="metric-sub" id="kpi-waste-sub">Loading…</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label">Cache Hit Rate</div>
+        <div class="metric-value val-good metric-skeleton" id="kpi-cache">—</div>
+        <div class="metric-sub" id="kpi-cache-sub">Loading…</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label">Cost / 100 LOC</div>
+        <div class="metric-value val-accent metric-skeleton" id="kpi-loc">—</div>
+        <div class="metric-sub" id="kpi-loc-sub">Loading…</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label">Flagged Loops</div>
+        <div class="metric-value metric-skeleton" id="kpi-alerts">—</div>
+        <div class="metric-sub" id="kpi-alerts-sub">Loading…</div>
+      </div>
+    </section>
+
+    <section class="primary-grid">
+      <div class="panel chart-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Daily Spend vs Estimated Waste</h2>
+            <p class="panel-note">Click any day bar to isolate sessions and waste alerts for that day.</p>
+          </div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-swatch swatch-spend"></span>Base spend</span>
+            <span class="legend-item"><span class="legend-swatch swatch-waste"></span>Est. waste</span>
+          </div>
+        </div>
+        <div class="chart-stage" id="daily-chart-stage">
+          <svg id="daily-svg" class="daily-svg" viewBox="0 0 760 220" role="img" aria-label="Daily spend and estimated waste chart"></svg>
+          <div class="chart-tooltip hidden" id="chart-tooltip" role="status"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Spend by Coding Agent</h2>
+            <p class="panel-note">Click an agent row to cross-filter the dashboard.</p>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Agent</th>
+                <th class="num">Sess</th>
+                <th class="num">Spend</th>
+                <th>Share</th>
+                <th class="num">Waste</th>
+              </tr>
+            </thead>
+            <tbody id="agents-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel section-block">
+      <div class="panel-header panel-header-wrap">
+        <div>
+          <h2>Waste Inspector</h2>
+          <p class="panel-note" id="waste-summary-note">Runaway tool-error loops, zero-diff spins, cache misses, and compaction churn.</p>
+        </div>
+        <div class="severity-tabs" id="severity-tabs" role="group" aria-label="Filter waste alerts by severity">
+          <button type="button" class="filter-pill is-active" data-sev="">All severities</button>
+          <button type="button" class="filter-pill" data-sev="high">High</button>
+          <button type="button" class="filter-pill" data-sev="medium">Medium</button>
+          <button type="button" class="filter-pill" data-sev="low">Low</button>
+        </div>
+      </div>
+      <div class="waste-grid" id="waste-grid"></div>
+    </section>
+
+    <section class="panel section-block">
+      <div class="panel-header panel-header-wrap">
+        <div>
+          <h2>Repository &amp; Branch Attribution</h2>
+          <p class="panel-note">Click a row to filter sessions and waste alerts, or copy PR Markdown for any branch.</p>
+        </div>
+        <div class="table-meta" id="repos-count"></div>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table" id="repos-table">
+          <thead>
+            <tr>
+              <th>Repository</th>
+              <th>Branch</th>
+              <th><button type="button" class="sort-btn" data-table="repos" data-col="sessions">Sess</button></th>
+              <th><button type="button" class="sort-btn is-sorted" data-table="repos" data-col="spend">Spend</button></th>
+              <th>Share</th>
+              <th><button type="button" class="sort-btn" data-table="repos" data-col="waste">Waste</button></th>
+              <th><button type="button" class="sort-btn" data-table="repos" data-col="loc">Lines +/-</button></th>
+              <th><button type="button" class="sort-btn" data-table="repos" data-col="costloc">$/100 LOC</button></th>
+              <th>Agent</th>
+              <th class="num">PR Report</th>
+            </tr>
+          </thead>
+          <tbody id="repos-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel section-block">
+      <div class="panel-header panel-header-wrap">
+        <div>
+          <h2>Sessions Ledger</h2>
+          <p class="panel-note">Select any session row to inspect token breakdown, models, and triggered waste heuristics.</p>
+        </div>
+        <div class="table-meta" id="sessions-count"></div>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table" id="sessions-table">
+          <thead>
+            <tr>
+              <th><button type="button" class="sort-btn is-sorted" data-table="sessions" data-col="time">Time</button></th>
+              <th>Agent</th>
+              <th>Repository</th>
+              <th>Branch</th>
+              <th>Model</th>
+              <th><button type="button" class="sort-btn" data-table="sessions" data-col="spend">Spend</button></th>
+              <th><button type="button" class="sort-btn" data-table="sessions" data-col="waste">Waste</button></th>
+              <th><button type="button" class="sort-btn" data-table="sessions" data-col="loc">Lines +/-</button></th>
+              <th><button type="button" class="sort-btn" data-table="sessions" data-col="tokens">Tokens</button></th>
+              <th>Signals</th>
+            </tr>
+          </thead>
+          <tbody id="sessions-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <dialog id="session-dialog" class="session-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-shell">
+      <div class="dialog-head">
+        <div>
+          <h2 id="dialog-title">Session Inspector</h2>
+          <p class="panel-note mono" id="dialog-subtitle"></p>
+        </div>
+        <button type="button" class="btn btn-secondary" id="dialog-close-btn" aria-label="Close inspector">Close</button>
+      </div>
+      <div class="dialog-body" id="dialog-body"></div>
+    </div>
+  </dialog>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
