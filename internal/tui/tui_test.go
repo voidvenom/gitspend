@@ -8,7 +8,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/voidvenom/diffcost/internal/model"
+	"github.com/voidvenom/gitspend/internal/model"
 )
 
 func sampleFixture() (model.ScanSummary, []model.Session) {
@@ -17,8 +17,8 @@ func sampleFixture() (model.ScanSummary, []model.Session) {
 		{
 			ID:           "sess-1",
 			Agent:        model.AgentClaude,
-			CWD:          "/home/dev/projects/diffcost/worktrees/feat-tui",
-			RepoName:     "diffcost",
+			CWD:          "/home/dev/projects/gitspend/worktrees/feat-tui",
+			RepoName:     "gitspend",
 			GitBranch:    "feat/tui-overhaul",
 			GitCommit:    "abc1234",
 			Title:        "Redesign interactive terminal dashboard",
@@ -192,7 +192,7 @@ func sampleFixture() (model.ScanSummary, []model.Session) {
 		},
 		Repos: []model.RepoSummary{
 			{
-				RepoName:          "diffcost",
+				RepoName:          "gitspend",
 				Sessions:          1,
 				CostUSD:           9.25,
 				EstimatedWasteUSD: 4.10,
@@ -226,7 +226,7 @@ func sampleFixture() (model.ScanSummary, []model.Session) {
 		},
 		Branches: []model.BranchSummary{
 			{
-				RepoName:          "diffcost",
+				RepoName:          "gitspend",
 				Branch:            "feat/tui-overhaul",
 				Sessions:          1,
 				CostUSD:           9.25,

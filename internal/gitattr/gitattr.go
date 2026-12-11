@@ -16,7 +16,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/voidvenom/diffcost/internal/model"
+	"github.com/voidvenom/gitspend/internal/model"
 )
 
 const headRef = "HEAD"

@@ -1,4 +1,4 @@
-# diffcost Product, Monetization & Infrastructure Roadmap
+# gitspend Product, Monetization & Infrastructure Roadmap
 
 ## Week 1 — Core MVP & Public Validation (Days 1–7)
 - [x] **Step 1 (Core MVP)**: Multi-agent parsers (Claude Code, Codex `.jsonl`/`.jsonl.zst`, OpenCode SQLite, Gemini CLI), Git branch/PR attribution, Runaway Loop & Waste Detector, CLI (`scan`, `repos`, `waste`, `pr`), Bubble Tea TUI (`tui`), and embedded Web UI (`serve`).
@@ -9,7 +9,7 @@
 - **Free (MIT Core)**: Unlimited local scanning, Git/PR attribution, waste detection, TUI, and local web UI.
 - **Pro ($29 one-time or $9/mo)**:
   - Branded PDF/CSV client & invoice cost reports (for freelancers & agencies).
-  - GitHub Action PR cost & efficiency check (`diffcost pr --markdown` + budget gate).
+  - GitHub Action PR cost & efficiency check (`gitspend pr --markdown` + budget gate).
   - Model efficiency leaderboard per repo (*Claude vs Codex vs Gemini cost per 100 LOC*).
   - Pre-burn budget guard hooks (stop/warn on runaway loops).
 - **Payments**: Merchant of Record (Polar.sh / Lemon Squeezy / Paddle) for global USD checkout & tax handling.

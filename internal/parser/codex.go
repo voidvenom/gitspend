@@ -14,8 +14,8 @@ import (
 	"time"
 
 	"github.com/klauspost/compress/zstd"
-	"github.com/voidvenom/diffcost/internal/model"
-	"github.com/voidvenom/diffcost/internal/pricing"
+	"github.com/voidvenom/gitspend/internal/model"
+	"github.com/voidvenom/gitspend/internal/pricing"
 )
 
 const maxCodexDecompressedBytes int64 = 512 * 1024 * 1024 // 512 MiB zstd bomb guard

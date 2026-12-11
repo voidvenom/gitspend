@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/voidvenom/diffcost/internal/model"
-	"github.com/voidvenom/diffcost/internal/pricing"
+	"github.com/voidvenom/gitspend/internal/model"
+	"github.com/voidvenom/gitspend/internal/pricing"
 )
 
 const maxGeminiFileBytes = 64 * 1024 * 1024 // 64 MiB

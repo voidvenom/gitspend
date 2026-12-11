@@ -1,4 +1,4 @@
-# diffcost Architecture
+# gitspend Architecture
 
 ## Design Principles
 
@@ -13,10 +13,10 @@
 ## Package Layout
 
 ```text
-cmd/diffcost/              # Binary entrypoint
+cmd/gitspend/              # Binary entrypoint
 internal/
   model/                   # Core domain structs (Session, TokenUsage, WasteSignal, PRReport, ScanSummary)
-  pricing/                 # Model rate table, free/local detector, ~/.config/diffcost/pricing.json overrides
+  pricing/                 # Model rate table, free/local detector, ~/.config/gitspend/pricing.json overrides
   parser/                  # Bounded-concurrency multi-agent discovery & streaming log parsers
   gitattr/                 # Repo/branch resolution, commit-window diff attribution, PR analyzer
   waste/                   # Deterministic runaway-loop, zero-diff burn, cache-tax, compaction churn rules

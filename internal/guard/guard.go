@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/voidvenom/diffcost/internal/model"
+	"github.com/voidvenom/gitspend/internal/model"
 )
 
 const (
@@ -363,7 +363,7 @@ func FormatText(res Result) string {
 		status = fmt.Sprintf("FAIL (%d policy violation(s))", len(res.Violations))
 	}
 
-	fmt.Fprintf(&b, "diffcost guard: %s\n", status)
+	fmt.Fprintf(&b, "gitspend guard: %s\n", status)
 	fmt.Fprintf(&b, "Evaluated: %d session(s)  |  Total Spend: $%.2f  |  Est. Waste: $%.2f (%.1f%%)\n",
 		res.Summary.EvaluatedSessions, res.Summary.TotalCostUSD, res.Summary.EstimatedWasteUSD, res.Summary.WastePct)
 	fmt.Fprintf(&b, "Peaks:     Session $%.2f  |  Daily $%.2f  |  Errors %d\n",

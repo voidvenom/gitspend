@@ -1,10 +1,10 @@
-# diffcost Agent Constitution
+# gitspend Agent Constitution
 
 `CLAUDE.md` symlinks to this file. Every coding agent working in this repository must follow these invariants, verification workflows, and skill triggers.
 
 ## 1. Project Overview
 
-- **Module:** `github.com/voidvenom/diffcost` (`Go 1.27.5`)
+- **Module:** `github.com/voidvenom/gitspend` (`Go 1.27.5`)
 - **Purpose:** 100% local, privacy-first, Git-aware AI coding agent cost analyzer, PR diff attribution engine (`$/100 LOC`), and runaway-loop waste detector.
 - **Supported Agent Log Sources:**
   - **Claude Code:** `~/.claude/projects/*/*.jsonl` (`cost-state` snapshots, deduplicated `assistant` usage, `tool_result` errors, `cwd`, `gitBranch`)
@@ -12,9 +12,9 @@
   - **OpenCode:** `~/.local/share/opencode/opencode.db` (strictly read-only SQLite `session_v2` & `session` via `modernc.org/sqlite`)
   - **Gemini CLI:** `~/.gemini/tmp/*/chats/*.json`
 - **Package Map:**
-  - `cmd/diffcost/` — binary entrypoint
+  - `cmd/gitspend/` — binary entrypoint
   - `internal/model/` — normalized domain structs (`Session`, `TokenUsage`, `WasteSignal`, `PRReport`, `ScanSummary`)
-  - `internal/pricing/` — model rate table, free/local detector, `~/.config/diffcost/pricing.json` overrides
+  - `internal/pricing/` — model rate table, free/local detector, `~/.config/gitspend/pricing.json` overrides
   - `internal/parser/` — bounded-concurrency discovery and streaming log parsers
   - `internal/gitattr/` — Git repo/branch resolution, commit-window diff attribution, PR analyzer
   - `internal/waste/` — deterministic runaway-loop, zero-diff spin, cache-tax, and compaction churn rules

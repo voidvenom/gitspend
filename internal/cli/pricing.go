@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/voidvenom/diffcost/internal/pricing"
+	"github.com/voidvenom/gitspend/internal/pricing"
 )
 
 const (
@@ -99,7 +99,7 @@ func newPricingSyncCmd(flags *commonFlags, deps cliDeps) *cobra.Command {
 		},
 	}
 
-	cmd.Flags().StringVar(&outPath, "out", "", "Destination catalog JSON path (defaults to ~/.config/diffcost/catalog.json)")
+	cmd.Flags().StringVar(&outPath, "out", "", "Destination catalog JSON path (defaults to ~/.config/gitspend/catalog.json)")
 	return cmd
 }
 
@@ -200,7 +200,7 @@ func newPricingListCmd(flags *commonFlags, deps cliDeps) *cobra.Command {
 func writePricingListText(cmd *cobra.Command, info pricing.CatalogMetadata, shown []pricing.CatalogModel, totalMatching int, query string) error {
 	var b strings.Builder
 
-	fmt.Fprintf(&b, "diffcost Pricing Catalog (%s)\n", info.LoadedFrom)
+	fmt.Fprintf(&b, "gitspend Pricing Catalog (%s)\n", info.LoadedFrom)
 	b.WriteString("====================================\n")
 	fmt.Fprintf(&b, "Synced At:  %s\n", fallbackValue(info.SyncedAt, "unknown"))
 	fmt.Fprintf(&b, "Models:     %d (overrides: %d)\n", info.ModelCount, info.OverrideCount)

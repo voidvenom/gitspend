@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/spf13/cobra"
-	"github.com/voidvenom/diffcost/internal/license"
+	"github.com/voidvenom/gitspend/internal/license"
 )
 
 func newLicenseCmd(flags *commonFlags, deps cliDeps) *cobra.Command {

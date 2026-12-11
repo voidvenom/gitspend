@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/voidvenom/diffcost/internal/model"
+	"github.com/voidvenom/gitspend/internal/model"
 )
 
 type summaryAccumulator struct {
@@ -387,7 +387,7 @@ func truncate(s string, maxLen int) string {
 func FormatScanText(sum model.ScanSummary) string {
 	var b strings.Builder
 
-	fmt.Fprintf(&b, "diffcost — Git-Aware AI Coding Spend & Waste Report (last %d days)\n", sum.Days)
+	fmt.Fprintf(&b, "gitspend — Git-Aware AI Coding Spend & Waste Report (last %d days)\n", sum.Days)
 	b.WriteString("====================================================================\n")
 	fmt.Fprintf(&b, "Total Spend:      %-12s   Est. Waste:    %s (%.1f%%)\n",
 		FormatUSD(sum.TotalCostUSD), FormatUSD(sum.EstimatedWasteUSD), sum.WasteRatio*100)
@@ -454,7 +454,7 @@ func FormatScanText(sum model.ScanSummary) string {
 		b.WriteString("\nUnpriced Models ($0 / unknown)\n")
 		b.WriteString("------------------------------\n")
 		fmt.Fprintf(&b, "  %s\n", strings.Join(sum.UnpricedModels, ", "))
-		b.WriteString("  Tip: run `diffcost pricing sync` or add rates to ~/.config/diffcost/pricing.json\n")
+		b.WriteString("  Tip: run `gitspend pricing sync` or add rates to ~/.config/gitspend/pricing.json\n")
 	}
 
 	if len(sum.Warnings) > 0 {
@@ -535,7 +535,7 @@ func FormatWasteText(sum model.ScanSummary) string {
 func FormatPRText(pr model.PRReport) string {
 	var b strings.Builder
 
-	fmt.Fprintf(&b, "diffcost PR Attribution — %s (%s -> %s)\n", pr.RepoName, pr.HeadBranch, pr.BaseBranch)
+	fmt.Fprintf(&b, "gitspend PR Attribution — %s (%s -> %s)\n", pr.RepoName, pr.HeadBranch, pr.BaseBranch)
 	b.WriteString("============================================================\n")
 	fmt.Fprintf(&b, "Commits in branch: %-6d  Files changed: %d\n", pr.CommitsInPR, pr.FilesChanged)
 	fmt.Fprintf(&b, "Diff Lines:        %-14s\n", FormatLOC(pr.LinesAdded, pr.LinesRemoved))
@@ -579,7 +579,7 @@ func FormatPRMarkdown(pr model.PRReport) string {
 	var b strings.Builder
 
 	loc := pr.LinesAdded + pr.LinesRemoved
-	fmt.Fprintf(&b, "### `diffcost` AI Spend & Efficiency — `%s` (`%s` -> `%s`)\n\n", pr.RepoName, pr.HeadBranch, pr.BaseBranch)
+	fmt.Fprintf(&b, "### `gitspend` AI Spend & Efficiency — `%s` (`%s` -> `%s`)\n\n", pr.RepoName, pr.HeadBranch, pr.BaseBranch)
 	b.WriteString("| Metric | Value |\n")
 	b.WriteString("| :--- | :--- |\n")
 	fmt.Fprintf(&b, "| **AI Spend** | **%s** (Est. waste: %s) |\n", FormatUSD(pr.TotalCostUSD), FormatUSD(pr.EstimatedWasteUSD))

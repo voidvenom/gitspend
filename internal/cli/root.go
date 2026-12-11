@@ -1,4 +1,4 @@
-// Package cli implements the diffcost Cobra command tree, exit codes, and runtime options.
+// Package cli implements the gitspend Cobra command tree, exit codes, and runtime options.
 package cli
 
 import (
@@ -14,20 +14,20 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
-	"github.com/voidvenom/diffcost/internal/gitattr"
-	"github.com/voidvenom/diffcost/internal/license"
-	"github.com/voidvenom/diffcost/internal/model"
-	"github.com/voidvenom/diffcost/internal/parser"
-	"github.com/voidvenom/diffcost/internal/pricing"
-	"github.com/voidvenom/diffcost/internal/report"
-	"github.com/voidvenom/diffcost/internal/tui"
-	"github.com/voidvenom/diffcost/internal/waste"
-	"github.com/voidvenom/diffcost/internal/web"
+	"github.com/voidvenom/gitspend/internal/gitattr"
+	"github.com/voidvenom/gitspend/internal/license"
+	"github.com/voidvenom/gitspend/internal/model"
+	"github.com/voidvenom/gitspend/internal/parser"
+	"github.com/voidvenom/gitspend/internal/pricing"
+	"github.com/voidvenom/gitspend/internal/report"
+	"github.com/voidvenom/gitspend/internal/tui"
+	"github.com/voidvenom/gitspend/internal/waste"
+	"github.com/voidvenom/gitspend/internal/web"
 )
 
 var (
 	// Version is the semantic version injected via ldflags at build time.
-	Version = "0.1.0-dev"
+	Version = "0.2.0-dev"
 	// Commit is the git commit SHA injected via ldflags at build time.
 	Commit = "none"
 	// Date is the UTC build timestamp injected via ldflags at build time.
@@ -89,12 +89,12 @@ func defaultDeps() cliDeps {
 	}
 }
 
-// Execute runs the diffcost CLI root command with OS interrupt/SIGTERM cancellation.
+// Execute runs the gitspend CLI root command with OS interrupt/SIGTERM cancellation.
 func Execute() error {
 	return ExecuteContext(context.Background())
 }
 
-// ExecuteContext runs the diffcost CLI root command with signal-aware cancellation derived from ctx.
+// ExecuteContext runs the gitspend CLI root command with signal-aware cancellation derived from ctx.
 func ExecuteContext(ctx context.Context) error {
 	if ctx == nil {
 		ctx = context.Background()
@@ -113,9 +113,9 @@ func newRootCmd(deps cliDeps) *cobra.Command {
 	}
 
 	root := &cobra.Command{
-		Use:           "diffcost",
+		Use:           "gitspend",
 		Short:         "Git-aware AI coding agent cost, diff attribution, and runaway-loop analyzer",
-		Long:          "diffcost parses local Claude Code, Codex CLI, OpenCode, and Gemini CLI logs (metadata-only) to attribute spend to Git repos/branches/PRs and detect runaway waste loops.",
+		Long:          "gitspend parses local Claude Code, Codex CLI, OpenCode, and Gemini CLI logs (metadata-only) to attribute spend to Git repos/branches/PRs and detect runaway waste loops.",
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		Args:          cobra.NoArgs,
@@ -337,7 +337,7 @@ func newServeCmd(flags *commonFlags, deps cliDeps) *cobra.Command {
 			ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 			defer stop()
 
-			_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "diffcost dashboard listening on http://127.0.0.1:%d (%d sessions, %s total spend)\n",
+			_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "gitspend dashboard listening on http://127.0.0.1:%d (%d sessions, %s total spend)\n",
 				port, sum.SessionCount, report.FormatUSD(sum.TotalCostUSD))
 
 			return deps.runServe(ctx, sum, sessions, port)
@@ -382,7 +382,7 @@ func newVersionCmd() *cobra.Command {
 		Short:   "Print build version metadata",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			_, err := fmt.Fprintf(cmd.OutOrStdout(), "diffcost %s (commit %s, built %s)\n", Version, Commit, Date)
+			_, err := fmt.Fprintf(cmd.OutOrStdout(), "gitspend %s (commit %s, built %s)\n", Version, Commit, Date)
 			return err
 		},
 	}

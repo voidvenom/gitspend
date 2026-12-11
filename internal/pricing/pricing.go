@@ -13,7 +13,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/voidvenom/diffcost/internal/model"
+	"github.com/voidvenom/gitspend/internal/model"
 )
 
 //go:embed catalog.json
@@ -86,14 +86,14 @@ type Calculator struct {
 	meta    CatalogMetadata
 }
 
-// DefaultCachePath returns the default user-level synced catalog path (~/.config/diffcost/catalog.json).
+// DefaultCachePath returns the default user-level synced catalog path (~/.config/gitspend/catalog.json).
 func DefaultCachePath() string {
 	home, err := os.UserHomeDir()
 	if err != nil || home == "" {
 		return ""
 	}
 
-	return filepath.Join(home, ".config", "diffcost", "catalog.json")
+	return filepath.Join(home, ".config", "gitspend", "catalog.json")
 }
 
 func defaultOverridePath() string {
@@ -102,7 +102,7 @@ func defaultOverridePath() string {
 		return ""
 	}
 
-	return filepath.Join(home, ".config", "diffcost", "pricing.json")
+	return filepath.Join(home, ".config", "gitspend", "pricing.json")
 }
 
 // DefaultRates returns a copy of the embedded verified model rate table (USD per 1M tokens).
@@ -121,8 +121,8 @@ func DefaultRates() map[string]Rate {
 }
 
 // NewDefault creates a Calculator loaded in priority order:
-// 1. ~/.config/diffcost/pricing.json (source = "override")
-// 2. ~/.config/diffcost/catalog.json if present and valid
+// 1. ~/.config/gitspend/pricing.json (source = "override")
+// 2. ~/.config/gitspend/catalog.json if present and valid
 // 3. Embedded catalog.json.
 func NewDefault() *Calculator {
 	entries := make(map[string]CatalogEntry)

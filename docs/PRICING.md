@@ -1,4 +1,4 @@
-# `diffcost` Pricing, Packaging & License Infrastructure Blueprint
+# `gitspend` Pricing, Packaging & License Infrastructure Blueprint
 
 **Status:** Pre-launch v1 specification
 **Last updated:** 2026-12-11
@@ -8,12 +8,12 @@
 
 ## 1. Pricing Strategy & Packaging Overview
 
-`diffcost` uses an **open-core** model built around a strict trust boundary: everything needed to inspect local logs stays free under MIT forever, while paid tiers monetize **billable client output, automated CI/hook enforcement, and team-wide numeric sync**.
+`gitspend` uses an **open-core** model built around a strict trust boundary: everything needed to inspect local logs stays free under MIT forever, while paid tiers monetize **billable client output, automated CI/hook enforcement, and team-wide numeric sync**.
 
 | Tier | Price | Target Buyer | Core Boundary |
 | :--- | :--- | :--- | :--- |
 | **Core (MIT)** | **$0** forever | Individual developers, OSS contributors | 100% local visibility (`scan`, `repos`, `waste`, `pr`, `tui`, `serve`, `--json`, `pricing.json` overrides) |
-| **Pro** *(Recommended)* | **$29 one-time** *(or $9/mo)* | Freelancers, agency devs, power users | Client/invoice exports (`diffcost export` CSV/Markdown/print-ready HTML→PDF with `--client` & `--markup`), automated budget & loop guards (`diffcost guard`), GitHub Action PR budget templates |
+| **Pro** *(Recommended)* | **$29 one-time** *(or $9/mo)* | Freelancers, agency devs, power users | Client/invoice exports (`gitspend export` CSV/Markdown/print-ready HTML→PDF with `--client` & `--markup`), automated budget & loop guards (`gitspend guard`), GitHub Action PR budget templates |
 | **Team Sync** *(Phase 2)* | **$29/mo** *(up to 5 seats)* · **$49/mo** *(up to 15 seats)* | Small-to-mid engineering teams (3–30 devs) | Encrypted metadata-only telemetry sync, central repo/branch dashboard, Slack/Telegram runaway-loop alerts, weekly digests |
 
 ### Good-Better-Best Tier Mapping
@@ -38,10 +38,10 @@
 
 ### Why not charge per token or % of AI spend?
 1. **Misaligned incentives:** A percentage of AI spend feels like a tax on developers who already resent surprise Anthropic/OpenAI bills.
-2. **Privacy violation on Core/Pro:** Metering individual users' token volumes remotely would require phoning home with usage telemetry, contradicting `diffcost`'s zero-telemetry local guarantee.
+2. **Privacy violation on Core/Pro:** Metering individual users' token volumes remotely would require phoning home with usage telemetry, contradicting `gitspend`'s zero-telemetry local guarantee.
 
 ### Why this value metric works
-- **Core → Pro (Workflow & Automation Gate):** Free users get full diagnostic truth (`scan`, `repos`, `waste`, `pr`, `tui`, `serve`). Buyers pay when `diffcost` either **makes them money** (pass-through client billing sheets with `--client` / `--markup`) or **saves them money automatically** (`diffcost guard` blocking runaway loops in hooks/CI with deterministic exit code `2`).
+- **Core → Pro (Workflow & Automation Gate):** Free users get full diagnostic truth (`scan`, `repos`, `waste`, `pr`, `tui`, `serve`). Buyers pay when `gitspend` either **makes them money** (pass-through client billing sheets with `--client` / `--markup`) or **saves them money automatically** (`gitspend guard` blocking runaway loops in hooks/CI with deterministic exit code `2`).
 - **Pro → Team Sync (Shared Visibility Tier):** On a team, value scales with shared accountability across developers and repositories, so flat team bands (`$29/mo` up to 5 seats; `$49/mo` up to 15 seats; `+$5/seat` beyond 15) avoid punishing individual repo count or branch count.
 
 ### Value-to-Price Ratio (Target >= 10:1)
@@ -62,15 +62,15 @@ In our live-verified 30-day multi-agent dataset (147 sessions across 38 repos, `
 ### Non-hostile open-core boundaries
 - **Never cripple Core:** Never limit lookback `--days`, repo count, session count, or agent parsers in the MIT binary. Developers distrust "trialware" CLI tools that truncate their own local logs.
 - **Natural workflow triggers:**
-  1. **Client Billing Trigger (`diffcost export`):** Running `diffcost export --client "Acme Corp" --markup 15 --format html` in unlicensed mode prints a concise notice to `stderr` (and includes a subtle footer note or skips commercial options once `RequirePro` is enforced at launch), prompting the freelancer right when they need a clean client-facing invoice sheet.
-  2. **Automation & CI Trigger (`diffcost guard`):** Interactive developers inspect `diffcost waste` manually; once they wire `diffcost guard --max-daily 25 --max-waste-pct 30` into a Claude Code hook or GitHub Action, they are automating team/project cost protection—a clear Pro boundary.
-  3. **Team Visibility Trigger (`diffcost pr --markdown`):** When a PR comment sparks "what did our team spend across this repo all sprint?", link directly to the Team Sync waitlist/upgrade page.
+  1. **Client Billing Trigger (`gitspend export`):** Running `gitspend export --client "Acme Corp" --markup 15 --format html` in unlicensed mode prints a concise notice to `stderr` (and includes a subtle footer note or skips commercial options once `RequirePro` is enforced at launch), prompting the freelancer right when they need a clean client-facing invoice sheet.
+  2. **Automation & CI Trigger (`gitspend guard`):** Interactive developers inspect `gitspend waste` manually; once they wire `gitspend guard --max-daily 25 --max-waste-pct 30` into a Claude Code hook or GitHub Action, they are automating team/project cost protection—a clear Pro boundary.
+  3. **Team Visibility Trigger (`gitspend pr --markdown`):** When a PR comment sparks "what did our team spend across this repo all sprint?", link directly to the Team Sync waitlist/upgrade page.
 
 ---
 
 ## 4. Merchant of Record & Global USD Checkout (Turkey Solo Indie Setup)
 
-Because Stripe does not natively support direct payouts to Turkish bank accounts without an external US/EU corporate entity, `diffcost` uses a **Merchant of Record (MoR)** so global buyers pay in USD/EUR/GBP while the MoR handles VAT/GST/sales tax compliance, chargebacks, and global invoicing.
+Because Stripe does not natively support direct payouts to Turkish bank accounts without an external US/EU corporate entity, `gitspend` uses a **Merchant of Record (MoR)** so global buyers pay in USD/EUR/GBP while the MoR handles VAT/GST/sales tax compliance, chargebacks, and global invoicing.
 
 ### MoR Shortlist & Selection Criteria
 
@@ -82,21 +82,21 @@ Because Stripe does not natively support direct payouts to Turkish bank accounts
 
 ### End-to-End Checkout & Activation Flow
 
-1. Visitor clicks **Buy Pro — $29** on Cloudflare Pages (`diffcost.dev`, static HTML).
+1. Visitor clicks **Buy Pro — $29** on Cloudflare Pages (`gitspend.dev`, static HTML).
 2. MoR hosted checkout modal/page collects payment (card, Apple Pay, PayPal) and handles regional VAT/GST.
-3. MoR fires an HMAC-SHA256 signed `order.created` / `license.issued` webhook to our Oracle Free Tier VPS (`https://api.diffcost.dev/v1/webhooks/mor`).
+3. MoR fires an HMAC-SHA256 signed `order.created` / `license.issued` webhook to our Oracle Free Tier VPS (`https://api.gitspend.dev/v1/webhooks/mor`).
 4. The Go license service verifies the webhook signature, records the order idempotently in SQLite, signs an **offline Ed25519 license payload**, and returns/emails the license key to the buyer.
 5. Buyer configures the signed offline key on their machine:
    ```bash
-   # Save to ~/.config/diffcost/license.json (mode 0600), or export in CI:
-   export DIFFCOST_LICENSE_KEY="dc1.<payload>.<sig>"
-   diffcost license status
+   # Save to ~/.config/gitspend/license.json (mode 0600), or export in CI:
+   export GITSPEND_LICENSE_KEY="gs1.<payload>.<sig>"
+   gitspend license status
    ```
-6. `diffcost` verifies the **Ed25519 `dc1.<payload>.<sig>` token locally using the public key embedded in `internal/license/`**—zero network calls required on subsequent CLI runs (`export`, `guard`, `license status`).
+6. `gitspend` verifies the **Ed25519 `gs1.<payload>.<sig>` token locally using the public key embedded in `internal/license/`**—zero network calls required on subsequent CLI runs (`export`, `guard`, `license status`).
 
 ### Refund & Abuse-Prevention Policy
 
-- **No blanket 14-day no-questions-asked refund guarantee:** Because `diffcost` ships offline Ed25519 digital license keys (`dc1.<payload>.<sig>`) that work without server phone-home, a blanket self-serve refund window exposes keys to key-grabbing abuse and creates manual solo-developer support overhead.
+- **No blanket 14-day no-questions-asked refund guarantee:** Because `gitspend` ships offline Ed25519 digital license keys (`gs1.<payload>.<sig>`) that work without server phone-home, a blanket self-serve refund window exposes keys to key-grabbing abuse and creates manual solo-developer support overhead.
 - **Unlimited MIT Core as pre-purchase evaluation:** Every buyer can run the full MIT Core (`scan`, `repos`, `waste`, `pr`, `tui`, `serve`) on their own local logs free of charge and without limits before purchasing Pro.
 - **Final sale once key is issued (exceptions handled case-by-case):** Digital Pro keys are final once issued. Duplicate charges, verified billing errors, or MoR-initiated fraud/dispute refunds (per Polar.sh buyer terms) are resolved case-by-case and immediately trigger license revocation (`revoked_at`) via the `order.refunded` webhook.
 
@@ -108,12 +108,12 @@ Everything in Core/Pro executes on the developer's machine, so the Phase 1 serve
 
 ### Host Sizing & Stack Budget
 - **Hardware:** Existing Oracle Cloud Free Tier ARM/x86 VM (1 GB RAM, 1–2 OCPU).
-- **Runtime:** Single pure-Go binary (`diffcost-api`, `~15–25 MB` RSS) + embedded SQLite (`WAL` mode) + Caddy reverse proxy (`auto HTTPS`, `~25–40 MB` RSS). **Total idle footprint: ~45–65 MB RAM.** No Docker, no Postgres, no Redis.
+- **Runtime:** Single pure-Go binary (`gitspend-api`, `~15–25 MB` RSS) + embedded SQLite (`WAL` mode) + Caddy reverse proxy (`auto HTTPS`, `~25–40 MB` RSS). **Total idle footprint: ~45–65 MB RAM.** No Docker, no Postgres, no Redis.
 - **OS Hardening:**
   1. `fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile` (prevents `apt` / `unattended-upgrades` OOM).
-  2. `systemd` service with `MemoryMax=512M`, `Restart=always`, dedicated unprivileged `diffcost` system user.
+  2. `systemd` service with `MemoryMax=512M`, `Restart=always`, dedicated unprivileged `gitspend` system user.
   3. UFW allowing only `22/tcp` (key-only SSH), `80/tcp`, and `443/tcp`.
-  4. Hourly/daily `sqlite3 /var/lib/diffcost/licenses.db ".backup /tmp/licenses.bak"` encrypted & synced to Cloudflare R2 (10 GB free tier).
+  4. Hourly/daily `sqlite3 /var/lib/gitspend/licenses.db ".backup /tmp/licenses.bak"` encrypted & synced to Cloudflare R2 (10 GB free tier).
 
 ### API Endpoints
 
@@ -131,17 +131,17 @@ Everything in Core/Pro executes on the developer's machine, so the Phase 1 serve
 - **Request:**
   ```json
   {
-    "license_key": "DFC-PRO-XXXX-XXXX-XXXX",
+    "license_key": "GSP-PRO-XXXX-XXXX-XXXX",
     "machine_id": "<sha256-of-hostname-and-os-machine-id>",
     "cli_version": "0.2.0"
   }
   ```
 - **Rate limit:** Token bucket per IP (e.g., 10 req/min) to prevent brute-force key guessing.
 - **Validation:** Checks license exists, is unrevoked, and `COUNT(activations) < max_activations` (idempotent if `machine_id` already activated).
-- **Response (`200 OK`):** Signed offline `dc1.<payload>.<sig>` certificate written to `~/.config/diffcost/license.json`:
+- **Response (`200 OK`):** Signed offline `gs1.<payload>.<sig>` certificate written to `~/.config/gitspend/license.json`:
   ```json
   {
-    "key": "dc1.<base64url-claims>.<base64url-ed25519-sig>",
+    "key": "gs1.<base64url-claims>.<base64url-ed25519-sig>",
     "algorithm": "ed25519"
   }
   ```
@@ -154,8 +154,8 @@ Everything in Core/Pro executes on the developer's machine, so the Phase 1 serve
 #### `POST /v1/waitlist` *(Team Sync pre-launch capture)*
 - Validates email format + honeypot field, rate-limits (5 req/min/IP), inserts `(email, team_size, created_at)` into SQLite `waitlist` table.
 
-### Offline Verification Contract in `diffcost` CLI
-1. Check `DIFFCOST_LICENSE_KEY` environment variable first (for CI/GitHub Actions), then `~/.config/diffcost/license.json`.
+### Offline Verification Contract in `gitspend` CLI
+1. Check `GITSPEND_LICENSE_KEY` environment variable first (for CI/GitHub Actions), then `~/.config/gitspend/license.json`.
 2. Verify Ed25519 signature against the compiled-in public key in `internal/license/`.
 3. If `expires_at != null` (monthly subscription), check local clock + 14-day grace window before prompting refresh.
 4. **No phone-home on normal CLI runs:** `scan`, `repos`, `waste`, `pr`, `tui`, `serve`, `export`, and `guard` work completely offline in air-gapped or restrictive corporate environments.

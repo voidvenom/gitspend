@@ -1,6 +1,6 @@
 # Binaries
-/diffcost
-/diffcost-*
+/gitspend
+/gitspend-*
 /dist/
 /bin/
 *.exe

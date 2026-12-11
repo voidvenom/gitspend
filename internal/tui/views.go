@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/charmbracelet/lipgloss"
-	"github.com/voidvenom/diffcost/internal/model"
-	"github.com/voidvenom/diffcost/internal/report"
+	"github.com/voidvenom/gitspend/internal/model"
+	"github.com/voidvenom/gitspend/internal/report"
 )
 
 func (m uiModel) View() string {
@@ -62,9 +62,9 @@ func (m uiModel) renderTooSmall(w, h int) string {
 func (m uiModel) renderHeader(w int) string {
 	t := m.theme
 
-	badgeText := "diffcost"
+	badgeText := "gitspend"
 	if t.noColor {
-		badgeText = "[diffcost]"
+		badgeText = "[gitspend]"
 	}
 
 	badge := t.brandBadge.Render(badgeText)
@@ -1367,11 +1367,11 @@ func (m uiModel) renderHelpOverlay(w, bodyH int) string {
 		{"/", "Live smart-case substring filter"},
 		{"Esc", "Close help / detail / clear filter"},
 		{"?", "Toggle this keyboard help"},
-		{"q / Ctrl+C", "Quit diffcost TUI (Ctrl+Z suspend)"},
+		{"q / Ctrl+C", "Quit gitspend TUI (Ctrl+Z suspend)"},
 	}
 
 	var lines []string
-	lines = append(lines, t.sectionHead.Render("diffcost Keyboard Shortcuts"))
+	lines = append(lines, t.sectionHead.Render("gitspend Keyboard Shortcuts"))
 	lines = append(lines, "")
 
 	keyColW := 18
@@ -1383,7 +1383,7 @@ func (m uiModel) renderHelpOverlay(w, bodyH int) string {
 	}
 
 	lines = append(lines, "")
-	lines = append(lines, t.muted.Render(truncWidth("Env: NO_COLOR=1 (monochrome)  DIFFCOST_ASCII=1 (ASCII borders)", innerW, t.ascii)))
+	lines = append(lines, t.muted.Render(truncWidth("Env: NO_COLOR=1 (monochrome)  GITSPEND_ASCII=1 (ASCII borders)", innerW, t.ascii)))
 	lines = append(lines, t.muted.Render("Press Esc, ?, or q to close"))
 
 	box := t.modalBox.Width(modalW - 2).Render(strings.Join(lines, "\n"))

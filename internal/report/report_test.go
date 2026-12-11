@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/voidvenom/diffcost/internal/model"
+	"github.com/voidvenom/gitspend/internal/model"
 )
 
 func TestBuildSummary(t *testing.T) {
@@ -134,7 +134,7 @@ func TestFormatPRMarkdownAndText(t *testing.T) {
 	t.Parallel()
 
 	pr := model.PRReport{
-		RepoName:          "diffcost",
+		RepoName:          "gitspend",
 		BaseBranch:        "main",
 		HeadBranch:        "feat/hardening",
 		CommitsInPR:       3,
@@ -170,7 +170,7 @@ func TestFormatPRMarkdownAndText(t *testing.T) {
 	}
 
 	checks := []string{
-		"### `diffcost` AI Spend & Efficiency — `feat/hardening` -> `main`",
+		"### `gitspend` AI Spend & Efficiency — `feat/hardening` -> `main`",
 		"| **AI Spend** | **$4.50** (Est. waste: $0.75) |",
 		"| **Branch Diff** | `+180/-20` across 5 files (3 commits) |",
 		"| **Cost / 100 LOC** | $2.25 |",
@@ -180,8 +180,8 @@ func TestFormatPRMarkdownAndText(t *testing.T) {
 	}
 
 	// Notice exact title format uses (`feat/hardening` -> `main`)
-	checks[0] = "### `diffcost` AI Spend & Efficiency — `feat/hardening` (`main`"
-	checks[0] = "### `diffcost` AI Spend & Efficiency — `diffcost` (`feat/hardening` -> `main`)"
+	checks[0] = "### `gitspend` AI Spend & Efficiency — `feat/hardening` (`main`"
+	checks[0] = "### `gitspend` AI Spend & Efficiency — `gitspend` (`feat/hardening` -> `main`)"
 
 	for _, want := range checks {
 		if !strings.Contains(md, want) {
@@ -190,7 +190,7 @@ func TestFormatPRMarkdownAndText(t *testing.T) {
 	}
 
 	txt := FormatPRText(pr)
-	if !strings.Contains(txt, "diffcost PR Attribution — diffcost (feat/hardening -> main)") {
+	if !strings.Contains(txt, "gitspend PR Attribution — gitspend (feat/hardening -> main)") {
 		t.Fatalf("unexpected FormatPRText header:\n%s", txt)
 	}
 }

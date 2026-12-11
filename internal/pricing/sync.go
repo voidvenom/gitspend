@@ -270,7 +270,7 @@ func fetchBoundedJSON(ctx context.Context, client *http.Client, rawURL string) (
 		return nil, fmt.Errorf("build request: %w", err)
 	}
 
-	req.Header.Set("User-Agent", "diffcost/1.0")
+	req.Header.Set("User-Agent", "gitspend/1.0")
 	req.Header.Set("Accept", "application/json")
 
 	resp, err := client.Do(req)

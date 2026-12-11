@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/voidvenom/diffcost/internal/guard"
-	"github.com/voidvenom/diffcost/internal/license"
-	"github.com/voidvenom/diffcost/internal/model"
-	"github.com/voidvenom/diffcost/internal/pricing"
+	"github.com/voidvenom/gitspend/internal/guard"
+	"github.com/voidvenom/gitspend/internal/license"
+	"github.com/voidvenom/gitspend/internal/model"
+	"github.com/voidvenom/gitspend/internal/pricing"
 )
 
 func cliTestFixture() (model.ScanSummary, []model.Session) {
@@ -25,7 +25,7 @@ func cliTestFixture() (model.ScanSummary, []model.Session) {
 		{
 			ID:                "sess-cli-1",
 			Agent:             model.AgentClaude,
-			RepoName:          "diffcost",
+			RepoName:          "gitspend",
 			GitBranch:         "main",
 			PrimaryModel:      "claude-sonnet-4-6",
 			StartTime:         ts.Add(-15 * time.Minute),
@@ -62,10 +62,10 @@ func cliTestFixture() (model.ScanSummary, []model.Session) {
 			{Agent: model.AgentClaude, Sessions: 1, Tokens: sessions[0].Tokens, CostUSD: 12.50, EstimatedWasteUSD: 3.50, LinesAdded: 150, LinesRemoved: 30},
 		},
 		Repos: []model.RepoSummary{
-			{RepoName: "diffcost", Sessions: 1, TopAgent: model.AgentClaude, CostUSD: 12.50, EstimatedWasteUSD: 3.50, LinesAdded: 150, LinesRemoved: 30},
+			{RepoName: "gitspend", Sessions: 1, TopAgent: model.AgentClaude, CostUSD: 12.50, EstimatedWasteUSD: 3.50, LinesAdded: 150, LinesRemoved: 30},
 		},
 		Branches: []model.BranchSummary{
-			{RepoName: "diffcost", Branch: "main", Sessions: 1, TopAgent: model.AgentClaude, CostUSD: 12.50, EstimatedWasteUSD: 3.50, LinesAdded: 150, LinesRemoved: 30},
+			{RepoName: "gitspend", Branch: "main", Sessions: 1, TopAgent: model.AgentClaude, CostUSD: 12.50, EstimatedWasteUSD: 3.50, LinesAdded: 150, LinesRemoved: 30},
 		},
 		Daily: []model.DailyPoint{
 			{Date: ts.Format("2006-01-02"), Sessions: 1, CostUSD: 12.50, EstimatedWasteUSD: 3.50, LinesChanged: 180},
@@ -99,7 +99,7 @@ func testDeps(sum model.ScanSummary, sessions []model.Session) cliDeps {
 		},
 		analyzePR: func(_ context.Context, _, base string, _ []model.Session) (model.PRReport, error) {
 			return model.PRReport{
-				RepoName:     "diffcost",
+				RepoName:     "gitspend",
 				BaseBranch:   base,
 				HeadBranch:   "feat/hardening",
 				SessionCount: 1,
@@ -157,7 +157,7 @@ func TestCoreSubcommandsAndRootSettings(t *testing.T) {
 		{
 			name:    "scan text",
 			args:    []string{"scan"},
-			wantOut: []string{"Total Spend", "$12.50", "diffcost"},
+			wantOut: []string{"Total Spend", "$12.50", "gitspend"},
 		},
 		{
 			name:    "scan json",
@@ -167,7 +167,7 @@ func TestCoreSubcommandsAndRootSettings(t *testing.T) {
 		{
 			name:    "repos text",
 			args:    []string{"repos"},
-			wantOut: []string{"diffcost", "main"},
+			wantOut: []string{"gitspend", "main"},
 		},
 		{
 			name:    "waste text",
@@ -177,12 +177,12 @@ func TestCoreSubcommandsAndRootSettings(t *testing.T) {
 		{
 			name:    "pr markdown",
 			args:    []string{"pr", "--base", "main", "--markdown"},
-			wantOut: []string{"### `diffcost` AI Spend & Efficiency", "feat/hardening"},
+			wantOut: []string{"### `gitspend` AI Spend & Efficiency", "feat/hardening"},
 		},
 		{
 			name:    "version command",
 			args:    []string{"version"},
-			wantOut: []string{"diffcost", "commit"},
+			wantOut: []string{"gitspend", "commit"},
 		},
 		{
 			name:     "invalid days flag",
@@ -348,7 +348,7 @@ func TestExportCommandLicensingAndOutputSafety(t *testing.T) {
 	t.Run("unsafe output paths rejected", func(t *testing.T) {
 		deps := testDeps(sum, sessions)
 
-		for _, badPath := range []string{"../escape.csv", "a/../../escape.csv", "/etc/diffcost-test.csv", t.TempDir()} {
+		for _, badPath := range []string{"../escape.csv", "a/../../escape.csv", "/etc/gitspend-test.csv", t.TempDir()} {
 			_, _, err := runCLI(deps, "export", "--output", badPath)
 			if err == nil {
 				t.Errorf("expected error for unsafe output path %q", badPath)
@@ -510,7 +510,7 @@ func TestPricingCommandsOfflineEmbeddedCatalog(t *testing.T) {
 			t.Fatalf("pricing list text failed: %v", textErr)
 		}
 
-		if !strings.Contains(textOut, "diffcost Pricing Catalog (embedded)") {
+		if !strings.Contains(textOut, "gitspend Pricing Catalog (embedded)") {
 			t.Errorf("expected catalog header in text output:\n%s", textOut)
 		}
 

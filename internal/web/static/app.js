@@ -1128,7 +1128,7 @@
     const costPer100 = totalLoc > 0 ? fmtUSD((spend / totalLoc) * 100) : '-';
 
     const lines = [
-      `### \`diffcost\` AI Spend & Efficiency — \`${repoLabel}\`${branchLabel ? ` (\`${branchLabel}\`)` : ''}`,
+      `### \`gitspend\` AI Spend & Efficiency — \`${repoLabel}\`${branchLabel ? ` (\`${branchLabel}\`)` : ''}`,
       '',
       '| Metric | Value |',
       '| :--- | :--- |',
@@ -1234,7 +1234,7 @@
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const stamp = new Date().toISOString().slice(0, 10);
-    const a = el('a', { href: url, download: `diffcost-export-${stamp}.json` });
+    const a = el('a', { href: url, download: `gitspend-export-${stamp}.json` });
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

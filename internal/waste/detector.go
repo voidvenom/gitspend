@@ -6,7 +6,7 @@ import (
 	"math"
 	"strconv"
 
-	"github.com/voidvenom/diffcost/internal/model"
+	"github.com/voidvenom/gitspend/internal/model"
 )
 
 const (

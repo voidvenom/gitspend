@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/voidvenom/diffcost/internal/model"
+	"github.com/voidvenom/gitspend/internal/model"
 )
 
 func TestEmbeddedCatalogRealRatesAndZeroGuess(t *testing.T) {
@@ -245,7 +245,7 @@ func TestNewDefaultPriorityOrder(t *testing.T) {
 	tmpHome := t.TempDir()
 	t.Setenv("HOME", tmpHome)
 
-	cfgDir := filepath.Join(tmpHome, ".config", "diffcost")
+	cfgDir := filepath.Join(tmpHome, ".config", "gitspend")
 	if err := os.MkdirAll(cfgDir, 0o700); err != nil {
 		t.Fatal(err)
 	}

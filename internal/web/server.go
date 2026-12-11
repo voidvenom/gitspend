@@ -1,4 +1,4 @@
-// Package web serves the localhost-only embedded diffcost observability dashboard and JSON APIs.
+// Package web serves the localhost-only embedded gitspend observability dashboard and JSON APIs.
 package web
 
 import (
@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/voidvenom/diffcost/internal/model"
+	"github.com/voidvenom/gitspend/internal/model"
 )
 
 const strictCSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
@@ -21,7 +21,7 @@ const strictCSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-
 //go:embed static/index.html static/app.css static/app.js
 var staticFS embed.FS
 
-// Server serves the local-only diffcost dashboard and JSON APIs.
+// Server serves the local-only gitspend dashboard and JSON APIs.
 type Server struct {
 	summary  model.ScanSummary
 	sessions []model.Session

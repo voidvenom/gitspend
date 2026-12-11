@@ -5,10 +5,10 @@
 
 ## Product Overview
 **One-liner:** Git-aware AI coding agent cost, PR diff attribution (`$/100 LOC`), and runaway-loop waste analyzer in a single pure-Go binary.
-**What it does:** `diffcost` scans local session logs from Claude Code, Codex CLI (`.jsonl` and `.jsonl.zst`), OpenCode (read-only SQLite), and Gemini CLI on your machine. It correlates spend with Git repositories, branches, commits, and line diffs (`$/100 LOC`, `$/commit`), and flags wasted dollars burned in tool-error loops, high-cost zero-diff spins, prompt-cache misses, and compaction churn.
+**What it does:** `gitspend` scans local session logs from Claude Code, Codex CLI (`.jsonl` and `.jsonl.zst`), OpenCode (read-only SQLite), and Gemini CLI on your machine. It correlates spend with Git repositories, branches, commits, and line diffs (`$/100 LOC`, `$/commit`), and flags wasted dollars burned in tool-error loops, high-cost zero-diff spins, prompt-cache misses, and compaction churn.
 **Product category:** Local Developer FinOps / AI Coding Agent Cost & Efficiency CLI
 **Product type:** Open-core developer CLI, TUI, and local web dashboard (MIT core CLI; paid Pro desktop/CI license & Team Sync SaaS)
-**Business model:** Open-core indie software. MIT-licensed CLI core is free forever. Pro ($29 one-time or $9/mo) unlocks branded client/invoice exports (`diffcost export`), automated budget/runaway-loop guard hooks (`diffcost guard`), and model efficiency reporting. Team Sync ($29–$49/mo per team, Phase 2) aggregates anonymized numeric-only metrics across teams with Slack/Telegram alerts.
+**Business model:** Open-core indie software. MIT-licensed CLI core is free forever. Pro ($29 one-time or $9/mo) unlocks branded client/invoice exports (`gitspend export`), automated budget/runaway-loop guard hooks (`gitspend guard`), and model efficiency reporting. Team Sync ($29–$49/mo per team, Phase 2) aggregates anonymized numeric-only metrics across teams with Slack/Telegram alerts.
 
 ## Target Audience
 **Target companies:** Freelance software engineers, boutique dev agencies billing clients, and small-to-mid-sized engineering teams (2–30 devs) heavily using terminal coding agents.
@@ -20,10 +20,10 @@
 - Pass through or justify AI agent spend to clients with clean, audit-ready CSV/HTML/PDF cost reports.
 - Compare real cost efficiency (`$/100 LOC` and cache hit rate) across Claude Code, Codex CLI, OpenCode, and Gemini CLI on real codebases.
 **Use cases:**
-- Solo developer reviewing the last 30 days across all 4 coding agents in `diffcost tui` or `diffcost serve`.
-- Freelancer or agency exporting a monthly client invoice breakdown (`diffcost export --format html --client ... --markup ...`) to save as PDF.
-- Engineer attaching `diffcost pr --markdown` to a pull request to track AI cost per 100 changed lines.
-- Developer wiring `diffcost guard --max-daily 25 --max-waste-pct 30` into agent hooks or CI to halt spend spikes automatically.
+- Solo developer reviewing the last 30 days across all 4 coding agents in `gitspend tui` or `gitspend serve`.
+- Freelancer or agency exporting a monthly client invoice breakdown (`gitspend export --format html --client ... --markup ...`) to save as PDF.
+- Engineer attaching `gitspend pr --markdown` to a pull request to track AI cost per 100 changed lines.
+- Developer wiring `gitspend guard --max-daily 25 --max-waste-pct 30` into agent hooks or CI to halt spend spikes automatically.
 
 ## Personas
 | Persona | Cares about | Challenge | Value we promise |
@@ -48,21 +48,21 @@
 
 ## Differentiation
 **Key differentiators:**
-- **Git & PR Diff Attribution (`$/100 LOC`):** Maps session timestamps and working directories directly to Git repositories, branches, commit windows, and PR diffs (`diffcost pr --markdown`).
+- **Git & PR Diff Attribution (`$/100 LOC`):** Maps session timestamps and working directories directly to Git repositories, branches, commit windows, and PR diffs (`gitspend pr --markdown`).
 - **Deterministic Runaway-Loop & Waste Engine:** Quantifies four concrete failure modes locally—`Tool Error Loop` (`error_loop`), `High-Cost Zero-Diff Spin` (`zero_diff_burn`), `Cache Miss Tax` (`low_cache_hit`), and `Compaction / Abort Churn` (`compaction_churn`)—with actionable remediation tips.
 - **4-Agent Unified Coverage in Pure Go:** Single `CGO_ENABLED=0` static binary covering Claude Code, Codex CLI (`.jsonl` + `.jsonl.zst`), OpenCode (read-only SQLite), and Gemini CLI.
 - **Strict Metadata-Only Privacy Architecture:** Never stores, prints, or transmits raw prompt bodies, source code, or API keys; local web UI binds strictly to `127.0.0.1`.
-**How we do it differently:** Instead of inserting an invasive network proxy between your CLI and the LLM provider, `diffcost` reads the local session logs your coding agents already write, deduplicates streaming chunks accurately (preferring `cost-state` snapshots and subtracting cached reads from Codex cumulative counters), and cross-references local Git history.
-**Why that's better:** Developers get instant answers across weeks of existing history in under 3 seconds (`./diffcost scan --days 30`) with zero configuration, zero runtime dependencies, and zero risk of leaking proprietary code.
+**How we do it differently:** Instead of inserting an invasive network proxy between your CLI and the LLM provider, `gitspend` reads the local session logs your coding agents already write, deduplicates streaming chunks accurately (preferring `cost-state` snapshots and subtracting cached reads from Codex cumulative counters), and cross-references local Git history.
+**Why that's better:** Developers get instant answers across weeks of existing history in under 3 seconds (`./gitspend scan --days 30`) with zero configuration, zero runtime dependencies, and zero risk of leaking proprietary code.
 **Why customers choose us:** They move from "I spent $18 today" to "Branch `feat/checkout` cost $4.10 per 100 LOC on Opus, while a single stuck Codex session burned $12.40 with zero diff lines—and here is the PDF client invoice + guard hook to stop it next time."
 
 ## Objections
 | Objection | Response |
 |-----------|----------|
-| "I already use `ccusage` or Anthropic's billing page." | Token counters tell you total daily spend. `diffcost` tells you which Git repo, branch, and PR burned it (`$/100 LOC`), compares Claude Code + Codex + OpenCode + Gemini side by side, and flags zero-diff spins and error loops automatically. |
-| "I don't want another tool reading my proprietary prompts or code." | `diffcost` is metadata-only by construction: parsers discard prompt text and file contents, `opencode.db` opens read-only, the binary runs offline with zero telemetry, and `diffcost serve` binds only to `127.0.0.1`. You can audit the entire Go codebase under MIT. |
-| "I pay a flat $20–$200/mo subscription (Claude Max / ChatGPT Pro), not API tokens." | `diffcost` still tracks API-equivalent spend per repo, cache efficiency, and runaway loops so you know which tasks blow through rate limits, which agent wastes your quota on zero-diff retries, and what each project would cost if billed to a client or moved to API keys. |
-| "Why pay $29 for Pro if the CLI is MIT?" | Everything a developer needs for local inspection (`scan`, `repos`, `waste`, `pr`, `tui`, `serve`) is free forever under MIT. Pro pays for itself on a single saved runaway loop or one billed client invoice via branded CSV/HTML/PDF client reports and automated `diffcost guard` budget hooks. |
+| "I already use `ccusage` or Anthropic's billing page." | Token counters tell you total daily spend. `gitspend` tells you which Git repo, branch, and PR burned it (`$/100 LOC`), compares Claude Code + Codex + OpenCode + Gemini side by side, and flags zero-diff spins and error loops automatically. |
+| "I don't want another tool reading my proprietary prompts or code." | `gitspend` is metadata-only by construction: parsers discard prompt text and file contents, `opencode.db` opens read-only, the binary runs offline with zero telemetry, and `gitspend serve` binds only to `127.0.0.1`. You can audit the entire Go codebase under MIT. |
+| "I pay a flat $20–$200/mo subscription (Claude Max / ChatGPT Pro), not API tokens." | `gitspend` still tracks API-equivalent spend per repo, cache efficiency, and runaway loops so you know which tasks blow through rate limits, which agent wastes your quota on zero-diff retries, and what each project would cost if billed to a client or moved to API keys. |
+| "Why pay $29 for Pro if the CLI is MIT?" | Everything a developer needs for local inspection (`scan`, `repos`, `waste`, `pr`, `tui`, `serve`) is free forever under MIT. Pro pays for itself on a single saved runaway loop or one billed client invoice via branded CSV/HTML/PDF client reports and automated `gitspend guard` budget hooks. |
 
 **Anti-persona:**
 - Enterprise platform teams demanding centralized prompt-text archiving, PII redaction proxies, or SOC 2 Type II SaaS monitoring across 500+ seats on day one.
@@ -123,7 +123,7 @@ Core local attribution, waste detection, TUI, and web UI stay MIT-licensed forev
 ## Brand Voice
 | Attribute | Means | Doesn't mean | Example line |
 |-----------|-------|--------------|--------------|
-| **Engineer-to-engineer** | Concrete numbers, file paths, flags, and tradeoffs stated plainly | Jargon-heavy or cold | "`diffcost` reads local logs, ties spend to Git branches (`$/100 LOC`), and flags zero-diff spins." |
+| **Engineer-to-engineer** | Concrete numbers, file paths, flags, and tradeoffs stated plainly | Jargon-heavy or cold | "`gitspend` reads local logs, ties spend to Git branches (`$/100 LOC`), and flags zero-diff spins." |
 | **Blunt about waste** | Calls out stuck loops, cache misses, and token burn in exact USD | Preachy about how devs prompt | "7 sessions spent $69.60 across 8+ turns each with 0 lines changed." |
 | **Privacy-literal** | Names the exact files read and fields discarded | Vague "enterprise security" claims | "Opens `opencode.db` read-only and never stores prompt text or source bodies." |
 | **Restrained on hype** | Lets terminal output, PR markdown, and real benchmark data sell the tool | Superlatives, exclamation marks, or SaaS slogans | "Single `CGO_ENABLED=0` binary. Scans 147 sessions in 1.81 seconds." |
@@ -155,7 +155,7 @@ Core local attribution, waste detection, TUI, and web UI stay MIT-licensed forev
 
 ## Goals
 **Business goal:** Convert open-source CLI/TUI adopters into Pro indie/agency buyers ($29 one-time or $9/mo) to hit initial commercial validation ($500–$1,500 first-month Pro revenue) on $0/mo infrastructure (Cloudflare Pages + Oracle 1 GB Free Tier VPS), then layer Team Sync ($29–$49/mo) on Hetzner (~€4–€5/mo).
-**Conversion action:** Run `diffcost` locally (install / build from GitHub), inspect personal waste score, then purchase a Pro license via Merchant of Record checkout (Polar.sh / Lemon Squeezy) to unlock branded client billing exports (`diffcost export`) and automated runaway-loop guard hooks (`diffcost guard`).
+**Conversion action:** Run `gitspend` locally (install / build from GitHub), inspect personal waste score, then purchase a Pro license via Merchant of Record checkout (Polar.sh / Lemon Squeezy) to unlock branded client billing exports (`gitspend export`) and automated runaway-loop guard hooks (`gitspend guard`).
 **Current metrics:** Pre-launch v0.1; 0 external paying customers yet; live-verified empirical dataset established (147 sessions / $355.78 spend / 26.9% waste).
 
 ## Learnings
@@ -167,4 +167,4 @@ Core local attribution, waste detection, TUI, and web UI stay MIT-licensed forev
 ## Changelog
 *Newest first. One line per revision: what changed and why.*
 - v2 (2026-12-11) — Replaced pre-sync guessed pricing metrics with live-verified LiteLLM/OpenRouter catalog metrics (147 sessions, $355.78 spend, $95.81 / 26.9% waste, $0.62/100 LOC, 1.81s scan).
-- v1 (2026-12-11) — Initial context derived from `diffcost` codebase, architecture/roadmap docs, and anonymized aggregate local benchmarks.
+- v1 (2026-12-11) — Initial context derived from `gitspend` codebase, architecture/roadmap docs, and anonymized aggregate local benchmarks.

@@ -22,9 +22,9 @@ const (
 	RequirePro = false
 
 	// EnvLicenseKey is the environment variable checked for an offline license token.
-	EnvLicenseKey = "DIFFCOST_LICENSE_KEY"
+	EnvLicenseKey = "GITSPEND_LICENSE_KEY"
 
-	tokenPrefix         = "dc1"
+	tokenPrefix         = "gs1"
 	maxLicenseFileBytes = 64 * 1024
 	minHMACKeyBytes     = 32
 
@@ -81,7 +81,7 @@ type Claims struct {
 	Features  []string  `json:"features,omitempty"`
 }
 
-// File represents the optional JSON license file stored at ~/.config/diffcost/license.json.
+// File represents the optional JSON license file stored at ~/.config/gitspend/license.json.
 type File struct {
 	Key       string `json:"key,omitempty"`
 	Payload   string `json:"payload,omitempty"`
@@ -244,10 +244,10 @@ func DefaultOptions() Options {
 	}
 }
 
-// DefaultConfigPath resolves ~/.config/diffcost/license.json (or $XDG_CONFIG_HOME/diffcost/license.json).
+// DefaultConfigPath resolves ~/.config/gitspend/license.json (or $XDG_CONFIG_HOME/gitspend/license.json).
 func DefaultConfigPath() (string, error) {
 	if xdg := strings.TrimSpace(os.Getenv("XDG_CONFIG_HOME")); xdg != "" {
-		return filepath.Join(filepath.Clean(xdg), "diffcost", "license.json"), nil
+		return filepath.Join(filepath.Clean(xdg), "gitspend", "license.json"), nil
 	}
 
 	home, err := os.UserHomeDir()
@@ -255,7 +255,7 @@ func DefaultConfigPath() (string, error) {
 		return "", fmt.Errorf("resolving home directory: %w", err)
 	}
 
-	return filepath.Join(home, ".config", "diffcost", "license.json"), nil
+	return filepath.Join(home, ".config", "gitspend", "license.json"), nil
 }
 
 // Load evaluates environment and config-file licenses without leaking raw keys.
@@ -395,7 +395,7 @@ func evaluateToken(base Status, source, token string, verifier Verifier, now tim
 	return base
 }
 
-// VerifyToken parses and cryptographically verifies a compact dc1.<payload>.<sig> token.
+// VerifyToken parses and cryptographically verifies a compact gs1.<payload>.<sig> token.
 func VerifyToken(token string, v Verifier, now time.Time) (Claims, error) {
 	if v == nil {
 		return Claims{}, ErrInvalidSignature
@@ -432,7 +432,7 @@ func VerifyToken(token string, v Verifier, now time.Time) (Claims, error) {
 	return claims, nil
 }
 
-// EncodeEd25519Token builds and signs a compact dc1 token using an Ed25519 private key.
+// EncodeEd25519Token builds and signs a compact gs1 token using an Ed25519 private key.
 func EncodeEd25519Token(claims Claims, privKey ed25519.PrivateKey) (string, error) {
 	if len(privKey) != ed25519.PrivateKeySize {
 		return "", fmt.Errorf("ed25519 private key must be %d bytes, got %d", ed25519.PrivateKeySize, len(privKey))
@@ -443,7 +443,7 @@ func EncodeEd25519Token(claims Claims, privKey ed25519.PrivateKey) (string, erro
 	})
 }
 
-// EncodeHMACToken builds and signs a compact dc1 token using HMAC-SHA256.
+// EncodeHMACToken builds and signs a compact gs1 token using HMAC-SHA256.
 func EncodeHMACToken(claims Claims, secret []byte) (string, error) {
 	if len(secret) < minHMACKeyBytes {
 		return "", fmt.Errorf("hmac secret must be at least %d bytes, got %d", minHMACKeyBytes, len(secret))
@@ -489,13 +489,13 @@ func Check(status Status, feature Feature, requirePro bool) Decision {
 	if requirePro {
 		return Decision{
 			Allowed:    false,
-			UpgradeErr: fmt.Errorf("%w for %s (configure %s or ~/.config/diffcost/license.json)", ErrProRequired, feature, EnvLicenseKey),
+			UpgradeErr: fmt.Errorf("%w for %s (configure %s or ~/.config/gitspend/license.json)", ErrProRequired, feature, EnvLicenseKey),
 		}
 	}
 
 	var notice string
 	if requiredTier != TierFree {
-		notice = fmt.Sprintf("note: Pro preview active (%s) — add a license via %s or ~/.config/diffcost/license.json for production Pro use", feature, EnvLicenseKey)
+		notice = fmt.Sprintf("note: Pro preview active (%s) — add a license via %s or ~/.config/gitspend/license.json for production Pro use", feature, EnvLicenseKey)
 	}
 
 	return Decision{
@@ -562,7 +562,7 @@ func capabilitiesForTier(t Tier) []string {
 func FormatStatusText(s Status) string {
 	var b strings.Builder
 
-	b.WriteString("diffcost License Status\n")
+	b.WriteString("gitspend License Status\n")
 	b.WriteString("=======================\n")
 	fmt.Fprintf(&b, "Tier:          %s\n", s.Tier)
 	fmt.Fprintf(&b, "Active:        %t\n", s.Active)

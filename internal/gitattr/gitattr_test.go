@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/voidvenom/diffcost/internal/model"
+	"github.com/voidvenom/gitspend/internal/model"
 )
 
 func runGitTest(t *testing.T, dir string, args ...string) {
@@ -233,8 +233,8 @@ func TestInferRepoNameFromWorktreePath(t *testing.T) {
 		},
 		{
 			name: "dot worktrees path",
-			path: "/code/.worktrees/diffcost/feat-1",
-			want: "diffcost",
+			path: "/code/.worktrees/gitspend/feat-1",
+			want: "gitspend",
 		},
 		{
 			name: "empty path",

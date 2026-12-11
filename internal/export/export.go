@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/voidvenom/diffcost/internal/model"
+	"github.com/voidvenom/gitspend/internal/model"
 )
 
 // Format identifies a supported report export output format.
@@ -726,7 +726,7 @@ func writeMarkdown(w io.Writer, rep billingReport) error {
 		}
 	}
 
-	b.WriteString("\n---\n*Metadata-only statement generated locally by `diffcost`. Zero prompt text or source code stored or transmitted.*\n")
+	b.WriteString("\n---\n*Metadata-only statement generated locally by `gitspend`. Zero prompt text or source code stored or transmitted.*\n")
 
 	if _, err := io.WriteString(w, b.String()); err != nil {
 		return fmt.Errorf("writing markdown report: %w", err)
@@ -1081,13 +1081,13 @@ const invoiceHTMLTemplate = `<!DOCTYPE html>
 </head>
 <body>
   <div class="no-print">
-    <span>Print-ready AI engineering billing statement generated locally by <strong>diffcost</strong>.</span>
+    <span>Print-ready AI engineering billing statement generated locally by <strong>gitspend</strong>.</span>
     <span>Tip: Use <strong>Print &rarr; Save as PDF</strong> to issue a client PDF.</span>
   </div>
   <main class="sheet">
     <header class="header">
       <div>
-        <div class="brand-tag">diffcost · Billing Statement</div>
+        <div class="brand-tag">gitspend · Billing Statement</div>
         <h1>AI Coding Agent Usage Invoice</h1>
         <p class="subtitle">Git-attributed token spend and engineering output summary</p>
       </div>
@@ -1234,7 +1234,7 @@ const invoiceHTMLTemplate = `<!DOCTYPE html>
     </section>
 
     <footer class="footer">
-      <span>Metadata-only statement generated locally by diffcost.</span>
+      <span>Metadata-only statement generated locally by gitspend.</span>
       <span>Zero prompt text or source code stored or transmitted.</span>
     </footer>
   </main>

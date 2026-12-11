@@ -1,9 +1,9 @@
-BINARY := diffcost
-PKG := ./cmd/diffcost
+BINARY := gitspend
+PKG := ./cmd/gitspend
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
 COMMIT ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo "none")
 DATE ?= $(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
-LDFLAGS := -s -w -X github.com/voidvenom/diffcost/internal/cli.Version=$(VERSION) -X github.com/voidvenom/diffcost/internal/cli.Commit=$(COMMIT) -X github.com/voidvenom/diffcost/internal/cli.Date=$(DATE)
+LDFLAGS := -s -w -X github.com/voidvenom/gitspend/internal/cli.Version=$(VERSION) -X github.com/voidvenom/gitspend/internal/cli.Commit=$(COMMIT) -X github.com/voidvenom/gitspend/internal/cli.Date=$(DATE)
 
 GOLANGCI_LINT ?= $(shell command -v golangci-lint 2>/dev/null || echo golangci-lint)
 GOPLS ?= $(shell command -v gopls 2>/dev/null || echo gopls)
@@ -39,7 +39,7 @@ gopls-check:
 	$(GOPLS) check $$(find cmd internal -type f -name '*.go' | sort)
 
 sync-pricing:
-	go run ./cmd/diffcost pricing sync --out internal/pricing/catalog.json
+	go run ./cmd/gitspend pricing sync --out internal/pricing/catalog.json
 
 verify: check lint gopls-check build
 

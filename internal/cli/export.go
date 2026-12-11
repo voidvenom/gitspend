@@ -8,8 +8,8 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/voidvenom/diffcost/internal/export"
-	"github.com/voidvenom/diffcost/internal/license"
+	"github.com/voidvenom/gitspend/internal/export"
+	"github.com/voidvenom/gitspend/internal/license"
 )
 
 func newExportCmd(flags *commonFlags, deps cliDeps) *cobra.Command {

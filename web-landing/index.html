@@ -3,25 +3,25 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>diffcost: Git-Aware AI Coding Spend &amp; Loop-Waste CLI</title>
+  <title>gitspend: Git-Aware AI Coding Spend &amp; Loop-Waste CLI</title>
   <meta name="description" content="Attribute Claude Code, Codex CLI, OpenCode, and Gemini CLI spend to Git branches ($/100 LOC) and catch zero-diff waste loops in one local Go binary." />
   <meta name="robots" content="index, follow" />
-  <link rel="canonical" href="https://diffcost.atakankaracad.workers.dev/" />
+  <link rel="canonical" href="https://gitspend.atakankaracad.workers.dev/" />
 
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="diffcost" />
-  <meta property="og:title" content="diffcost: Git-Aware AI Coding Spend &amp; Loop-Waste CLI" />
+  <meta property="og:site_name" content="gitspend" />
+  <meta property="og:title" content="gitspend: Git-Aware AI Coding Spend &amp; Loop-Waste CLI" />
   <meta property="og:description" content="See which Git branch burned your AI spend ($/100 LOC) and catch zero-diff spins and tool error loops locally in one pure-Go binary." />
-  <meta property="og:url" content="https://diffcost.atakankaracad.workers.dev/" />
-  <meta property="og:image" content="https://diffcost.atakankaracad.workers.dev/og-image.png" />
+  <meta property="og:url" content="https://gitspend.atakankaracad.workers.dev/" />
+  <meta property="og:image" content="https://gitspend.atakankaracad.workers.dev/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="diffcost CLI report showing $355.78 spend, $95.81 loop waste, and $/100 LOC across coding agents" />
+  <meta property="og:image:alt" content="gitspend CLI report showing $355.78 spend, $95.81 loop waste, and $/100 LOC across coding agents" />
 
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="diffcost: Git-Aware AI Coding Spend &amp; Loop-Waste CLI" />
+  <meta name="twitter:title" content="gitspend: Git-Aware AI Coding Spend &amp; Loop-Waste CLI" />
   <meta name="twitter:description" content="Local metadata-only analyzer for Claude Code, Codex CLI, OpenCode, and Gemini CLI. Attributes spend to PR diffs and catches runaway loops." />
-  <meta name="twitter:image" content="https://diffcost.atakankaracad.workers.dev/og-image.png" />
+  <meta name="twitter:image" content="https://gitspend.atakankaracad.workers.dev/og-image.png" />
 
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230B0D10' stroke='%2334D399' stroke-width='2'/%3E%3Cpath d='M9 12h6M12 9v6M9 21h14' stroke='%2334D399' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M19 10v8M16.8 11.8c0-1 1-1.6 2.2-1.6 1.2 0 2.1.6 2.1 1.5 0 1-1 1.4-2.1 1.7-1.2.3-2.2.7-2.2 1.8 0 1 1 1.6 2.2 1.6 1.3 0 2.2-.6 2.2-1.6' stroke='%23F2F4F7' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E" />
 
@@ -35,13 +35,13 @@
     "@graph": [
       {
         "@type": "SoftwareApplication",
-        "name": "diffcost",
+        "name": "gitspend",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Linux, macOS, Windows",
-        "softwareVersion": "0.1.1",
+        "softwareVersion": "0.2.0",
         "license": "https://opensource.org/licenses/MIT",
-        "url": "https://diffcost.atakankaracad.workers.dev/",
-        "downloadUrl": "https://github.com/voidvenom/diffcost/releases",
+        "url": "https://gitspend.atakankaracad.workers.dev/",
+        "downloadUrl": "https://github.com/voidvenom/gitspend/releases",
         "description": "Pure-Go (CGO_ENABLED=0), metadata-only Git-aware AI coding agent cost, PR diff attribution ($/100 LOC), and runaway-loop waste analyzer for Claude Code, Codex CLI, OpenCode, and Gemini CLI.",
         "offers": [
           {
@@ -104,34 +104,34 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "How is diffcost different from ccusage or provider billing pages?",
+            "name": "How is gitspend different from ccusage or provider billing pages?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Token counters report total daily spend across one tool. diffcost ties sessions across Claude Code, Codex CLI, OpenCode, and Gemini CLI to specific Git repositories, branches, and PR diffs ($/100 LOC), and flags zero-diff spins, tool error loops, cache-miss tax, and compaction churn."
+              "text": "Token counters report total daily spend across one tool. gitspend ties sessions across Claude Code, Codex CLI, OpenCode, and Gemini CLI to specific Git repositories, branches, and PR diffs ($/100 LOC), and flags zero-diff spins, tool error loops, cache-miss tax, and compaction churn."
             }
           },
           {
             "@type": "Question",
-            "name": "Does diffcost upload my prompts, source code, or API keys?",
+            "name": "Does gitspend upload my prompts, source code, or API keys?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. Parsers extract only structural metadata: timestamps, paths, branch names, model IDs, numeric token counts, diff line counts, and tool-error streaks. Prompt bodies and source files are discarded on read, OpenCode SQLite opens read-only, and diffcost serve binds strictly to 127.0.0.1."
+              "text": "No. Parsers extract only structural metadata: timestamps, paths, branch names, model IDs, numeric token counts, diff line counts, and tool-error streaks. Prompt bodies and source files are discarded on read, OpenCode SQLite opens read-only, and gitspend serve binds strictly to 127.0.0.1."
             }
           },
           {
             "@type": "Question",
-            "name": "Does diffcost still work on a flat Claude Max or ChatGPT Pro subscription?",
+            "name": "Does gitspend still work on a flat Claude Max or ChatGPT Pro subscription?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. diffcost tracks API-equivalent spend, cache hit rate, and runaway loops per repo and branch so you can see which tasks burn through your quota, compare Claude against Codex or Gemini, and export client billing summaries."
+              "text": "Yes. gitspend tracks API-equivalent spend, cache hit rate, and runaway loops per repo and branch so you can see which tasks burn through your quota, compare Claude against Codex or Gemini, and export client billing summaries."
             }
           },
           {
             "@type": "Question",
-            "name": "How does diffcost avoid double-counting Claude streaming logs or Codex cached tokens?",
+            "name": "How does gitspend avoid double-counting Claude streaming logs or Codex cached tokens?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "For Claude Code, diffcost prefers authoritative cost-state snapshots and otherwise deduplicates streaming assistant entries by message.id. For Codex CLI, it takes the maximum of cumulative total_token_usage snapshots and subtracts cached_input_tokens from input_tokens before applying input rates."
+              "text": "For Claude Code, gitspend prefers authoritative cost-state snapshots and otherwise deduplicates streaming assistant entries by message.id. For Codex CLI, it takes the maximum of cumulative total_token_usage snapshots and subtracts cached_input_tokens from input_tokens before applying input rates."
             }
           },
           {
@@ -147,7 +147,7 @@
             "name": "How does offline Pro license verification work?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "After checkout via Merchant of Record, you receive a signed offline Ed25519 token stored in ~/.config/diffcost/license.json or DIFFCOST_LICENSE_KEY. The binary verifies the signature locally with zero network calls required on CLI runs."
+              "text": "After checkout via Merchant of Record, you receive a signed offline Ed25519 token stored in ~/.config/gitspend/license.json or GITSPEND_LICENSE_KEY. The binary verifies the signature locally with zero network calls required on CLI runs."
             }
           },
           {
@@ -155,7 +155,7 @@
             "name": "What is your refund policy for Pro licenses?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Because diffcost is a local binary using offline Ed25519 license keys, all Pro license sales are final once a key is issued. You can run the full MIT Core (scan, repos, waste, pr, tui, serve) on your own local logs for free before deciding. Duplicate charges or verified billing errors are resolved via support."
+              "text": "Because gitspend is a local binary using offline Ed25519 license keys, all Pro license sales are final once a key is issued. You can run the full MIT Core (scan, repos, waste, pr, tui, serve) on your own local logs for free before deciding. Duplicate charges or verified billing errors are resolved via support."
             }
           }
         ]
@@ -825,8 +825,8 @@
       font-size: 0.95rem;
     }
 
-    .compare-table th.col-diffcost,
-    .compare-table td.col-diffcost {
+    .compare-table th.col-gitspend,
+    .compare-table td.col-gitspend {
       background: rgba(52, 211, 153, 0.05);
       color: var(--text);
     }
@@ -1273,13 +1273,13 @@
 
   <header class="site-header">
     <div class="container nav-bar">
-      <a class="brand" href="#top" aria-label="diffcost home">
+      <a class="brand" href="#top" aria-label="gitspend home">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <rect x="2" y="2" width="20" height="20" rx="5" stroke="#34D399" stroke-width="1.75"/>
           <path d="M6.5 9h4M8.5 7v4M6.5 16.5h11" stroke="#34D399" stroke-width="1.75" stroke-linecap="round"/>
           <path d="M15.5 7.2v6.4M13.8 8.7c0-.8.8-1.3 1.7-1.3 1 0 1.7.5 1.7 1.2s-.8 1.1-1.7 1.4c-.9.3-1.7.6-1.7 1.4 0 .8.8 1.3 1.7 1.3 1 0 1.7-.5 1.7-1.3" stroke="#F2F4F7" stroke-width="1.4" stroke-linecap="round"/>
         </svg>
-        <span>diffcost</span>
+        <span>gitspend</span>
         <span class="brand-tag">MIT + Pro</span>
       </a>
 
@@ -1288,7 +1288,7 @@
         <a href="#how-it-works" class="hide-sm">How it works</a>
         <a href="#pricing">Pricing</a>
         <a href="#faq" class="hide-sm">FAQ</a>
-        <a href="https://github.com/voidvenom/diffcost" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/voidvenom/gitspend" rel="noopener noreferrer">GitHub</a>
         <a class="nav-cta" href="#install">Install CLI</a>
       </nav>
     </div>
@@ -1301,7 +1301,7 @@
           <div>
             <h1>See which Git branch burned your AI spend.</h1>
             <p class="lead">
-              diffcost parses local logs from Claude Code, Codex CLI, OpenCode, and Gemini CLI in one pure-Go binary. It attributes spend to shipped Git diffs (<code>$/100 LOC</code>) and flags zero-diff spins and tool error loops before your bill spikes.
+              gitspend parses local logs from Claude Code, Codex CLI, OpenCode, and Gemini CLI in one pure-Go binary. It attributes spend to shipped Git diffs (<code>$/100 LOC</code>) and flags zero-diff spins and tool error loops before your bill spikes.
             </p>
             <div class="hero-actions">
               <a class="btn-primary" href="#pricing">Get Pro ($29 one-time)</a>
@@ -1321,7 +1321,7 @@
               <span class="tabular">MIT Core</span>
             </div>
             <div class="copy-row">
-              <code id="install-cmd">go install github.com/voidvenom/diffcost/cmd/diffcost@latest</code>
+              <code id="install-cmd">go install github.com/voidvenom/gitspend/cmd/gitspend@latest</code>
               <button class="copy-btn" type="button" data-copy="install-cmd">Copy</button>
             </div>
             <p class="microcopy">
@@ -1332,18 +1332,18 @@
 
         <div class="deck" aria-label="Interactive CLI and PR output preview">
           <div class="deck-bar">
-            <div class="deck-tabs" role="tablist" aria-label="diffcost command views">
-              <button class="deck-tab" role="tab" id="tab-scan" aria-selected="true" aria-controls="panel-scan" type="button">diffcost scan</button>
-              <button class="deck-tab" role="tab" id="tab-waste" aria-selected="false" aria-controls="panel-waste" type="button">diffcost waste</button>
-              <button class="deck-tab" role="tab" id="tab-pr" aria-selected="false" aria-controls="panel-pr" type="button">diffcost pr --markdown</button>
-              <button class="deck-tab" role="tab" id="tab-guard" aria-selected="false" aria-controls="panel-guard" type="button">diffcost guard</button>
+            <div class="deck-tabs" role="tablist" aria-label="gitspend command views">
+              <button class="deck-tab" role="tab" id="tab-scan" aria-selected="true" aria-controls="panel-scan" type="button">gitspend scan</button>
+              <button class="deck-tab" role="tab" id="tab-waste" aria-selected="false" aria-controls="panel-waste" type="button">gitspend waste</button>
+              <button class="deck-tab" role="tab" id="tab-pr" aria-selected="false" aria-controls="panel-pr" type="button">gitspend pr --markdown</button>
+              <button class="deck-tab" role="tab" id="tab-guard" aria-selected="false" aria-controls="panel-guard" type="button">gitspend guard</button>
             </div>
             <div class="deck-meta">Aggregate 30d metrics (illustrative repo labels)</div>
           </div>
 
           <div class="deck-panel" role="tabpanel" id="panel-scan" aria-labelledby="tab-scan">
-            <span class="term-cmd">$ diffcost scan --days 30</span>
-<pre class="term-pre"><span class="term-bright">diffcost — Git-Aware AI Coding Spend &amp; Waste Report (last 30 days)</span>
+            <span class="term-cmd">$ gitspend scan --days 30</span>
+<pre class="term-pre"><span class="term-bright">gitspend — Git-Aware AI Coding Spend &amp; Waste Report (last 30 days)</span>
 ====================================================================
 Total Spend:      <span class="term-bright">$355.78</span>        Est. Waste:    <span class="term-amber">$95.81 (26.9%)</span>
 Sessions:         <span class="term-bright">147</span>            Cache Hit:     <span class="term-bright">97.1%</span>
@@ -1364,11 +1364,11 @@ acme/payments-api            42    $138.40     <span class="term-amber">$38.10</
 acme/checkout-worker         31     $89.20     <span class="term-amber">$32.45</span>   +9810/-1920     $0.76     codex
 acme/cli-runner              19     $48.60      $3.90   +8400/-1140     $0.51    claude
 
-<span class="term-dim">Unpriced Models ($0 / unknown): codex-auto-review (run diffcost pricing sync or pricing.json)</span></pre>
+<span class="term-dim">Unpriced Models ($0 / unknown): codex-auto-review (run gitspend pricing sync or pricing.json)</span></pre>
           </div>
 
           <div class="deck-panel" role="tabpanel" id="panel-waste" aria-labelledby="tab-waste" hidden>
-            <span class="term-cmd">$ diffcost waste --days 30</span>
+            <span class="term-cmd">$ gitspend waste --days 30</span>
 <pre class="term-pre"><span class="term-bright">Runaway Loop &amp; Waste Report (last 30 days)</span>
 ==========================================
 Flagged sessions: <span class="term-amber">10 / 147</span>  |  Est. Waste: <span class="term-amber">$95.81 / $355.78 (26.9%)</span>
@@ -1386,11 +1386,11 @@ Flagged sessions: <span class="term-amber">10 / 147</span>  |  Est. Waste: <span
 
           <div class="deck-panel" role="tabpanel" id="panel-pr" aria-labelledby="tab-pr" hidden>
             <div class="pr-toggle-row">
-              <span class="term-cmd" style="margin:0;">$ diffcost pr --dir . --markdown</span>
+              <span class="term-cmd" style="margin:0;">$ gitspend pr --dir . --markdown</span>
               <button class="copy-btn" type="button" id="pr-view-toggle" aria-pressed="false">Show raw Markdown</button>
             </div>
             <div class="pr-preview-card" id="pr-rendered">
-              <h4><code>diffcost</code> AI Spend &amp; Efficiency — <code>acme/payments-api</code> (<code>feat/idempotency-key</code> -&gt; <code>main</code>)</h4>
+              <h4><code>gitspend</code> AI Spend &amp; Efficiency — <code>acme/payments-api</code> (<code>feat/idempotency-key</code> -&gt; <code>main</code>)</h4>
               <table class="mini-table">
                 <thead>
                   <tr><th scope="col">Metric</th><th scope="col">Value</th></tr>
@@ -1411,7 +1411,7 @@ Flagged sessions: <span class="term-amber">10 / 147</span>  |  Est. Waste: <span
                 <strong>Tool Error Loop (~$3.10)</strong>: 8 tool errors (max streak: 4 consecutive failures)
               </div>
             </div>
-            <pre class="term-pre" id="pr-raw" hidden>### `diffcost` AI Spend &amp; Efficiency — `acme/payments-api` (`feat/idempotency-key` -&gt; `main`)
+            <pre class="term-pre" id="pr-raw" hidden>### `gitspend` AI Spend &amp; Efficiency — `acme/payments-api` (`feat/idempotency-key` -&gt; `main`)
 
 | Metric | Value |
 | :--- | :--- |
@@ -1430,8 +1430,8 @@ Flagged sessions: <span class="term-amber">10 / 147</span>  |  Est. Waste: <span
           </div>
 
           <div class="deck-panel" role="tabpanel" id="panel-guard" aria-labelledby="tab-guard" hidden>
-            <span class="term-cmd">$ diffcost guard --max-daily 25 --max-waste-pct 25 --repo payments-api</span>
-<pre class="term-pre"><span class="term-red">diffcost guard: FAIL (1 policy violation(s))</span>
+            <span class="term-cmd">$ gitspend guard --max-daily 25 --max-waste-pct 25 --repo payments-api</span>
+<pre class="term-pre"><span class="term-red">gitspend guard: FAIL (1 policy violation(s))</span>
 Evaluated: 42 session(s)  |  Total Spend: $138.40  |  Est. Waste: <span class="term-amber">$38.10 (27.5%)</span>
 Peaks:     Session $24.60  |  Daily $18.40  |  Errors 9
 
@@ -1495,14 +1495,14 @@ $ echo $?
           </p>
         </div>
 
-        <div class="table-wrap" tabindex="0" role="region" aria-label="Comparison between token counters, cloud proxies, and diffcost">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Comparison between token counters, cloud proxies, and gitspend">
           <table class="compare-table">
             <thead>
               <tr>
                 <th scope="col">Capability</th>
                 <th scope="col">Token counters (e.g. ccusage)</th>
                 <th scope="col">Cloud LLM proxies</th>
-                <th scope="col" class="col-diffcost">diffcost</th>
+                <th scope="col" class="col-gitspend">gitspend</th>
               </tr>
             </thead>
             <tbody>
@@ -1510,37 +1510,37 @@ $ echo $?
                 <td><strong>Git repo, branch &amp; PR cost (<code>$/100 LOC</code>)</strong></td>
                 <td class="status-no">None (daily/session totals only)</td>
                 <td class="status-no">Manual custom tags only</td>
-                <td class="col-diffcost status-yes">Automatic commit-window + PR diff attribution</td>
+                <td class="col-gitspend status-yes">Automatic commit-window + PR diff attribution</td>
               </tr>
               <tr>
                 <td><strong>Runaway-loop &amp; zero-diff detection</strong></td>
                 <td class="status-no">None</td>
                 <td class="status-partial">Custom alert rules after setup</td>
-                <td class="col-diffcost status-yes">4 deterministic detectors out of the box</td>
+                <td class="col-gitspend status-yes">4 deterministic detectors out of the box</td>
               </tr>
               <tr>
                 <td><strong>Multi-agent local log support</strong></td>
                 <td class="status-partial">Mostly Claude Code</td>
                 <td class="status-partial">Requires proxy URL / SDK wrap</td>
-                <td class="col-diffcost status-yes">Claude, Codex (<code>.jsonl.zst</code>), OpenCode SQLite, Gemini</td>
+                <td class="col-gitspend status-yes">Claude, Codex (<code>.jsonl.zst</code>), OpenCode SQLite, Gemini</td>
               </tr>
               <tr>
                 <td><strong>Prompt &amp; source-code privacy</strong></td>
                 <td class="status-yes">Local execution</td>
                 <td class="status-no">Routes prompts to third-party servers</td>
-                <td class="col-diffcost status-yes">Metadata-only on disk; web UI locked to <code>127.0.0.1</code></td>
+                <td class="col-gitspend status-yes">Metadata-only on disk; web UI locked to <code>127.0.0.1</code></td>
               </tr>
               <tr>
                 <td><strong>Runtime &amp; installation</strong></td>
                 <td>Node / npm package</td>
                 <td>Docker / SaaS account</td>
-                <td class="col-diffcost status-yes">Single static Go binary (<code>CGO_ENABLED=0</code>)</td>
+                <td class="col-gitspend status-yes">Single static Go binary (<code>CGO_ENABLED=0</code>)</td>
               </tr>
               <tr>
                 <td><strong>Client invoice export &amp; exit-code guard</strong></td>
                 <td class="status-no">None</td>
                 <td class="status-partial">Enterprise tier dashboards</td>
-                <td class="col-diffcost status-yes">Pro HTML-&gt;PDF/CSV invoices + exit-code <code>2</code> guard</td>
+                <td class="col-gitspend status-yes">Pro HTML-&gt;PDF/CSV invoices + exit-code <code>2</code> guard</td>
               </tr>
             </tbody>
           </table>
@@ -1613,28 +1613,28 @@ $ echo $?
                 <strong>OpenCode read-only SQLite:</strong> Opens <code>opencode.db</code> with <code>?mode=ro&amp;_pragma=busy_timeout(2000)</code> and merges <code>session_v2</code> + <code>session</code> cleanly.
               </li>
               <li>
-                <strong>Verified pricing with zero guesses:</strong> Embeds 1,541 verified model prices (1,431 LiteLLM + 110 OpenRouter) via <code>diffcost pricing sync/show/list</code>, leaving unpriced identifiers explicitly as <code>unknown</code> (<code>$0</code>).
+                <strong>Verified pricing with zero guesses:</strong> Embeds 1,541 verified model prices (1,431 LiteLLM + 110 OpenRouter) via <code>gitspend pricing sync/show/list</code>, leaving unpriced identifiers explicitly as <code>unknown</code> (<code>$0</code>).
               </li>
               <li>
-                <strong>No prompt retention:</strong> Raw prompt bodies, assistant text, source files, and API keys are discarded while streaming. <code>diffcost serve</code> binds exclusively to <code>127.0.0.1</code>.
+                <strong>No prompt retention:</strong> Raw prompt bodies, assistant text, source files, and API keys are discarded while streaming. <code>gitspend serve</code> binds exclusively to <code>127.0.0.1</code>.
               </li>
             </ul>
 
             <div class="cli-grid" aria-label="Core CLI commands">
               <div class="cli-pill">
-                <code>diffcost tui --days 30</code>
+                <code>gitspend tui --days 30</code>
                 <span>4-tab Bubble Tea dashboard with live filter</span>
               </div>
               <div class="cli-pill">
-                <code>diffcost serve --port 7420</code>
+                <code>gitspend serve --port 7420</code>
                 <span>Localhost zero-CDN web dashboard</span>
               </div>
               <div class="cli-pill">
-                <code>diffcost export --format html</code>
+                <code>gitspend export --format html</code>
                 <span>Print/PDF &amp; CSV client billing sheets</span>
               </div>
               <div class="cli-pill">
-                <code>diffcost guard --max-daily 25</code>
+                <code>gitspend guard --max-daily 25</code>
                 <span>Exit code 2 hook for CI &amp; local agents</span>
               </div>
             </div>
@@ -1674,7 +1674,7 @@ $ echo $?
                 </li>
                 <li>
                   <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  <span>Git repo, branch, and PR attribution (<code>diffcost pr --markdown</code>, <code>$/100 LOC</code>)</span>
+                  <span>Git repo, branch, and PR attribution (<code>gitspend pr --markdown</code>, <code>$/100 LOC</code>)</span>
                 </li>
                 <li>
                   <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -1700,11 +1700,11 @@ $ echo $?
                 </li>
                 <li>
                   <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  <span>Client &amp; invoice reports (<code>diffcost export</code> to CSV, Markdown, print/PDF-ready HTML with <code>--client</code> &amp; <code>--markup</code>)</span>
+                  <span>Client &amp; invoice reports (<code>gitspend export</code> to CSV, Markdown, print/PDF-ready HTML with <code>--client</code> &amp; <code>--markup</code>)</span>
                 </li>
                 <li>
                   <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  <span>Commercial <code>diffcost guard</code> budget hooks, GitHub Action PR checks, and per-repo model efficiency breakdown</span>
+                  <span>Commercial <code>gitspend guard</code> budget hooks, GitHub Action PR checks, and per-repo model efficiency breakdown</span>
                 </li>
               </ul>
             </div>
@@ -1736,7 +1736,7 @@ $ echo $?
             </div>
 
             <!-- OWNER NOTE: Set data-api-endpoint="https://<your-api-host>/v1/waitlist" once your Oracle 1 GB VPS webhook/API service is deployed (Step 3) -->
-            <form class="waitlist-form" id="team-waitlist-form" method="get" action="https://github.com/voidvenom/diffcost/issues/new" data-api-endpoint="">
+            <form class="waitlist-form" id="team-waitlist-form" method="get" action="https://github.com/voidvenom/gitspend/issues/new" data-api-endpoint="">
               <div>
                 <label for="waitlist-email">Work email</label>
                 <input id="waitlist-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required />
@@ -1766,53 +1766,53 @@ $ echo $?
         <div class="faq-grid">
           <div class="faq-col">
             <details class="faq-item" open>
-              <summary>How is diffcost different from ccusage or provider billing pages?</summary>
+              <summary>How is gitspend different from ccusage or provider billing pages?</summary>
               <p>
-                Token counters report daily spend totals for one agent. <code>diffcost</code> covers Claude Code, Codex CLI, OpenCode, and Gemini CLI together, ties spend directly to Git branches and PR diffs (<code>$/100 LOC</code>), and isolates money burned in zero-diff spins and tool error loops.
+                Token counters report daily spend totals for one agent. <code>gitspend</code> covers Claude Code, Codex CLI, OpenCode, and Gemini CLI together, ties spend directly to Git branches and PR diffs (<code>$/100 LOC</code>), and isolates money burned in zero-diff spins and tool error loops.
               </p>
             </details>
 
             <details class="faq-item">
               <summary>What if I pay for a flat Claude Max or ChatGPT Pro subscription?</summary>
               <p>
-                <code>diffcost</code> calculates API-equivalent cost, prompt-cache efficiency, and runaway-loop waste per repository. You still see which tasks burn through your rate-limit budget and what each project costs if billed to a client or run on API keys.
+                <code>gitspend</code> calculates API-equivalent cost, prompt-cache efficiency, and runaway-loop waste per repository. You still see which tasks burn through your rate-limit budget and what each project costs if billed to a client or run on API keys.
               </p>
             </details>
 
             <details class="faq-item">
               <summary>What is included in Core (MIT) vs the $29 Pro license?</summary>
               <p>
-                Local scanning, Git/PR attribution, waste detection, TUI, and the localhost web UI are free forever under MIT. Pro ($29 one-time or $9/mo) unlocks commercial client billing exports (<code>diffcost export</code> with <code>--client</code> and <code>--markup</code> to CSV/Markdown/HTML-&gt;PDF) and automated budget guard hooks.
+                Local scanning, Git/PR attribution, waste detection, TUI, and the localhost web UI are free forever under MIT. Pro ($29 one-time or $9/mo) unlocks commercial client billing exports (<code>gitspend export</code> with <code>--client</code> and <code>--markup</code> to CSV/Markdown/HTML-&gt;PDF) and automated budget guard hooks.
               </p>
             </details>
 
             <details class="faq-item">
               <summary>What is your refund policy for Pro licenses?</summary>
               <p>
-                Because <code>diffcost</code> is a local binary with an offline Ed25519 license key, all Pro license sales are final once issued. Test the full MIT Core (<code>scan</code>, <code>repos</code>, <code>waste</code>, <code>pr</code>, <code>tui</code>, <code>serve</code>) on your own local logs for free before buying. Duplicate charges or verified billing errors are resolved via support.
+                Because <code>gitspend</code> is a local binary with an offline Ed25519 license key, all Pro license sales are final once issued. Test the full MIT Core (<code>scan</code>, <code>repos</code>, <code>waste</code>, <code>pr</code>, <code>tui</code>, <code>serve</code>) on your own local logs for free before buying. Duplicate charges or verified billing errors are resolved via support.
               </p>
             </details>
           </div>
 
           <div class="faq-col">
             <details class="faq-item" open>
-              <summary>Does diffcost upload my prompts, source code, or API keys?</summary>
+              <summary>Does gitspend upload my prompts, source code, or API keys?</summary>
               <p>
-                No. Parsers extract only structural metadata (timestamps, paths, branch names, model IDs, numeric token counters, diff line counts, and error counts). Raw prompts and file contents are discarded while reading, OpenCode SQLite opens read-only, and <code>diffcost serve</code> binds exclusively to <code>127.0.0.1</code>.
+                No. Parsers extract only structural metadata (timestamps, paths, branch names, model IDs, numeric token counters, diff line counts, and error counts). Raw prompts and file contents are discarded while reading, OpenCode SQLite opens read-only, and <code>gitspend serve</code> binds exclusively to <code>127.0.0.1</code>.
               </p>
             </details>
 
             <details class="faq-item">
               <summary>How does it avoid double-counting Claude streams or Codex cached tokens?</summary>
               <p>
-                For Claude Code, <code>diffcost</code> prefers authoritative <code>cost-state</code> snapshots and otherwise deduplicates streaming <code>assistant</code> rows by <code>message.id</code>. For Codex CLI, it reads the maximum of cumulative <code>total_token_usage</code> and subtracts <code>cached_input_tokens</code> from <code>input_tokens</code> before applying input pricing.
+                For Claude Code, <code>gitspend</code> prefers authoritative <code>cost-state</code> snapshots and otherwise deduplicates streaming <code>assistant</code> rows by <code>message.id</code>. For Codex CLI, it reads the maximum of cumulative <code>total_token_usage</code> and subtracts <code>cached_input_tokens</code> from <code>input_tokens</code> before applying input pricing.
               </p>
             </details>
 
             <details class="faq-item">
               <summary>How does offline Pro license verification work?</summary>
               <p>
-                After checkout via Merchant of Record, you receive a signed offline Ed25519 key (<code>dc1.&lt;payload&gt;.&lt;sig&gt;</code>) saved in <code>~/.config/diffcost/license.json</code> or passed via <code>DIFFCOST_LICENSE_KEY</code>. The CLI verifies the signature locally with zero network requests.
+                After checkout via Merchant of Record, you receive a signed offline Ed25519 key (<code>gs1.&lt;payload&gt;.&lt;sig&gt;</code>) saved in <code>~/.config/gitspend/license.json</code> or passed via <code>GITSPEND_LICENSE_KEY</code>. The CLI verifies the signature locally with zero network requests.
               </p>
             </details>
           </div>
@@ -1823,29 +1823,29 @@ $ echo $?
     <section class="container" id="install" aria-label="Install and Pro early access next steps">
       <div class="close-box" id="checkout-pro">
         <div>
-          <h2>Pro checkout via Polar.sh is opening soon. Start free on v0.1.1 today.</h2>
+          <h2>Pro checkout via Polar.sh is opening soon. Start free on v0.2.0 today.</h2>
           <p class="section-sub" style="margin-bottom:18px;">
-            Paid Pro billing via Polar.sh is in final setup. Right now you can install <code>v0.1.1</code> (MIT Core) free from GitHub Releases and try <code>diffcost export</code> and <code>diffcost guard</code> locally during early access while <code>RequirePro</code> enforcement is disabled. Watch the GitHub repository for the Pro launch tag, or <a href="#team-waitlist">join the Team Sync waitlist above</a>.
+            Paid Pro billing via Polar.sh is in final setup. Right now you can install <code>v0.2.0</code> (MIT Core) free from GitHub Releases and try <code>gitspend export</code> and <code>gitspend guard</code> locally during early access while <code>RequirePro</code> enforcement is disabled. Watch the GitHub repository for the Pro launch tag, or <a href="#team-waitlist">join the Team Sync waitlist above</a>.
           </p>
           <div class="hero-actions" style="margin-top:0;">
-            <a class="btn-primary" href="https://github.com/voidvenom/diffcost/releases" rel="noopener noreferrer">Download v0.1.1 Releases</a>
-            <a class="btn-secondary" href="https://github.com/voidvenom/diffcost" rel="noopener noreferrer">Watch on GitHub</a>
+            <a class="btn-primary" href="https://github.com/voidvenom/gitspend/releases" rel="noopener noreferrer">Download v0.2.0 Releases</a>
+            <a class="btn-secondary" href="https://github.com/voidvenom/gitspend" rel="noopener noreferrer">Watch on GitHub</a>
           </div>
         </div>
 
         <div class="install-chip">
           <div class="install-chip-label">
             <span>Early access &amp; offline Pro activation</span>
-            <span class="tabular">v0.1.1</span>
+            <span class="tabular">v0.2.0</span>
           </div>
-          <pre class="term-pre" style="font-size:0.78rem;line-height:1.65;"># 1. Try MIT Core &amp; Pro preview free (v0.1.1)
-diffcost scan --days 30
-diffcost export --format html --client "Acme" -o report.html
-diffcost guard --max-daily 25
+          <pre class="term-pre" style="font-size:0.78rem;line-height:1.65;"># 1. Try MIT Core &amp; Pro preview free (v0.2.0)
+gitspend scan --days 30
+gitspend export --format html --client "Acme" -o report.html
+gitspend guard --max-daily 25
 
 # 2. Check license / activate Pro key once issued
-export DIFFCOST_LICENSE_KEY="dc1.&lt;payload&gt;.&lt;sig&gt;"
-diffcost license status</pre>
+export GITSPEND_LICENSE_KEY="gs1.&lt;payload&gt;.&lt;sig&gt;"
+gitspend license status</pre>
         </div>
       </div>
     </section>
@@ -1854,13 +1854,13 @@ diffcost license status</pre>
   <footer>
     <div class="container" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;align-items:center;">
       <div>
-        <strong>diffcost</strong> · Built in pure Go (<code>CGO_ENABLED=0</code>) · MIT Core
+        <strong>gitspend</strong> · Built in pure Go (<code>CGO_ENABLED=0</code>) · MIT Core
       </div>
       <div class="footer-links">
-        <a href="https://github.com/voidvenom/diffcost" rel="noopener noreferrer">GitHub</a>
-        <a href="https://github.com/voidvenom/diffcost/releases" rel="noopener noreferrer">Releases</a>
-        <a href="https://github.com/voidvenom/diffcost/blob/main/docs/PRICING.md" rel="noopener noreferrer">Pricing Spec</a>
-        <a href="https://github.com/voidvenom/diffcost/blob/main/LICENSE" rel="noopener noreferrer">MIT License</a>
+        <a href="https://github.com/voidvenom/gitspend" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/voidvenom/gitspend/releases" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/voidvenom/gitspend/blob/main/docs/PRICING.md" rel="noopener noreferrer">Pricing Spec</a>
+        <a href="https://github.com/voidvenom/gitspend/blob/main/LICENSE" rel="noopener noreferrer">MIT License</a>
       </div>
     </div>
   </footer>
@@ -1993,7 +1993,7 @@ diffcost license status</pre>
           }
 
           const bodyText = 'Team size: ' + teamSize + '\nContact (optional, remove before posting publicly): ' + email + '\n\nInterested in Team Sync early access.';
-          const issueUrl = 'https://github.com/voidvenom/diffcost/issues/new?title=' +
+          const issueUrl = 'https://github.com/voidvenom/gitspend/issues/new?title=' +
             encodeURIComponent('Team Sync Waitlist (' + teamSize + ' seats)') +
             '&body=' + encodeURIComponent(bodyText);
 

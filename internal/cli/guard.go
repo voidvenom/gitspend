@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/spf13/cobra"
-	"github.com/voidvenom/diffcost/internal/guard"
+	"github.com/voidvenom/gitspend/internal/guard"
 )
 
 func newGuardCmd(flags *commonFlags, deps cliDeps) *cobra.Command {

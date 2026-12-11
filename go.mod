@@ -1,4 +1,4 @@
-module github.com/voidvenom/diffcost
+module github.com/voidvenom/gitspend
 
 go 1.27.5
 

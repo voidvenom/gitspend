@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/voidvenom/diffcost/internal/cli"
+	"github.com/voidvenom/gitspend/internal/cli"
 )
 
 func TestRunAndExitCode(t *testing.T) {

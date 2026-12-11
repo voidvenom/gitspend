@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://diffcost.atakankaracad.workers.dev/sitemap.xml
+Sitemap: https://gitspend.atakankaracad.workers.dev/sitemap.xml

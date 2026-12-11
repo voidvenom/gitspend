@@ -33,7 +33,7 @@ jobs:
         run: CGO_ENABLED=1 go test -race -count=1 ./...
 
       - name: Build pure-Go binary
-        run: CGO_ENABLED=0 go build -trimpath -o /tmp/diffcost ./cmd/diffcost
+        run: CGO_ENABLED=0 go build -trimpath -o /tmp/gitspend ./cmd/gitspend
 
   lint:
     name: golangci-lint

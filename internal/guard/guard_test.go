@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/voidvenom/diffcost/internal/model"
+	"github.com/voidvenom/gitspend/internal/model"
 )
 
 func guardFixture() []model.Session {

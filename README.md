@@ -1,4 +1,4 @@
-# diffcost
+# gitspend
 
 **Git-aware AI coding agent spend, PR diff attribution (`$/100 LOC`), and runaway-loop waste analyzer.**
 
@@ -6,7 +6,7 @@ Single pure-Go (`CGO_ENABLED=0`) static binary. Runs 100% locally on existing se
 
 ---
 
-## Why `diffcost`?
+## Why `gitspend`?
 
 Daily token counters tell you *"you spent $18 today"*. They cannot tell you:
 
@@ -15,8 +15,8 @@ Daily token counters tell you *"you spent $18 today"*. They cannot tell you:
 - **How Claude Code, Codex CLI, OpenCode, and Gemini CLI compare** side by side across your repositories, priced against **1,541 live-verified LiteLLM (1,431) + OpenRouter (110) models** with zero guessed fallback rates.
 
 ```text
-$ diffcost scan --days 30
-diffcost — Git-Aware AI Coding Spend & Waste Report (last 30 days)
+$ gitspend scan --days 30
+gitspend — Git-Aware AI Coding Spend & Waste Report (last 30 days)
 ====================================================================
 Total Spend:      $355.78        Est. Waste:    $95.81 (26.9%)
 Sessions:         147            Cache Hit:     97.1%
@@ -40,14 +40,14 @@ acme/cli-runner              19     $48.60      $3.90   +8400/-1140     $0.51   
 Unpriced Models ($0 / unknown)
 ------------------------------
   codex-auto-review
-  Tip: run `diffcost pricing sync` or add rates to ~/.config/diffcost/pricing.json
+  Tip: run `gitspend pricing sync` or add rates to ~/.config/gitspend/pricing.json
 ```
 
 ---
 
 ## Supported Agents & Log Accuracy
 
-| Agent | Local Log Path | How `diffcost` Reads It |
+| Agent | Local Log Path | How `gitspend` Reads It |
 | :--- | :--- | :--- |
 | **Claude Code** | `~/.claude/projects/*/*.jsonl` | Prefers authoritative `cost-state` snapshots; deduplicates streaming `assistant` rows by `message.id` |
 | **Codex CLI** | `~/.codex/sessions/**/*.jsonl` & `.jsonl.zst` | Uses `max` of cumulative `total_token_usage` and subtracts `cached_input_tokens` from `input_tokens` so cached reads are never double-billed |
@@ -58,11 +58,11 @@ Unpriced Models ($0 / unknown)
 
 ## Privacy Guarantee
 
-`diffcost` is **metadata-only by construction**:
+`gitspend` is **metadata-only by construction**:
 
 - Parsers read only timestamps, working directories, branch names, model IDs, numeric token/cost counters, diff line counts, and tool-error counts.
 - Raw prompt text, assistant responses, source file contents, and API keys are never stored, printed, or transmitted.
-- `diffcost serve` binds exclusively to `127.0.0.1` with strict `Content-Security-Policy`, `X-Frame-Options: DENY`, and `X-Content-Type-Options: nosniff` headers and zero external CDN calls.
+- `gitspend serve` binds exclusively to `127.0.0.1` with strict `Content-Security-Policy`, `X-Frame-Options: DENY`, and `X-Content-Type-Options: nosniff` headers and zero external CDN calls.
 - OpenCode databases open strictly read-only.
 
 ---
@@ -72,21 +72,21 @@ Unpriced Models ($0 / unknown)
 ### Option 1: Install via Go (1.27+)
 
 ```bash
-go install github.com/voidvenom/diffcost/cmd/diffcost@latest
+go install github.com/voidvenom/gitspend/cmd/gitspend@latest
 ```
 
 ### Option 2: Build from Source (`CGO_ENABLED=0`)
 
 ```bash
-git clone https://github.com/voidvenom/diffcost.git
-cd diffcost
+git clone https://github.com/voidvenom/gitspend.git
+cd gitspend
 make build
-./diffcost scan --days 30
+./gitspend scan --days 30
 ```
 
 ### Option 3: Prebuilt Static Binaries
 
-Download single-file `CGO_ENABLED=0` archives (`linux`, `darwin`, `windows` for `amd64` / `arm64`) with `checksums.txt` from [GitHub Releases](https://github.com/voidvenom/diffcost/releases).
+Download single-file `CGO_ENABLED=0` archives (`linux`, `darwin`, `windows` for `amd64` / `arm64`) with `checksums.txt` from [GitHub Releases](https://github.com/voidvenom/gitspend/releases).
 
 ---
 
@@ -98,14 +98,14 @@ All analysis commands accept persistent filter flags:
 ### `scan` — Executive Spend & Waste Summary
 
 ```bash
-diffcost scan --days 30
-diffcost scan --agent claude,codex --repo payments --json
+gitspend scan --days 30
+gitspend scan --agent claude,codex --repo payments --json
 ```
 
 ### `repos` — Per-Repo & Per-Branch Attribution (`$/100 LOC`)
 
 ```bash
-diffcost repos --days 30
+gitspend repos --days 30
 ```
 
 ### `waste` — Runaway Loops, Zero-Diff Spins & Cache-Miss Tax
@@ -118,7 +118,7 @@ Flags four deterministic inefficiency patterns with severity (`HIGH` / `MEDIUM`)
 4. **Compaction / Abort Churn (`compaction_churn`)** — `2+` context compactions or aborted turns
 
 ```bash
-diffcost waste --days 30
+gitspend waste --days 30
 ```
 
 ### `pr` — Pull Request & Branch Cost Attribution
@@ -126,7 +126,7 @@ diffcost waste --days 30
 Correlates local sessions with the target Git branch diff and prints either a terminal summary or a paste-ready GitHub PR Markdown comment.
 
 ```bash
-diffcost pr --dir /path/to/repo --base main --markdown
+gitspend pr --dir /path/to/repo --base main --markdown
 ```
 
 ### `tui` — Interactive Terminal Dashboard
@@ -134,7 +134,7 @@ diffcost pr --dir /path/to/repo --base main --markdown
 Launches a 4-tab Bubble Tea dashboard (`Overview`, `Repos`, `Waste`, `Sessions`) with inline sparkbars, live `/` filtering, `Enter` signal inspection, `?` help overlay, and automatic `NO_COLOR` / narrow-terminal adaptation.
 
 ```bash
-diffcost tui --days 30
+gitspend tui --days 30
 ```
 
 ### `serve` — Localhost Web Dashboard (`127.0.0.1`)
@@ -142,7 +142,7 @@ diffcost tui --days 30
 Starts an embedded, zero-CDN web dashboard bound strictly to localhost (`http://127.0.0.1:7420`).
 
 ```bash
-diffcost serve --port 7420 --days 30
+gitspend serve --port 7420 --days 30
 ```
 
 ### `export` — Client & Team Billing Statements
@@ -151,10 +151,10 @@ Generates strictly metadata-only spend statements in `csv` (formula-injection sa
 
 ```bash
 # Basic CSV or Markdown export
-diffcost export --format csv --days 30 -o monthly-spend.csv
+gitspend export --format csv --days 30 -o monthly-spend.csv
 
 # Branded client billing HTML statement (save as PDF from browser)
-diffcost export --format html --client "Acme Corp" --project "Checkout API" \
+gitspend export --format html --client "Acme Corp" --project "Checkout API" \
   --currency USD --markup 15 --include-waste -o acme-invoice.html
 ```
 
@@ -165,45 +165,45 @@ Flags: `--format csv|markdown|html`, `--client`, `--project`, `--currency` (defa
 Evaluates local sessions against spend, waste, and error thresholds. Exits **`0`** on pass, **`2`** on policy violation, and **`1`** on runtime error—ready for CI checks or Claude Code / Codex hooks.
 
 ```bash
-diffcost guard --max-daily 25 --max-session 10 --max-waste-pct 25 --max-errors 10 --repo payments-api
+gitspend guard --max-daily 25 --max-session 10 --max-waste-pct 25 --max-errors 10 --repo payments-api
 ```
 
 Flags: `--max-session <usd>`, `--max-daily <usd>`, `--max-waste-pct <pct>`, `--max-errors <int>`, plus persistent `--repo`, `--agent`, `--days`, `--json`.
 
 ### `pricing` — Live Verified Catalog & Model Rate Lookup
 
-`diffcost` embeds **1,541 live-verified model rates** synced from LiteLLM (`1,431` models) and OpenRouter (`110` additional models). Models without a verified public rate (such as `codex-auto-review`) are never guessed—they report `$0.00` (`unknown`) under `Unpriced Models` in `scan` output.
+`gitspend` embeds **1,541 live-verified model rates** synced from LiteLLM (`1,431` models) and OpenRouter (`110` additional models). Models without a verified public rate (such as `codex-auto-review`) are never guessed—they report `$0.00` (`unknown`) under `Unpriced Models` in `scan` output.
 
-Lookup precedence: `~/.config/diffcost/pricing.json` (`override`) → `~/.config/diffcost/catalog.json` (user synced cache) → embedded `catalog.json`.
+Lookup precedence: `~/.config/gitspend/pricing.json` (`override`) → `~/.config/gitspend/catalog.json` (user synced cache) → embedded `catalog.json`.
 
 ```bash
-# Refresh ~/.config/diffcost/catalog.json from live LiteLLM + OpenRouter feeds
-diffcost pricing sync [--out <path>] [--json]
+# Refresh ~/.config/gitspend/catalog.json from live LiteLLM + OpenRouter feeds
+gitspend pricing sync [--out <path>] [--json]
 
 # Inspect exact per-1M rates and catalog source for a model identifier
-diffcost pricing show claude-opus-5-5
-diffcost pricing show codex-auto-review
+gitspend pricing show claude-opus-5-5
+gitspend pricing show codex-auto-review
 
 # Browse catalog metadata and filter verified models
-diffcost pricing list --query claude-sonnet-5 --limit 50
+gitspend pricing list --query claude-sonnet-5 --limit 50
 ```
 
 ### `license` & `completion`
 
 ```bash
-# Inspect local offline Ed25519 license state (reads DIFFCOST_LICENSE_KEY or ~/.config/diffcost/license.json)
-diffcost license status
+# Inspect local offline Ed25519 license state (reads GITSPEND_LICENSE_KEY or ~/.config/gitspend/license.json)
+gitspend license status
 
 # Generate shell completions
-diffcost completion zsh > "${fpath[1]}/_diffcost"
-diffcost version
+gitspend completion zsh > "${fpath[1]}/_gitspend"
+gitspend version
 ```
 
 ---
 
 ## Custom Model Pricing Overrides
 
-Create `~/.config/diffcost/pricing.json` to add unpriced models or override built-in per-1M-token USD rates (takes highest priority over synced and embedded catalogs):
+Create `~/.config/gitspend/pricing.json` to add unpriced models or override built-in per-1M-token USD rates (takes highest priority over synced and embedded catalogs):
 
 ```json
 {

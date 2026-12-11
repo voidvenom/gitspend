@@ -1,4 +1,4 @@
-// Package tui implements the interactive terminal UI dashboard for diffcost.
+// Package tui implements the interactive terminal UI dashboard for gitspend.
 package tui
 
 import (
@@ -8,7 +8,7 @@ import (
 	"unicode"
 
 	"github.com/charmbracelet/lipgloss"
-	"github.com/voidvenom/diffcost/internal/model"
+	"github.com/voidvenom/gitspend/internal/model"
 )
 
 const (
@@ -57,11 +57,11 @@ type theme struct {
 }
 
 func detectNoColor() bool {
-	return os.Getenv("NO_COLOR") != "" || os.Getenv("DIFFCOST_NO_COLOR") != ""
+	return os.Getenv("NO_COLOR") != "" || os.Getenv("GITSPEND_NO_COLOR") != ""
 }
 
 func detectASCII() bool {
-	if os.Getenv("DIFFCOST_ASCII") != "" {
+	if os.Getenv("GITSPEND_ASCII") != "" {
 		return true
 	}
 

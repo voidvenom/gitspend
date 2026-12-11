@@ -3,7 +3,7 @@ package waste
 import (
 	"testing"
 
-	"github.com/voidvenom/diffcost/internal/model"
+	"github.com/voidvenom/gitspend/internal/model"
 )
 
 func TestAnalyzeSessionHeuristicsAndCap(t *testing.T) {

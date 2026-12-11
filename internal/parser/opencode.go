@@ -14,8 +14,8 @@ import (
 	// Register pure-Go SQLite driver for database/sql.
 	_ "modernc.org/sqlite"
 
-	"github.com/voidvenom/diffcost/internal/model"
-	"github.com/voidvenom/diffcost/internal/pricing"
+	"github.com/voidvenom/gitspend/internal/model"
+	"github.com/voidvenom/gitspend/internal/pricing"
 )
 
 const (

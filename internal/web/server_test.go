@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/voidvenom/diffcost/internal/model"
+	"github.com/voidvenom/gitspend/internal/model"
 )
 
 func webTestFixture() (model.ScanSummary, []model.Session) {
@@ -18,7 +18,7 @@ func webTestFixture() (model.ScanSummary, []model.Session) {
 		{
 			ID:                "s1",
 			Agent:             model.AgentCodex,
-			RepoName:          "diffcost",
+			RepoName:          "gitspend",
 			GitBranch:         "main",
 			PrimaryModel:      "gpt-5.3-codex",
 			StartTime:         now.Add(-30 * time.Minute),
@@ -53,7 +53,7 @@ func webTestFixture() (model.ScanSummary, []model.Session) {
 		{
 			ID:                "s3",
 			Agent:             model.AgentOpenCode,
-			RepoName:          "diffcost",
+			RepoName:          "gitspend",
 			GitBranch:         "feat/tui",
 			PrimaryModel:      "gemini-2.5-pro",
 			StartTime:         now.Add(-2 * time.Hour),
@@ -81,13 +81,13 @@ func webTestFixture() (model.ScanSummary, []model.Session) {
 		EstimatedWasteUSD: 2.55,
 		WasteRatio:        2.55 / 8.55,
 		Repos: []model.RepoSummary{
-			{RepoName: "diffcost", Sessions: 2, CostUSD: 6.30, EstimatedWasteUSD: 2.55, TopAgent: model.AgentCodex},
+			{RepoName: "gitspend", Sessions: 2, CostUSD: 6.30, EstimatedWasteUSD: 2.55, TopAgent: model.AgentCodex},
 			{RepoName: "api-gateway", Sessions: 1, CostUSD: 2.25, TopAgent: model.AgentClaude},
 		},
 		Branches: []model.BranchSummary{
-			{RepoName: "diffcost", Branch: "main", Sessions: 1, CostUSD: 4.50, EstimatedWasteUSD: 2.10, TopAgent: model.AgentCodex},
+			{RepoName: "gitspend", Branch: "main", Sessions: 1, CostUSD: 4.50, EstimatedWasteUSD: 2.10, TopAgent: model.AgentCodex},
 			{RepoName: "api-gateway", Branch: "feat/cache", Sessions: 1, CostUSD: 2.25, TopAgent: model.AgentClaude},
-			{RepoName: "diffcost", Branch: "feat/tui", Sessions: 1, CostUSD: 1.80, EstimatedWasteUSD: 0.45, TopAgent: model.AgentOpenCode},
+			{RepoName: "gitspend", Branch: "feat/tui", Sessions: 1, CostUSD: 1.80, EstimatedWasteUSD: 0.45, TopAgent: model.AgentOpenCode},
 		},
 		TopWasteSessions: []model.Session{sessions[0], sessions[2]},
 	}
@@ -130,7 +130,7 @@ func TestWebDashboardStaticAssetsAndHeaders(t *testing.T) {
 		path string
 		want string
 	}{
-		{"/", "diffcost"},
+		{"/", "gitspend"},
 		{"/app.css", "--bg"},
 		{"/app.js", "/api/summary"},
 	}
@@ -200,7 +200,7 @@ func TestWebAPISummaryReposWasteAndSessionFilters(t *testing.T) {
 
 	// /api/waste severity + repo filter
 	recWaste := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(recWaste, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/waste?severity=high&repo=diffcost", nil))
+	srv.Handler().ServeHTTP(recWaste, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/waste?severity=high&repo=gitspend", nil))
 	if recWaste.Code != http.StatusOK {
 		t.Fatalf("expected 200 on /api/waste, got %d", recWaste.Code)
 	}
@@ -222,7 +222,7 @@ func TestWebAPISummaryReposWasteAndSessionFilters(t *testing.T) {
 	}{
 		{"all", "/api/sessions", []string{"s1", "s2", "s3"}, ""},
 		{"agent", "/api/sessions?agent=codex", []string{"s1"}, ""},
-		{"repo+branch", "/api/sessions?repo=diffcost&branch=feat/tui", []string{"s3"}, ""},
+		{"repo+branch", "/api/sessions?repo=gitspend&branch=feat/tui", []string{"s3"}, ""},
 		{"waste_only", "/api/sessions?waste_only=1", []string{"s1", "s3"}, ""},
 		{"q_search", "/api/sessions?q=sonnet", []string{"s2"}, ""},
 		{"date", "/api/sessions?date=" + sessions[0].EndTime.Local().Format("2006-01-02"), []string{"s1", "s3"}, ""},
