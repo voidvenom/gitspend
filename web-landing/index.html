@@ -1112,6 +1112,14 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 14px;
+      align-items: start;
+    }
+
+    .faq-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
     }
 
     details.faq-item {
@@ -1756,54 +1764,58 @@ $ echo $?
         </div>
 
         <div class="faq-grid">
-          <details class="faq-item" open>
-            <summary>How is diffcost different from ccusage or provider billing pages?</summary>
-            <p>
-              Token counters report daily spend totals for one agent. <code>diffcost</code> covers Claude Code, Codex CLI, OpenCode, and Gemini CLI together, ties spend directly to Git branches and PR diffs (<code>$/100 LOC</code>), and isolates money burned in zero-diff spins and tool error loops.
-            </p>
-          </details>
+          <div class="faq-col">
+            <details class="faq-item" open>
+              <summary>How is diffcost different from ccusage or provider billing pages?</summary>
+              <p>
+                Token counters report daily spend totals for one agent. <code>diffcost</code> covers Claude Code, Codex CLI, OpenCode, and Gemini CLI together, ties spend directly to Git branches and PR diffs (<code>$/100 LOC</code>), and isolates money burned in zero-diff spins and tool error loops.
+              </p>
+            </details>
 
-          <details class="faq-item" open>
-            <summary>Does diffcost upload my prompts, source code, or API keys?</summary>
-            <p>
-              No. Parsers extract only structural metadata (timestamps, paths, branch names, model IDs, numeric token counters, diff line counts, and error counts). Raw prompts and file contents are discarded while reading, OpenCode SQLite opens read-only, and <code>diffcost serve</code> binds exclusively to <code>127.0.0.1</code>.
-            </p>
-          </details>
+            <details class="faq-item">
+              <summary>What if I pay for a flat Claude Max or ChatGPT Pro subscription?</summary>
+              <p>
+                <code>diffcost</code> calculates API-equivalent cost, prompt-cache efficiency, and runaway-loop waste per repository. You still see which tasks burn through your rate-limit budget and what each project costs if billed to a client or run on API keys.
+              </p>
+            </details>
 
-          <details class="faq-item">
-            <summary>What if I pay for a flat Claude Max or ChatGPT Pro subscription?</summary>
-            <p>
-              <code>diffcost</code> calculates API-equivalent cost, prompt-cache efficiency, and runaway-loop waste per repository. You still see which tasks burn through your rate-limit budget and what each project costs if billed to a client or run on API keys.
-            </p>
-          </details>
+            <details class="faq-item">
+              <summary>What is included in Core (MIT) vs the $29 Pro license?</summary>
+              <p>
+                Local scanning, Git/PR attribution, waste detection, TUI, and the localhost web UI are free forever under MIT. Pro ($29 one-time or $9/mo) unlocks commercial client billing exports (<code>diffcost export</code> with <code>--client</code> and <code>--markup</code> to CSV/Markdown/HTML-&gt;PDF) and automated budget guard hooks.
+              </p>
+            </details>
 
-          <details class="faq-item">
-            <summary>How does it avoid double-counting Claude streams or Codex cached tokens?</summary>
-            <p>
-              For Claude Code, <code>diffcost</code> prefers authoritative <code>cost-state</code> snapshots and otherwise deduplicates streaming <code>assistant</code> rows by <code>message.id</code>. For Codex CLI, it reads the maximum of cumulative <code>total_token_usage</code> and subtracts <code>cached_input_tokens</code> from <code>input_tokens</code> before applying input pricing.
-            </p>
-          </details>
+            <details class="faq-item">
+              <summary>What is your refund policy for Pro licenses?</summary>
+              <p>
+                Because <code>diffcost</code> is a local binary with an offline Ed25519 license key, all Pro license sales are final once issued. Test the full MIT Core (<code>scan</code>, <code>repos</code>, <code>waste</code>, <code>pr</code>, <code>tui</code>, <code>serve</code>) on your own local logs for free before buying. Duplicate charges or verified billing errors are resolved via support.
+              </p>
+            </details>
+          </div>
 
-          <details class="faq-item">
-            <summary>What is included in Core (MIT) vs the $29 Pro license?</summary>
-            <p>
-              Local scanning, Git/PR attribution, waste detection, TUI, and the localhost web UI are free forever under MIT. Pro ($29 one-time or $9/mo) unlocks commercial client billing exports (<code>diffcost export</code> with <code>--client</code> and <code>--markup</code> to CSV/Markdown/HTML-&gt;PDF) and automated budget guard hooks.
-            </p>
-          </details>
+          <div class="faq-col">
+            <details class="faq-item" open>
+              <summary>Does diffcost upload my prompts, source code, or API keys?</summary>
+              <p>
+                No. Parsers extract only structural metadata (timestamps, paths, branch names, model IDs, numeric token counters, diff line counts, and error counts). Raw prompts and file contents are discarded while reading, OpenCode SQLite opens read-only, and <code>diffcost serve</code> binds exclusively to <code>127.0.0.1</code>.
+              </p>
+            </details>
 
-          <details class="faq-item">
-            <summary>How does offline Pro license verification work?</summary>
-            <p>
-              After checkout via Merchant of Record, you receive a signed offline Ed25519 key (<code>dc1.&lt;payload&gt;.&lt;sig&gt;</code>) saved in <code>~/.config/diffcost/license.json</code> or passed via <code>DIFFCOST_LICENSE_KEY</code>. The CLI verifies the signature locally with zero network requests.
-            </p>
-          </details>
+            <details class="faq-item">
+              <summary>How does it avoid double-counting Claude streams or Codex cached tokens?</summary>
+              <p>
+                For Claude Code, <code>diffcost</code> prefers authoritative <code>cost-state</code> snapshots and otherwise deduplicates streaming <code>assistant</code> rows by <code>message.id</code>. For Codex CLI, it reads the maximum of cumulative <code>total_token_usage</code> and subtracts <code>cached_input_tokens</code> from <code>input_tokens</code> before applying input pricing.
+              </p>
+            </details>
 
-          <details class="faq-item">
-            <summary>What is your refund policy for Pro licenses?</summary>
-            <p>
-              Because <code>diffcost</code> is a local binary with an offline Ed25519 license key, all Pro license sales are final once issued. Test the full MIT Core (<code>scan</code>, <code>repos</code>, <code>waste</code>, <code>pr</code>, <code>tui</code>, <code>serve</code>) on your own local logs for free before buying. Duplicate charges or verified billing errors are resolved via support.
-            </p>
-          </details>
+            <details class="faq-item">
+              <summary>How does offline Pro license verification work?</summary>
+              <p>
+                After checkout via Merchant of Record, you receive a signed offline Ed25519 key (<code>dc1.&lt;payload&gt;.&lt;sig&gt;</code>) saved in <code>~/.config/diffcost/license.json</code> or passed via <code>DIFFCOST_LICENSE_KEY</code>. The CLI verifies the signature locally with zero network requests.
+              </p>
+            </details>
+          </div>
         </div>
       </div>
     </section>
