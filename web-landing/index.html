@@ -23,11 +23,13 @@
   <meta name="twitter:description" content="Local metadata-only analyzer for Claude Code, Codex CLI, OpenCode, and Gemini CLI. Attributes spend to PR diffs and catches runaway loops." />
   <meta name="twitter:image" content="https://gitspend.atakankaracad.workers.dev/og-image.png" />
 
+  <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230B0D10' stroke='%2334D399' stroke-width='2'/%3E%3Cpath d='M9 12h6M12 9v6M9 21h14' stroke='%2334D399' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M19 10v8M16.8 11.8c0-1 1-1.6 2.2-1.6 1.2 0 2.1.6 2.1 1.5 0 1-1 1.4-2.1 1.7-1.2.3-2.2.7-2.2 1.8 0 1 1 1.6 2.2 1.6 1.3 0 2.2-.6 2.2-1.6' stroke='%23F2F4F7' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=JetBrains+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600&display=swap" />
+  <link rel="preload" as="style" id="google-fonts-preload" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=JetBrains+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600&display=swap" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=JetBrains+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600&display=swap" /></noscript>
 
   <script type="application/ld+json">
   {
@@ -216,7 +218,19 @@
       line-height: 1.6;
       -webkit-font-smoothing: antialiased;
       text-rendering: optimizeLegibility;
-      overflow-x: hidden;
+      overflow-x: clip;
+    }
+
+    main:focus {
+      outline: none;
+    }
+
+    p code,
+    li code,
+    td code,
+    details code {
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
 
     ::selection {
@@ -267,6 +281,12 @@
     }
     .skip-link:focus {
       left: 16px;
+    }
+    .skip-link:hover,
+    .skip-link:focus {
+      background: var(--emerald);
+      color: var(--emerald-ink);
+      text-decoration: none;
     }
 
     .container {
@@ -329,7 +349,13 @@
     .split-deep > *,
     .pricing-grid > *,
     .close-box > *,
-    .faq-grid > * {
+    .faq-grid > *,
+    .panel,
+    .tier-card,
+    .install-chip,
+    .rule-item,
+    .cli-pill,
+    .privacy-list li {
       min-width: 0;
     }
 
@@ -453,7 +479,8 @@
       justify-content: center;
       gap: 8px;
       min-height: 46px;
-      padding: 0 20px;
+      padding: 10px 20px;
+      text-align: center;
       border-radius: 9px;
       background: var(--emerald);
       color: var(--emerald-ink);
@@ -476,7 +503,8 @@
       justify-content: center;
       gap: 8px;
       min-height: 46px;
-      padding: 0 18px;
+      padding: 10px 18px;
+      text-align: center;
       border-radius: 9px;
       background: var(--surface-1);
       color: var(--text);
@@ -498,6 +526,7 @@
       border-radius: var(--radius-md);
       padding: 14px 16px;
       min-width: 0;
+      max-width: 100%;
     }
 
     .install-chip .term-pre {
@@ -509,7 +538,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      flex-wrap: wrap;
+      gap: 6px 10px;
       font-size: 0.8rem;
       color: var(--muted);
       margin-bottom: 8px;
@@ -590,6 +620,8 @@
       border-radius: var(--radius-lg);
       overflow: hidden;
       box-shadow: 0 22px 48px rgba(0, 0, 0, 0.45);
+      min-width: 0;
+      max-width: 100%;
     }
 
     .deck-bar {
@@ -685,11 +717,15 @@
       border-radius: 10px;
       padding: 18px;
       color: var(--text);
+      min-width: 0;
+      overflow-x: auto;
     }
-    .pr-preview-card h4 {
+    .pr-preview-card .pr-card-title {
       margin: 0 0 12px;
       font-family: var(--font-display);
       font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
     }
 
     .mini-table {
@@ -800,6 +836,8 @@
       background: var(--surface-1);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
+      padding: 10px 12px;
+      max-width: 100%;
     }
 
     .compare-table {
@@ -807,6 +845,14 @@
       border-collapse: collapse;
       font-size: 0.93rem;
       min-width: 680px;
+    }
+
+    .compare-table thead th:first-child {
+      border-top-left-radius: 8px;
+    }
+
+    .compare-table thead th:last-child {
+      border-top-right-radius: 8px;
     }
 
     .compare-table th,
@@ -881,7 +927,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      flex-wrap: wrap;
+      gap: 6px 10px;
       margin-bottom: 6px;
     }
 
@@ -1168,7 +1215,6 @@
 
     /* Closing CTA Section */
     .close-box {
-      margin-top: 72px;
       background: var(--surface-1);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-lg);
@@ -1177,6 +1223,30 @@
       grid-template-columns: 1.1fr 0.9fr;
       gap: 28px;
       align-items: center;
+    }
+
+    .install-quick-cmds {
+      margin-top: 12px;
+      display: grid;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-2);
+    }
+
+    .install-quick-cmds code {
+      display: block;
+      padding: 6px 10px;
+      border-radius: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--emerald);
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .mobile-jump {
+      display: none;
     }
 
     /* Footer */
@@ -1265,6 +1335,61 @@
       .hero-actions .btn-secondary {
         width: 100%;
       }
+      .close-box {
+        padding: 20px 16px;
+      }
+      .mobile-jump {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding: 9px 16px;
+        background: var(--surface-1);
+        border-bottom: 1px solid var(--border);
+        max-width: 100%;
+      }
+      .mobile-jump::-webkit-scrollbar {
+        display: none;
+      }
+      .mobile-jump a {
+        flex-shrink: 0;
+        padding: 5px 11px;
+        border-radius: var(--radius-pill);
+        border: 1px solid var(--border-strong);
+        background: var(--bg);
+        color: var(--text-2);
+        font-size: 0.8rem;
+        font-weight: 500;
+        text-decoration: none;
+      }
+      .mobile-jump a:hover {
+        border-color: var(--emerald);
+        color: var(--emerald);
+      }
+    }
+
+    @media (max-width: 420px) {
+      .nav-bar {
+        min-height: 56px;
+      }
+      .nav-links {
+        gap: 10px;
+      }
+      .nav-links a[href="#pricing"] {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
     }
   </style>
 </head>
@@ -1294,7 +1419,16 @@
     </div>
   </header>
 
-  <main id="main">
+  <nav class="mobile-jump" aria-label="Section jump links">
+    <a href="#compare">Compare</a>
+    <a href="#how-it-works">How it works</a>
+    <a href="#pricing">Pricing</a>
+    <a href="#faq">FAQ</a>
+    <a href="#install">Install</a>
+    <a href="#checkout-pro">Pro</a>
+  </nav>
+
+  <main id="main" tabindex="-1">
     <section class="hero" id="top">
       <div class="container">
         <div class="hero-top">
@@ -1390,7 +1524,7 @@ Flagged sessions: <span class="term-amber">10 / 147</span>  |  Est. Waste: <span
               <button class="copy-btn" type="button" id="pr-view-toggle" aria-pressed="false">Show raw Markdown</button>
             </div>
             <div class="pr-preview-card" id="pr-rendered">
-              <h4><code>gitspend</code> AI Spend &amp; Efficiency — <code>acme/payments-api</code> (<code>feat/idempotency-key</code> -&gt; <code>main</code>)</h4>
+              <p class="pr-card-title"><code>gitspend</code> AI Spend &amp; Efficiency · <code>acme/payments-api</code> (<code>feat/idempotency-key</code> -&gt; <code>main</code>)</p>
               <table class="mini-table">
                 <thead>
                   <tr><th scope="col">Metric</th><th scope="col">Value</th></tr>
@@ -1709,9 +1843,9 @@ $ echo $?
               </ul>
             </div>
             <div>
-              <!-- OWNER NOTE: Replace href="#checkout-pro" with your live Polar.sh checkout URL AND restore CTA labels ("Buy Pro — $29 one-time" / "Start Pro — $9/month") in both HTML and setProMode() once billing is live -->
-              <a class="btn-primary" style="width:100%;" id="pro-cta-btn" href="#checkout-pro">Get Pro Early Access — $29</a>
-              <p class="microcopy" id="pro-cta-note">Processed in USD via Merchant of Record with VAT/tax invoicing. Try MIT Core free first — digital keys are final once issued.</p>
+              <!-- OWNER NOTE: Replace href="#checkout-pro" with your live Polar.sh checkout URL AND restore CTA labels ("Buy Pro · $29 one-time" / "Start Pro · $9/month") in both HTML and setProMode() once billing is live -->
+              <a class="btn-primary" style="width:100%;" id="pro-cta-btn" href="#checkout-pro">Try Pro Preview Free · $29 at Launch</a>
+              <p class="microcopy" id="pro-cta-note">Processed in USD via Merchant of Record with VAT/tax invoicing. Try MIT Core free first; digital keys are final once issued.</p>
             </div>
           </article>
 
@@ -1739,7 +1873,7 @@ $ echo $?
             <form class="waitlist-form" id="team-waitlist-form" method="get" action="https://github.com/voidvenom/gitspend/issues/new" data-api-endpoint="">
               <div>
                 <label for="waitlist-email">Work email</label>
-                <input id="waitlist-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required />
+                <input id="waitlist-email" type="email" autocomplete="email" placeholder="you@company.com" required />
               </div>
               <div>
                 <label for="waitlist-size">Team size</label>
@@ -1750,6 +1884,7 @@ $ echo $?
                 </select>
               </div>
               <button class="btn-secondary" type="submit" style="width:100%;">Join Team Sync Waitlist</button>
+              <p class="microcopy" id="waitlist-disclosure">Private waitlist API is in setup. Submitting prepares a public GitHub issue draft with team size only (your email is never put in the link or draft).</p>
               <div class="waitlist-status" id="waitlist-status" role="status" aria-live="polite" hidden></div>
             </form>
           </article>
@@ -1820,32 +1955,66 @@ $ echo $?
       </div>
     </section>
 
-    <section class="container" id="install" aria-label="Install and Pro early access next steps">
-      <div class="close-box" id="checkout-pro">
-        <div>
-          <h2>Pro checkout via Polar.sh is opening soon. Start free on v0.2.0 today.</h2>
-          <p class="section-sub" style="margin-bottom:18px;">
-            Paid Pro billing via Polar.sh is in final setup. Right now you can install <code>v0.2.0</code> (MIT Core) free from GitHub Releases and try <code>gitspend export</code> and <code>gitspend guard</code> locally during early access while <code>RequirePro</code> enforcement is disabled. Watch the GitHub repository for the Pro launch tag, or <a href="#team-waitlist">join the Team Sync waitlist above</a>.
-          </p>
-          <div class="hero-actions" style="margin-top:0;">
-            <a class="btn-primary" href="https://github.com/voidvenom/gitspend/releases" rel="noopener noreferrer">Download v0.2.0 Releases</a>
-            <a class="btn-secondary" href="https://github.com/voidvenom/gitspend" rel="noopener noreferrer">Watch on GitHub</a>
+    <section class="section" id="install" aria-label="Install gitspend MIT Core">
+      <div class="container">
+        <div class="close-box">
+          <div>
+            <h2>Install gitspend (MIT Core) in 3 seconds.</h2>
+            <p class="section-sub" style="margin-bottom:18px;">
+              Single static pure-Go binary (<code>CGO_ENABLED=0</code>). Parse local Claude Code, Codex CLI, OpenCode, and Gemini CLI sessions with zero cloud uploads.
+            </p>
+            <div class="hero-actions" style="margin-top:0;">
+              <a class="btn-primary" href="https://github.com/voidvenom/gitspend/releases/tag/v0.2.0" rel="noopener noreferrer">Download v0.2.0 Binaries</a>
+              <a class="btn-secondary" href="https://github.com/voidvenom/gitspend" rel="noopener noreferrer">View Source on GitHub</a>
+            </div>
+          </div>
+
+          <div class="install-chip">
+            <div class="install-chip-label">
+              <span>Install MIT Core via Go or prebuilt release</span>
+              <span class="tabular">v0.2.0</span>
+            </div>
+            <div class="copy-row">
+              <code id="install-cmd-section">go install github.com/voidvenom/gitspend/cmd/gitspend@latest</code>
+              <button class="copy-btn" type="button" data-copy="install-cmd-section">Copy</button>
+            </div>
+            <div class="install-quick-cmds" aria-label="Quick MIT Core commands">
+              <code>gitspend scan --days 30</code>
+              <code>gitspend waste --days 30</code>
+              <code>gitspend tui --days 30</code>
+            </div>
           </div>
         </div>
+      </div>
+    </section>
 
-        <div class="install-chip">
-          <div class="install-chip-label">
-            <span>Early access &amp; offline Pro activation</span>
-            <span class="tabular">v0.2.0</span>
+    <section class="section" aria-label="Pro early access preview">
+      <div class="container">
+        <div class="close-box" id="checkout-pro">
+          <div>
+            <h2>Pro Early Access (<span class="tabular" id="checkout-pro-badge">$29 one-time</span> at launch)</h2>
+            <p class="section-sub" id="checkout-pro-plan-note" style="margin-bottom:18px;">
+              Selected plan: $29 one-time license (or switch to $9/month above). Polar.sh checkout is opening soon. Install <code>v0.2.0</code> today to test <code>gitspend export</code> and <code>gitspend guard</code> locally while <code>RequirePro</code> enforcement is disabled during preview, and watch GitHub Releases for the Pro launch.
+            </p>
+            <div class="hero-actions" style="margin-top:0;">
+              <a class="btn-primary" href="https://github.com/voidvenom/gitspend/releases" rel="noopener noreferrer">Watch GitHub Releases</a>
+              <a class="btn-secondary" href="#pricing">Compare Core vs Pro</a>
+            </div>
           </div>
-          <pre class="term-pre" style="font-size:0.78rem;line-height:1.65;"># 1. Try MIT Core &amp; Pro preview free (v0.2.0)
-gitspend scan --days 30
+
+          <div class="install-chip">
+            <div class="install-chip-label">
+              <span>Pro preview commands &amp; offline key activation</span>
+              <span class="tabular">v0.2.0</span>
+            </div>
+            <pre class="term-pre" style="font-size:0.78rem;line-height:1.65;"># 1. Try Pro export &amp; guard locally (preview mode)
 gitspend export --format html --client "Acme" -o report.html
 gitspend guard --max-daily 25
 
-# 2. Check license / activate Pro key once issued
+# 2. Activate offline Ed25519 Pro key once checkout opens
 export GITSPEND_LICENSE_KEY="gs1.&lt;payload&gt;.&lt;sig&gt;"
 gitspend license status</pre>
+          </div>
         </div>
       </div>
     </section>
@@ -1869,6 +2038,24 @@ gitspend license status</pre>
 
   <script>
     (function () {
+      const fontPreload = document.getElementById('google-fonts-preload');
+      if (fontPreload) {
+        const fontLink = document.createElement('link');
+        fontLink.rel = 'stylesheet';
+        fontLink.href = fontPreload.href;
+        document.head.appendChild(fontLink);
+      }
+
+      const skipLink = document.querySelector('.skip-link');
+      const mainEl = document.getElementById('main');
+      if (skipLink && mainEl) {
+        skipLink.addEventListener('click', (e) => {
+          e.preventDefault();
+          mainEl.scrollIntoView({ block: 'start' });
+          mainEl.focus({ preventScroll: true });
+        });
+      }
+
       const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
       const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
       const announcer = document.getElementById('live-announcer');
@@ -1913,20 +2100,30 @@ gitspend license status</pre>
       }
 
       document.querySelectorAll('[data-copy]').forEach((btn) => {
+        const origLabel = btn.textContent.trim();
+        let resetTimer = null;
         btn.addEventListener('click', async () => {
           const target = document.getElementById(btn.getAttribute('data-copy'));
           if (!target) return;
           const text = target.textContent.trim();
+          if (resetTimer) {
+            clearTimeout(resetTimer);
+            resetTimer = null;
+          }
           try {
             await navigator.clipboard.writeText(text);
-            const orig = btn.textContent;
             btn.textContent = 'Copied';
             announcer.textContent = 'Copied command to clipboard';
-            setTimeout(() => {
-              btn.textContent = orig;
+            resetTimer = setTimeout(() => {
+              btn.textContent = origLabel;
+              resetTimer = null;
             }, 1600);
           } catch (_) {
             btn.textContent = 'Select & copy';
+            resetTimer = setTimeout(() => {
+              btn.textContent = origLabel;
+              resetTimer = null;
+            }, 1600);
           }
         });
       });
@@ -1935,6 +2132,8 @@ gitspend license status</pre>
       const btnMonthly = document.getElementById('bill-monthly');
       const proPrice = document.getElementById('pro-price-display');
       const proCta = document.getElementById('pro-cta-btn');
+      const checkoutProBadge = document.getElementById('checkout-pro-badge');
+      const checkoutProPlanNote = document.getElementById('checkout-pro-plan-note');
       if (btnOneTime && btnMonthly && proPrice && proCta) {
         function setProMode(mode) {
           const isOneTime = mode === 'onetime';
@@ -1942,10 +2141,18 @@ gitspend license status</pre>
           btnMonthly.setAttribute('aria-pressed', isOneTime ? 'false' : 'true');
           if (isOneTime) {
             proPrice.innerHTML = '$29 <small id="pro-price-sub">one-time (or $9/mo)</small>';
-            proCta.textContent = 'Get Pro Early Access — $29';
+            proCta.textContent = 'Try Pro Preview Free · $29 at Launch';
+            if (checkoutProBadge) checkoutProBadge.textContent = '$29 one-time';
+            if (checkoutProPlanNote) {
+              checkoutProPlanNote.textContent = 'Selected plan: $29 one-time license (or switch to $9/month above). Polar.sh checkout is opening soon. Install v0.2.0 today to test gitspend export and gitspend guard locally while RequirePro enforcement is disabled during preview, and watch GitHub Releases for the Pro launch.';
+            }
           } else {
             proPrice.innerHTML = '$9 <small id="pro-price-sub">/ month (or $29 one-time)</small>';
-            proCta.textContent = 'Get Pro Early Access — $9/month';
+            proCta.textContent = 'Try Pro Preview Free · $9/mo at Launch';
+            if (checkoutProBadge) checkoutProBadge.textContent = '$9/month';
+            if (checkoutProPlanNote) {
+              checkoutProPlanNote.textContent = 'Selected plan: $9/month subscription (or switch to $29 one-time above). Polar.sh checkout is opening soon. Install v0.2.0 today to test gitspend export and gitspend guard locally while RequirePro enforcement is disabled during preview, and watch GitHub Releases for the Pro launch.';
+            }
           }
         }
         btnOneTime.addEventListener('click', () => setProMode('onetime'));
@@ -1956,7 +2163,24 @@ gitspend license status</pre>
       const waitlistEmail = document.getElementById('waitlist-email');
       const waitlistSize = document.getElementById('waitlist-size');
       const waitlistStatus = document.getElementById('waitlist-status');
+      const waitlistDisclosure = document.getElementById('waitlist-disclosure');
       if (waitlistForm && waitlistEmail && waitlistSize && waitlistStatus) {
+        const endpointConfigured = (waitlistForm.getAttribute('data-api-endpoint') || '').trim();
+        if (endpointConfigured && waitlistDisclosure) {
+          waitlistDisclosure.hidden = true;
+        }
+
+        function clearWaitlistStatus() {
+          waitlistStatus.hidden = true;
+          waitlistStatus.replaceChildren();
+          waitlistStatus.classList.remove('is-error');
+        }
+
+        waitlistEmail.addEventListener('input', clearWaitlistStatus);
+        waitlistEmail.addEventListener('change', clearWaitlistStatus);
+        waitlistSize.addEventListener('input', clearWaitlistStatus);
+        waitlistSize.addEventListener('change', clearWaitlistStatus);
+
         waitlistForm.addEventListener('submit', async (e) => {
           e.preventDefault();
           const email = waitlistEmail.value.trim();
@@ -1992,14 +2216,14 @@ gitspend license status</pre>
             }
           }
 
-          const bodyText = 'Team size: ' + teamSize + '\nContact (optional, remove before posting publicly): ' + email + '\n\nInterested in Team Sync early access.';
+          const bodyText = 'Team size: ' + teamSize + '\n\nInterested in Team Sync early access.';
           const issueUrl = 'https://github.com/voidvenom/gitspend/issues/new?title=' +
             encodeURIComponent('Team Sync Waitlist (' + teamSize + ' seats)') +
             '&body=' + encodeURIComponent(bodyText);
 
           waitlistStatus.replaceChildren();
           const msg = document.createElement('span');
-          msg.textContent = 'Early access endpoint is coming online soon. Ready for ' + teamSize + ' seats (' + email + ') — ';
+          msg.textContent = 'Private waitlist API is coming online soon. Prepared a public GitHub issue draft for ' + teamSize + ' seats (your email stayed local and was excluded from the link): ';
           const link = document.createElement('a');
           link.href = issueUrl;
           link.target = '_blank';
@@ -2009,7 +2233,7 @@ gitspend license status</pre>
           tail.textContent = ' to reserve a slot now.';
           waitlistStatus.append(msg, link, tail);
           waitlistStatus.hidden = false;
-          announcer.textContent = 'Team Sync waitlist options ready';
+          announcer.textContent = 'Team Sync waitlist draft ready';
         });
       }
     })();
