@@ -1,6 +1,8 @@
 {
   "name": "diffcost",
   "compatibility_date": "2026-12-11",
+  "workers_dev": true,
+  "preview_urls": true,
   "observability": {
     "enabled": true,
     "traces": {
