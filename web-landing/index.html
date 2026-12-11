@@ -1843,9 +1843,9 @@ $ echo $?
               </ul>
             </div>
             <div>
-              <!-- OWNER NOTE: Replace href="#checkout-pro" with your live Polar.sh checkout URL AND restore CTA labels ("Buy Pro · $29 one-time" / "Start Pro · $9/month") in both HTML and setProMode() once billing is live -->
-              <a class="btn-primary" style="width:100%;" id="pro-cta-btn" href="#checkout-pro">Try Pro Preview Free · $29 at Launch</a>
-              <p class="microcopy" id="pro-cta-note">Processed in USD via Merchant of Record with VAT/tax invoicing. Try MIT Core free first; digital keys are final once issued.</p>
+              <!-- Live Polar.sh checkout links (update Success/Return URLs in Polar dashboard on custom domain cutover) -->
+              <a class="btn-primary" style="width:100%;" id="pro-cta-btn" href="https://buy.polar.sh/polar_cl_loBOe0jA5p0WKVvJAb2B9kO05VNxizkWzHuTD0TwkuX" target="_blank" rel="noopener noreferrer">Buy Pro · $29 one-time</a>
+              <p class="microcopy" id="pro-cta-note">Checkout in USD via Polar.sh (MoR VAT/tax invoicing). Instant GSP-PRO key delivery; test MIT Core free first (keys are final once issued).</p>
             </div>
           </article>
 
@@ -1869,8 +1869,9 @@ $ echo $?
               </ul>
             </div>
 
-            <!-- OWNER NOTE: Set data-api-endpoint="https://<your-api-host>/v1/waitlist" once your Oracle 1 GB VPS webhook/API service is deployed (Step 3) -->
-            <form class="waitlist-form" id="team-waitlist-form" method="get" action="https://github.com/voidvenom/gitspend/issues/new" data-api-endpoint="">
+            <!-- DOMAIN CUTOVER NOTE: Replace data-api-endpoint with "https://api.gitspend.dev/v1/waitlist" once DNS cutover is complete -->
+            <form class="waitlist-form" id="team-waitlist-form" method="get" action="https://github.com/voidvenom/gitspend/issues/new" data-api-endpoint="https://api.79-72-29-168.sslip.io/v1/waitlist">
+              <input type="text" name="website" id="waitlist-website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px;" aria-hidden="true" />
               <div>
                 <label for="waitlist-email">Work email</label>
                 <input id="waitlist-email" type="email" autocomplete="email" placeholder="you@company.com" required />
@@ -1884,7 +1885,7 @@ $ echo $?
                 </select>
               </div>
               <button class="btn-secondary" type="submit" style="width:100%;">Join Team Sync Waitlist</button>
-              <p class="microcopy" id="waitlist-disclosure">Private waitlist API is in setup. Submitting prepares a public GitHub issue draft with team size only (your email is never put in the link or draft).</p>
+              <p class="microcopy" id="waitlist-disclosure" hidden>Private waitlist API is in setup. Submitting prepares a public GitHub issue draft with team size only (your email is never put in the link or draft).</p>
               <div class="waitlist-status" id="waitlist-status" role="status" aria-live="polite" hidden></div>
             </form>
           </article>
@@ -1988,32 +1989,32 @@ $ echo $?
       </div>
     </section>
 
-    <section class="section" aria-label="Pro early access preview">
+    <section class="section" aria-label="Pro license checkout and CLI activation">
       <div class="container">
         <div class="close-box" id="checkout-pro">
           <div>
-            <h2>Pro Early Access (<span class="tabular" id="checkout-pro-badge">$29 one-time</span> at launch)</h2>
+            <h2>Already picked up a Pro key? Activate in 2 commands (<span class="tabular" id="checkout-pro-badge">$29 one-time</span>)</h2>
             <p class="section-sub" id="checkout-pro-plan-note" style="margin-bottom:18px;">
-              Selected plan: $29 one-time license (or switch to $9/month above). Polar.sh checkout is opening soon. Install <code>v0.2.0</code> today to test <code>gitspend export</code> and <code>gitspend guard</code> locally while <code>RequirePro</code> enforcement is disabled during preview, and watch GitHub Releases for the Pro launch.
+              Selected plan: $29 one-time license via Polar.sh (or switch to $9/month above). After checkout, activate your <code>GSP-PRO-...</code> key once to save an offline Ed25519 certificate to <code>~/.config/gitspend/license.json</code> for up to 5 machines.
             </p>
             <div class="hero-actions" style="margin-top:0;">
-              <a class="btn-primary" href="https://github.com/voidvenom/gitspend/releases" rel="noopener noreferrer">Watch GitHub Releases</a>
+              <a class="btn-primary" id="checkout-pro-cta" href="https://buy.polar.sh/polar_cl_loBOe0jA5p0WKVvJAb2B9kO05VNxizkWzHuTD0TwkuX" target="_blank" rel="noopener noreferrer">Buy Pro · $29 one-time</a>
               <a class="btn-secondary" href="#pricing">Compare Core vs Pro</a>
             </div>
           </div>
 
           <div class="install-chip">
             <div class="install-chip-label">
-              <span>Pro preview commands &amp; offline key activation</span>
+              <span>Pro activation &amp; verification</span>
               <span class="tabular">v0.2.0</span>
             </div>
-            <pre class="term-pre" style="font-size:0.78rem;line-height:1.65;"># 1. Try Pro export &amp; guard locally (preview mode)
-gitspend export --format html --client "Acme" -o report.html
-gitspend guard --max-daily 25
+            <pre class="term-pre" style="font-size:0.78rem;line-height:1.65;"># 1. Activate your Polar GSP-PRO key locally
+gitspend license activate GSP-PRO-XXXX-XXXX-XXXX
+gitspend license status
 
-# 2. Activate offline Ed25519 Pro key once checkout opens
+# 2. Or use offline Ed25519 token in CI
 export GITSPEND_LICENSE_KEY="gs1.&lt;payload&gt;.&lt;sig&gt;"
-gitspend license status</pre>
+gitspend export --format html --client "Acme" -o invoice.html</pre>
           </div>
         </div>
       </div>
@@ -2128,10 +2129,13 @@ gitspend license status</pre>
         });
       });
 
+      const POLAR_ONETIME_URL = 'https://buy.polar.sh/polar_cl_loBOe0jA5p0WKVvJAb2B9kO05VNxizkWzHuTD0TwkuX';
+      const POLAR_MONTHLY_URL = 'https://buy.polar.sh/polar_cl_pWlwtFMljhXp2zMaIP3uxV96C0rRCalQzcZkU0DiY0p';
       const btnOneTime = document.getElementById('bill-onetime');
       const btnMonthly = document.getElementById('bill-monthly');
       const proPrice = document.getElementById('pro-price-display');
       const proCta = document.getElementById('pro-cta-btn');
+      const checkoutProCta = document.getElementById('checkout-pro-cta');
       const checkoutProBadge = document.getElementById('checkout-pro-badge');
       const checkoutProPlanNote = document.getElementById('checkout-pro-plan-note');
       if (btnOneTime && btnMonthly && proPrice && proCta) {
@@ -2141,17 +2145,27 @@ gitspend license status</pre>
           btnMonthly.setAttribute('aria-pressed', isOneTime ? 'false' : 'true');
           if (isOneTime) {
             proPrice.innerHTML = '$29 <small id="pro-price-sub">one-time (or $9/mo)</small>';
-            proCta.textContent = 'Try Pro Preview Free · $29 at Launch';
+            proCta.textContent = 'Buy Pro · $29 one-time';
+            proCta.href = POLAR_ONETIME_URL;
+            if (checkoutProCta) {
+              checkoutProCta.textContent = 'Buy Pro · $29 one-time';
+              checkoutProCta.href = POLAR_ONETIME_URL;
+            }
             if (checkoutProBadge) checkoutProBadge.textContent = '$29 one-time';
             if (checkoutProPlanNote) {
-              checkoutProPlanNote.textContent = 'Selected plan: $29 one-time license (or switch to $9/month above). Polar.sh checkout is opening soon. Install v0.2.0 today to test gitspend export and gitspend guard locally while RequirePro enforcement is disabled during preview, and watch GitHub Releases for the Pro launch.';
+              checkoutProPlanNote.innerHTML = 'Selected plan: $29 one-time license via Polar.sh (or switch to $9/month above). After checkout, activate your <code>GSP-PRO-...</code> key once to save an offline Ed25519 certificate to <code>~/.config/gitspend/license.json</code> for up to 5 machines.';
             }
           } else {
             proPrice.innerHTML = '$9 <small id="pro-price-sub">/ month (or $29 one-time)</small>';
-            proCta.textContent = 'Try Pro Preview Free · $9/mo at Launch';
+            proCta.textContent = 'Start Pro · $9/month';
+            proCta.href = POLAR_MONTHLY_URL;
+            if (checkoutProCta) {
+              checkoutProCta.textContent = 'Start Pro · $9/month';
+              checkoutProCta.href = POLAR_MONTHLY_URL;
+            }
             if (checkoutProBadge) checkoutProBadge.textContent = '$9/month';
             if (checkoutProPlanNote) {
-              checkoutProPlanNote.textContent = 'Selected plan: $9/month subscription (or switch to $29 one-time above). Polar.sh checkout is opening soon. Install v0.2.0 today to test gitspend export and gitspend guard locally while RequirePro enforcement is disabled during preview, and watch GitHub Releases for the Pro launch.';
+              checkoutProPlanNote.innerHTML = 'Selected plan: $9/month subscription via Polar.sh (or switch to $29 one-time above). After checkout, activate your <code>GSP-PRO-...</code> key once to save an offline Ed25519 certificate to <code>~/.config/gitspend/license.json</code> for up to 5 machines.';
             }
           }
         }
@@ -2162,12 +2176,13 @@ gitspend license status</pre>
       const waitlistForm = document.getElementById('team-waitlist-form');
       const waitlistEmail = document.getElementById('waitlist-email');
       const waitlistSize = document.getElementById('waitlist-size');
+      const waitlistWebsite = document.getElementById('waitlist-website');
       const waitlistStatus = document.getElementById('waitlist-status');
       const waitlistDisclosure = document.getElementById('waitlist-disclosure');
       if (waitlistForm && waitlistEmail && waitlistSize && waitlistStatus) {
         const endpointConfigured = (waitlistForm.getAttribute('data-api-endpoint') || '').trim();
-        if (endpointConfigured && waitlistDisclosure) {
-          waitlistDisclosure.hidden = true;
+        if (waitlistDisclosure) {
+          waitlistDisclosure.hidden = Boolean(endpointConfigured);
         }
 
         function clearWaitlistStatus() {
@@ -2185,6 +2200,7 @@ gitspend license status</pre>
           e.preventDefault();
           const email = waitlistEmail.value.trim();
           const teamSize = waitlistSize.value;
+          const website = waitlistWebsite ? waitlistWebsite.value.trim() : '';
           if (!email || !waitlistEmail.checkValidity()) {
             waitlistStatus.classList.add('is-error');
             waitlistStatus.textContent = 'Please enter a valid work email address.';
@@ -2200,7 +2216,7 @@ gitspend license status</pre>
               const res = await fetch(endpoint, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email, team_size: teamSize })
+                body: JSON.stringify({ email, team_size: teamSize, website })
               });
               if (!res.ok) throw new Error('HTTP ' + res.status);
               waitlistStatus.textContent = 'Added to the Team Sync early access list (' + teamSize + ' seats). We will notify ' + email + '.';

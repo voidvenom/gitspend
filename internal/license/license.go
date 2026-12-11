@@ -6,12 +6,14 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 )
@@ -26,10 +28,11 @@ const (
 
 	tokenPrefix         = "gs1"
 	maxLicenseFileBytes = 64 * 1024
+	maxMachineIDBytes   = 1024
 	minHMACKeyBytes     = 32
 
 	// Public Ed25519 verification key for offline license tokens (no private key in repo).
-	defaultEd25519PubKeyB64 = "ECgvvyNL5xPxgELAW2D563nE8++ekDq6v5djU0iVx5k="
+	defaultEd25519PubKeyB64 = "YPTXiqYvdRIXEVm2R9kSGu+wGC+0FBSrAtDU4f6BjGc="
 )
 
 // Tier represents the license tier granted to the local installation.
@@ -83,10 +86,11 @@ type Claims struct {
 
 // File represents the optional JSON license file stored at ~/.config/gitspend/license.json.
 type File struct {
-	Key       string `json:"key,omitempty"`
-	Payload   string `json:"payload,omitempty"`
-	Signature string `json:"signature,omitempty"`
-	Algorithm string `json:"algorithm,omitempty"`
+	Key        string `json:"key,omitempty"`
+	LicenseKey string `json:"license_key,omitempty"`
+	Payload    string `json:"payload,omitempty"`
+	Signature  string `json:"signature,omitempty"`
+	Algorithm  string `json:"algorithm,omitempty"`
 }
 
 // Verifier validates detached signatures over raw license payload bytes.
@@ -244,6 +248,11 @@ func DefaultOptions() Options {
 	}
 }
 
+// DefaultFilePath resolves ~/.config/gitspend/license.json (matching DefaultOptions().ConfigPath).
+func DefaultFilePath() (string, error) {
+	return DefaultConfigPath()
+}
+
 // DefaultConfigPath resolves ~/.config/gitspend/license.json (or $XDG_CONFIG_HOME/gitspend/license.json).
 func DefaultConfigPath() (string, error) {
 	if xdg := strings.TrimSpace(os.Getenv("XDG_CONFIG_HOME")); xdg != "" {
@@ -314,43 +323,166 @@ func Load(opts Options) Status {
 	return evaluateToken(base, "file", token, verifier, nowFn())
 }
 
-func loadTokenFromFile(path string) (string, bool, error) {
-	clean := filepath.Clean(path)
+// ReadFile safely reads and parses a license JSON file within its parent directory root.
+func ReadFile(path string) (File, bool, error) {
+	clean := filepath.Clean(strings.TrimSpace(path))
+	if clean == "" || clean == "." {
+		return File{}, false, errors.New("license path cannot be empty")
+	}
+
 	dir := filepath.Dir(clean)
 	name := filepath.Base(clean)
 
 	root, err := os.OpenRoot(dir)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return "", false, nil
+			return File{}, false, nil
 		}
 
-		return "", true, fmt.Errorf("opening license config dir: %w", err)
+		return File{}, true, fmt.Errorf("opening license config dir: %w", err)
 	}
 	defer func() { _ = root.Close() }()
 
 	f, err := root.Open(name)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return "", false, nil
+			return File{}, false, nil
 		}
 
-		return "", true, fmt.Errorf("opening license file: %w", err)
+		return File{}, true, fmt.Errorf("opening license file: %w", err)
 	}
 	defer func() { _ = f.Close() }()
 
 	raw, err := io.ReadAll(io.LimitReader(f, maxLicenseFileBytes+1))
 	if err != nil {
-		return "", true, fmt.Errorf("reading license file: %w", err)
+		return File{}, true, fmt.Errorf("reading license file: %w", err)
 	}
 
 	if len(raw) > maxLicenseFileBytes {
-		return "", true, fmt.Errorf("license file exceeds %d byte limit", maxLicenseFileBytes)
+		return File{}, true, fmt.Errorf("license file exceeds %d byte limit", maxLicenseFileBytes)
 	}
 
 	var lf File
 	if err := json.Unmarshal(raw, &lf); err != nil {
-		return "", true, fmt.Errorf("parsing license file: %w", err)
+		return File{}, true, fmt.Errorf("parsing license file: %w", err)
+	}
+
+	return lf, true, nil
+}
+
+// SaveFile atomically writes f to path with 0o700 directory and 0o600 file permissions.
+func SaveFile(path string, f File) error {
+	cleanPath := filepath.Clean(strings.TrimSpace(path))
+	if cleanPath == "" || cleanPath == "." {
+		return errors.New("license path cannot be empty")
+	}
+
+	dir := filepath.Dir(cleanPath)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return fmt.Errorf("creating license directory: %w", err)
+	}
+
+	data, err := json.MarshalIndent(f, "", "  ")
+	if err != nil {
+		return fmt.Errorf("marshaling license file: %w", err)
+	}
+
+	data = append(data, '\n')
+
+	tmp, err := os.CreateTemp(dir, ".license-*.json.tmp")
+	if err != nil {
+		return fmt.Errorf("creating temp license file: %w", err)
+	}
+
+	tmpName := tmp.Name()
+	cleanup := true
+
+	defer func() {
+		if cleanup {
+			_ = os.Remove(tmpName)
+		}
+	}()
+
+	if err := tmp.Chmod(0o600); err != nil {
+		_ = tmp.Close()
+		return fmt.Errorf("setting temp license file permissions: %w", err)
+	}
+
+	if _, err := tmp.Write(data); err != nil {
+		_ = tmp.Close()
+		return fmt.Errorf("writing temp license file: %w", err)
+	}
+
+	if err := tmp.Sync(); err != nil {
+		_ = tmp.Close()
+		return fmt.Errorf("syncing temp license file: %w", err)
+	}
+
+	if err := tmp.Close(); err != nil {
+		return fmt.Errorf("closing temp license file: %w", err)
+	}
+
+	if err := os.Rename(tmpName, cleanPath); err != nil {
+		return fmt.Errorf("replacing license file: %w", err)
+	}
+
+	cleanup = false
+
+	return nil
+}
+
+// RemoveFile deletes the license file at path, ignoring missing-file errors.
+func RemoveFile(path string) error {
+	clean := filepath.Clean(strings.TrimSpace(path))
+	if clean == "" || clean == "." {
+		return errors.New("license path cannot be empty")
+	}
+
+	if err := os.Remove(clean); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("removing license file: %w", err)
+	}
+
+	return nil
+}
+
+// MachineID returns a deterministic, privacy-safe SHA-256 hex machine fingerprint.
+func MachineID() string {
+	var osMachineID string
+	for _, p := range []string{"/etc/machine-id", "/var/lib/dbus/machine-id"} {
+		if id := readSmallTextFile(p); id != "" {
+			osMachineID = id
+			break
+		}
+	}
+
+	host, _ := os.Hostname()
+	raw := osMachineID + "|" + strings.TrimSpace(host) + "|" + runtime.GOOS + "|" + runtime.GOARCH
+	sum := sha256.Sum256([]byte(raw))
+
+	return hex.EncodeToString(sum[:])
+}
+
+func readSmallTextFile(path string) string {
+	clean := filepath.Clean(path)
+
+	f, err := os.Open(clean)
+	if err != nil {
+		return ""
+	}
+	defer func() { _ = f.Close() }()
+
+	raw, err := io.ReadAll(io.LimitReader(f, maxMachineIDBytes))
+	if err != nil {
+		return ""
+	}
+
+	return strings.TrimSpace(string(raw))
+}
+
+func loadTokenFromFile(path string) (string, bool, error) {
+	lf, found, err := ReadFile(path)
+	if !found || err != nil {
+		return "", found, err
 	}
 
 	if key := strings.TrimSpace(lf.Key); key != "" {

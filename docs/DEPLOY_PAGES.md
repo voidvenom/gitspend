@@ -19,22 +19,18 @@
 
 1. Open your Worker in **Workers & Pages** → **Settings** → **Domains & Routes** → **Add** → **Custom domain**.
 2. Enter your domain and let Cloudflare configure DNS automatically.
-3. Update `canonical`, `og:url`, `og:image`, `twitter:image`, and JSON-LD `url` in `web-landing/index.html`, plus `robots.txt` and `sitemap.xml`, to your custom domain.
+3. Follow the full 5-step cutover checklist in [`deploy/oracle-vps/DOMAIN_CUTOVER.md`](../deploy/oracle-vps/DOMAIN_CUTOVER.md) to migrate `web-landing/index.html`, `robots.txt`, `sitemap.xml`, Caddy, `GITSPEND_ALLOWED_ORIGINS`, `internal/cli/license.go`, and Polar checkout/webhook URLs cleanly.
 
-## 3. Optional: Wire the Step 3 Waitlist Endpoint (`#team-waitlist-form`)
+## 3. Team Sync Waitlist Endpoint (`#team-waitlist-form`)
 
-### Privacy behavior before `data-api-endpoint` is configured
-While `data-api-endpoint=""` is empty on `#team-waitlist-form` in `web-landing/index.html`:
-- `#waitlist-email` intentionally omits a `name` attribute, so even without JavaScript the fallback `GET` form cannot leak the email address into query parameters.
-- `#waitlist-disclosure` tells visitors upfront that the private waitlist API is still in setup and that submitting creates a public GitHub issue draft containing **team size only**.
-- On submit, the client-side script validates the email locally, keeps it out of the generated `github.com/voidvenom/gitspend/issues/new` URL and issue body, and renders a link carrying only the selected team-size tier.
+`#team-waitlist-form` in `web-landing/index.html` is wired via `data-api-endpoint` to the Oracle 1 GB VPS `/v1/waitlist` endpoint (`gitspend-api`) and includes a hidden `#waitlist-website` honeypot field:
 
-### Privacy & API behavior after setting `data-api-endpoint`
-When your 1 GB Oracle VPS API is deployed in Step 3:
-1. Open `web-landing/index.html` and set `data-api-endpoint` on `#team-waitlist-form`:
-   ```html
-   <form class="waitlist-form" id="team-waitlist-form" method="get" action="https://github.com/voidvenom/gitspend/issues/new" data-api-endpoint="https://api.yourdomain.com/v1/waitlist">
-   ```
-   When `data-api-endpoint` is non-empty, the page automatically hides `#waitlist-disclosure` and sends a direct `POST` request (`Content-Type: application/json` with `{"email": "...", "team_size": "..."}`) to your private endpoint instead of preparing a GitHub issue draft.
-2. Ensure the API responds with CORS headers allowing `https://gitspend.atakankaracad.workers.dev` (and your custom domain if attached) for `POST` and `OPTIONS` (`Content-Type: application/json`). `web-landing/_headers` already permits `connect-src 'self' https:`.
-3. Push to `main` — Cloudflare Workers Builds will redeploy automatically.
+### Live API behavior (`data-api-endpoint` configured)
+- On load, when `data-api-endpoint` is non-empty, the page hides `#waitlist-disclosure` automatically.
+- Submitting sends a direct `POST` request (`Content-Type: application/json`) with `{"email": "...", "team_size": "...", "website": "..."}` to the configured HTTPS API endpoint (`web-landing/_headers` permits `connect-src 'self' https:`).
+- Ensure the VPS API's `GITSPEND_ALLOWED_ORIGINS` includes `https://gitspend.atakankaracad.workers.dev` (and your custom domain when attached).
+- For custom-domain cutover later, swap `data-api-endpoint` to `https://api.gitspend.dev/v1/waitlist` per [`deploy/oracle-vps/DOMAIN_CUTOVER.md`](../deploy/oracle-vps/DOMAIN_CUTOVER.md) and push to `main`.
+
+### Fallback privacy behavior (if `data-api-endpoint=""` is cleared)
+- `#waitlist-email` omits a `name` attribute, so even without JavaScript a fallback `GET` submit cannot append email addresses to URL query strings.
+- `#waitlist-disclosure` becomes visible upfront and the JS submit handler builds a pre-filled `github.com/voidvenom/gitspend/issues/new` draft carrying **team size only** (zero email address in URL or draft body).

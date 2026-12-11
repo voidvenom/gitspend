@@ -7,6 +7,9 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -455,6 +458,199 @@ func TestLicenseAndCompletionCommands(t *testing.T) {
 	if _, _, badErr := runCLI(deps, "completion", "tcsh"); badErr == nil {
 		t.Error("expected error for unsupported shell completion")
 	}
+}
+
+func TestLicenseActivateAndDeactivateCommands(t *testing.T) {
+	sum, sessions := cliTestFixture()
+
+	pub, priv, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	verifier, err := license.NewEd25519Verifier(pub)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	validTok, err := license.EncodeEd25519Token(license.Claims{
+		LicenseID: "lic_act_01",
+		Tier:      license.TierPro,
+		Holder:    "d***@example.com",
+		IssuedAt:  time.Now().UTC(),
+	}, priv)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, wrongPriv, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	untrustedTok, err := license.EncodeEd25519Token(license.Claims{
+		LicenseID: "lic_bad_02",
+		Tier:      license.TierPro,
+	}, wrongPriv)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Run("activate verifies ed25519 token, saves license, updates status, and deactivates", func(t *testing.T) {
+		var seenAct activateRequest
+		var seenDeact deactivateRequest
+
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			raw, readErr := io.ReadAll(r.Body)
+			if readErr != nil {
+				t.Fatalf("read request body: %v", readErr)
+			}
+
+			switch r.URL.Path {
+			case "/v1/licenses/activate":
+				if uErr := json.Unmarshal(raw, &seenAct); uErr != nil {
+					t.Fatalf("unmarshal activate req: %v", uErr)
+				}
+
+				_ = json.NewEncoder(w).Encode(activateAPIResponse{
+					Key:             validTok,
+					Algorithm:       "ed25519",
+					Tier:            "pro",
+					Billing:         "one_time",
+					ActivationsUsed: 1,
+					MaxActivations:  5,
+				})
+			case "/v1/licenses/deactivate":
+				if uErr := json.Unmarshal(raw, &seenDeact); uErr != nil {
+					t.Fatalf("unmarshal deactivate req: %v", uErr)
+				}
+
+				_ = json.NewEncoder(w).Encode(deactivateAPIResponse{
+					Status:          "ok",
+					Deactivated:     true,
+					ActivationsUsed: 0,
+				})
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		defer srv.Close()
+
+		cfgPath := filepath.Join(t.TempDir(), "gitspend", "license.json")
+		deps := testDeps(sum, sessions)
+		deps.licenseOpts = license.Options{
+			ConfigPath: cfgPath,
+			Verifier:   verifier,
+			DisableEnv: true,
+		}
+
+		out, _, actErr := runCLI(deps, "license", "activate", "GSP-PRO-AAAA-BBBB-CCCC", "--api", srv.URL, "--label", "dev-linux", "--json")
+		if actErr != nil {
+			t.Fatalf("license activate failed: %v", actErr)
+		}
+
+		if seenAct.LicenseKey != "GSP-PRO-AAAA-BBBB-CCCC" || seenAct.MachineLabel != "dev-linux" || seenAct.MachineID != license.MachineID() {
+			t.Fatalf("unexpected activate payload: %+v", seenAct)
+		}
+
+		var actOut activateCLIOutput
+		if uErr := json.Unmarshal([]byte(out), &actOut); uErr != nil {
+			t.Fatalf("unmarshal activate json: %v\n%s", uErr, out)
+		}
+
+		if !actOut.Activated || actOut.Tier != "pro" || actOut.ActivationsUsed != 1 || actOut.MaxActivations != 5 {
+			t.Fatalf("unexpected activate output: %+v", actOut)
+		}
+
+		statusOut, _, stErr := runCLI(deps, "license", "status", "--json")
+		if stErr != nil {
+			t.Fatalf("license status failed: %v", stErr)
+		}
+
+		var status license.Status
+		if uErr := json.Unmarshal([]byte(statusOut), &status); uErr != nil {
+			t.Fatalf("unmarshal status json: %v", uErr)
+		}
+
+		if !status.Active || status.Tier != license.TierPro || status.LicenseID != "lic_act_01" {
+			t.Fatalf("expected active pro status after activation, got: %+v", status)
+		}
+
+		t.Setenv(EnvAPIURL, srv.URL)
+		deactOut, _, deactErr := runCLI(deps, "license", "deactivate")
+		if deactErr != nil {
+			t.Fatalf("license deactivate failed: %v", deactErr)
+		}
+
+		if seenDeact.LicenseKey != "GSP-PRO-AAAA-BBBB-CCCC" || seenDeact.MachineID != license.MachineID() {
+			t.Fatalf("unexpected deactivate payload: %+v", seenDeact)
+		}
+
+		if !strings.Contains(deactOut, "deactivated") {
+			t.Errorf("unexpected deactivate output: %q", deactOut)
+		}
+
+		if _, statErr := os.Stat(cfgPath); !errors.Is(statErr, os.ErrNotExist) {
+			t.Errorf("expected license file %s to be removed, stat err=%v", cfgPath, statErr)
+		}
+	})
+
+	t.Run("rejects untrusted token signature without saving file", func(t *testing.T) {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(activateAPIResponse{
+				Key:       untrustedTok,
+				Algorithm: "ed25519",
+				Tier:      "pro",
+			})
+		}))
+		defer srv.Close()
+
+		cfgPath := filepath.Join(t.TempDir(), "license.json")
+		deps := testDeps(sum, sessions)
+		deps.licenseOpts = license.Options{
+			ConfigPath: cfgPath,
+			Verifier:   verifier,
+			DisableEnv: true,
+		}
+
+		_, _, actErr := runCLI(deps, "license", "activate", "GSP-PRO-BAD-SIG", "--api", srv.URL)
+		if actErr == nil || !strings.Contains(actErr.Error(), "verification") {
+			t.Fatalf("expected verification error, got: %v", actErr)
+		}
+
+		if _, statErr := os.Stat(cfgPath); !errors.Is(statErr, os.ErrNotExist) {
+			t.Errorf("untrusted license must NOT be saved to %s (stat err=%v)", cfgPath, statErr)
+		}
+	})
+
+	t.Run("surfaces 409 activation limit and rejects remote http", func(t *testing.T) {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusConflict)
+			_ = json.NewEncoder(w).Encode(apiErrorResponse{Error: "max activations (5) reached"})
+		}))
+		defer srv.Close()
+
+		deps := testDeps(sum, sessions)
+		deps.licenseOpts = license.Options{
+			ConfigPath:  filepath.Join(t.TempDir(), "license.json"),
+			Verifier:    verifier,
+			DisableEnv:  true,
+			DisableFile: true,
+		}
+
+		_, _, conflictErr := runCLI(deps, "license", "activate", "GSP-PRO-FULL", "--api", srv.URL)
+		if conflictErr == nil || !strings.Contains(conflictErr.Error(), "activation limit reached") {
+			t.Fatalf("expected 409 activation limit message, got: %v", conflictErr)
+		}
+
+		_, _, tlsErr := runCLI(deps, "license", "activate", "GSP-PRO-TEST", "--api", "http://api.example.com")
+		if tlsErr == nil || !strings.Contains(tlsErr.Error(), "non-TLS") {
+			t.Fatalf("expected non-TLS error for remote http URL, got: %v", tlsErr)
+		}
+	})
 }
 
 func TestPricingCommandsOfflineEmbeddedCatalog(t *testing.T) {

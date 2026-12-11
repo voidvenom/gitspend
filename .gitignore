@@ -1,5 +1,7 @@
 # Binaries
 /gitspend
+/gitspend-api
+/gitspend-admin
 /gitspend-*
 /dist/
 /bin/

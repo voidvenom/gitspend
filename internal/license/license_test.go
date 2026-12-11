@@ -3,6 +3,7 @@ package license
 import (
 	"crypto/ed25519"
 	"crypto/rand"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"os"
@@ -329,5 +330,105 @@ func TestKeyValidationErrors(t *testing.T) {
 
 	if _, err := NewHMACVerifier([]byte("short")); err == nil {
 		t.Error("expected error for short hmac secret")
+	}
+
+	rawPub, err := base64.StdEncoding.DecodeString(defaultEd25519PubKeyB64)
+	if err != nil {
+		t.Fatalf("decoding default pubkey: %v", err)
+	}
+
+	if len(rawPub) != ed25519.PublicKeySize {
+		t.Fatalf("default pubkey len = %d, want %d", len(rawPub), ed25519.PublicKeySize)
+	}
+
+	if v := DefaultVerifier(); v == nil || v.Algorithm() != "ed25519" {
+		t.Fatalf("unexpected DefaultVerifier: %+v", v)
+	}
+}
+
+func TestSaveRemoveFileAndMachineID(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+
+	defPath, err := DefaultFilePath()
+	if err != nil {
+		t.Fatalf("DefaultFilePath: %v", err)
+	}
+
+	cfgPath, err := DefaultConfigPath()
+	if err != nil || defPath != cfgPath {
+		t.Fatalf("DefaultFilePath (%q) != DefaultConfigPath (%q, %v)", defPath, cfgPath, err)
+	}
+
+	pub, priv, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	verifier, err := NewEd25519Verifier(pub)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	tok, err := EncodeEd25519Token(Claims{
+		LicenseID: "lic_save_1",
+		Tier:      TierPro,
+	}, priv)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	nestedPath := filepath.Join(t.TempDir(), "nested", "license.json")
+	if err := SaveFile(nestedPath, File{
+		Key:        tok,
+		Algorithm:  "ed25519",
+		LicenseKey: "GSP-PRO-TEST-1234",
+	}); err != nil {
+		t.Fatalf("SaveFile: %v", err)
+	}
+
+	info, err := os.Stat(nestedPath)
+	if err != nil {
+		t.Fatalf("stat saved license file: %v", err)
+	}
+
+	if perm := info.Mode().Perm(); perm != 0o600 {
+		t.Errorf("license file mode = %o, want 0600", perm)
+	}
+
+	readBack, found, err := ReadFile(nestedPath)
+	if err != nil || !found {
+		t.Fatalf("ReadFile = (%+v, %v, %v)", readBack, found, err)
+	}
+
+	if readBack.LicenseKey != "GSP-PRO-TEST-1234" || readBack.Key != tok {
+		t.Errorf("unexpected ReadFile payload: %+v", readBack)
+	}
+
+	status := Load(Options{
+		ConfigPath: nestedPath,
+		Verifier:   verifier,
+		DisableEnv: true,
+	})
+	if !status.Active || status.Tier != TierPro || status.LicenseID != "lic_save_1" {
+		t.Errorf("unexpected Load status after SaveFile: %+v", status)
+	}
+
+	if err := RemoveFile(nestedPath); err != nil {
+		t.Fatalf("RemoveFile: %v", err)
+	}
+
+	if err := RemoveFile(nestedPath); err != nil {
+		t.Fatalf("RemoveFile missing file should not fail: %v", err)
+	}
+
+	id1 := MachineID()
+	id2 := MachineID()
+	if len(id1) != 64 || id1 != id2 {
+		t.Fatalf("MachineID unstable or invalid length: %q vs %q", id1, id2)
+	}
+
+	host, _ := os.Hostname()
+	if host != "" && strings.Contains(id1, host) {
+		t.Errorf("MachineID leaked raw hostname %q", host)
 	}
 }

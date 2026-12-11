@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <title>gitspend-admin — Localhost License &amp; Ops Console</title>
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2.5" y="2.5" width="19" height="19" rx="4.5" />
+            <path d="M7 9.5h4M9 7.5v4M7 16.5h10" />
+            <path d="M15.5 7.5v6M13.8 9c0-.8.8-1.3 1.7-1.3s1.7.5 1.7 1.2-.8 1.1-1.7 1.3c-.9.3-1.7.6-1.7 1.4s.8 1.3 1.7 1.3 1.7-.5 1.7-1.3" />
+          </svg>
+          <h1>gitspend-admin</h1>
+        </div>
+        <span class="pill pill-scope">127.0.0.1 local proxy</span>
+        <span class="pill" id="tunnel-pill">Checking tunnel...</span>
+        <span class="meta-time" id="last-updated">Waiting for API...</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-secondary" id="refresh-btn">
+          <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="23 4 23 10 17 10" />
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+          </svg>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="sr-only" id="live-status" aria-live="polite"></div>
+
+    <div class="alert-banner hidden" id="error-banner" role="alert">
+      <span id="error-text">Upstream admin API unreachable.</span>
+      <button type="button" class="btn btn-secondary btn-sm" id="retry-btn">Retry</button>
+    </div>
+
+    <nav class="tab-bar" role="tablist" aria-label="Admin sections">
+      <button type="button" class="tab-btn is-active" role="tab" id="tab-btn-overview" aria-selected="true" aria-controls="tab-overview" data-tab="overview">Overview</button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-licenses" aria-selected="false" aria-controls="tab-licenses" data-tab="licenses">Licenses</button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-webhooks" aria-selected="false" aria-controls="tab-webhooks" data-tab="webhooks">Webhooks</button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-waitlist" aria-selected="false" aria-controls="tab-waitlist" data-tab="waitlist">Waitlist</button>
+    </nav>
+
+    <section id="tab-overview" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-overview">
+      <div class="kpi-strip" aria-label="License and API metrics">
+        <div class="kpi-cell">
+          <div class="kpi-label">Total Revenue</div>
+          <div class="kpi-val val-emerald" id="kpi-revenue">-</div>
+          <div class="kpi-sub" id="kpi-revenue-sub">By currency</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label">Active Licenses</div>
+          <div class="kpi-val" id="kpi-active">-</div>
+          <div class="kpi-sub" id="kpi-total-sub">0 total issued</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label">Revoked</div>
+          <div class="kpi-val val-amber" id="kpi-revoked">-</div>
+          <div class="kpi-sub">Disabled or refunded</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label">Machine Activations</div>
+          <div class="kpi-val" id="kpi-activations">-</div>
+          <div class="kpi-sub">Bound seat slots</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label">Waitlist Signups</div>
+          <div class="kpi-val" id="kpi-waitlist">-</div>
+          <div class="kpi-sub">Team Sync queue</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label">DB Size</div>
+          <div class="kpi-val" id="kpi-db">-</div>
+          <div class="kpi-sub" id="kpi-uptime">Uptime -</div>
+        </div>
+      </div>
+
+      <div class="status-grid">
+        <div class="card">
+          <div class="card-head">
+            <h2>Polar Billing &amp; Webhook Health</h2>
+            <span class="badge" id="polar-status-badge">Checking...</span>
+          </div>
+          <dl class="kv-list">
+            <div class="kv-row">
+              <dt>Webhook endpoint</dt>
+              <dd class="mono">/v1/webhooks/polar</dd>
+            </div>
+            <div class="kv-row">
+              <dt>Fallback validation</dt>
+              <dd id="polar-fallback-val">-</dd>
+            </div>
+            <div class="kv-row">
+              <dt>API version</dt>
+              <dd class="mono" id="api-version-val">-</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Ed25519 Signing Key</h2>
+            <button type="button" class="btn btn-secondary btn-sm" id="copy-pubkey-btn">Copy PubKey</button>
+          </div>
+          <div class="mono key-box" id="pubkey-val">-</div>
+          <p class="card-note">Public key embedded in gitspend CLI to verify offline gs1 tokens locally.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Recent Webhook &amp; Admin Events</h2>
+          <span class="meta-count" id="overview-events-count">0 events</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Event Type</th>
+                <th>Status</th>
+                <th>Event ID</th>
+                <th>Summary</th>
+              </tr>
+            </thead>
+            <tbody id="overview-events-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-licenses" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-licenses">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <input type="search" id="license-search" class="input" placeholder="Search key, holder, order ID..." aria-label="Search licenses" />
+          <div class="seg-group" id="license-status-group" role="group" aria-label="Filter licenses by status">
+            <button type="button" class="seg-btn is-active" data-status="all">All</button>
+            <button type="button" class="seg-btn" data-status="active">Active</button>
+            <button type="button" class="seg-btn" data-status="revoked">Revoked</button>
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary" id="toggle-issue-btn">+ Issue Key</button>
+      </div>
+
+      <div class="card issue-card hidden" id="issue-panel">
+        <div class="card-head">
+          <h2>Issue Manual License Key</h2>
+          <button type="button" class="btn btn-secondary btn-sm" id="close-issue-btn">Close</button>
+        </div>
+        <form id="issue-form" class="issue-form">
+          <div class="field">
+            <label for="issue-holder">Holder Label</label>
+            <input type="text" id="issue-holder" class="input" placeholder="acme-team or a***@domain.com" required />
+          </div>
+          <div class="field">
+            <label for="issue-tier">Tier</label>
+            <select id="issue-tier" class="input">
+              <option value="pro">Pro</option>
+              <option value="team">Team</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="issue-billing">Billing</label>
+            <select id="issue-billing" class="input">
+              <option value="one_time">One-Time</option>
+              <option value="monthly">Monthly</option>
+              <option value="comp">Complimentary</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="issue-max-act">Max Activations</label>
+            <input type="number" id="issue-max-act" class="input" min="1" max="100" value="5" required />
+          </div>
+          <div class="field">
+            <label for="issue-expires">Expires (Days, 0 = Never)</label>
+            <input type="number" id="issue-expires" class="input" min="0" max="3650" value="0" required />
+          </div>
+          <div class="field field-submit">
+            <button type="submit" class="btn btn-primary">Generate Key</button>
+          </div>
+        </form>
+
+        <div class="issued-result hidden" id="issued-result">
+          <div class="issued-row">
+            <div>
+              <div class="issued-label">Activation Key (for gitspend license activate)</div>
+              <code class="issued-code" id="issued-key-val"></code>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="copy-issued-key-btn">Copy Key</button>
+          </div>
+          <div class="issued-row">
+            <div>
+              <div class="issued-label">Offline Ed25519 Token (for GITSPEND_LICENSE_KEY)</div>
+              <code class="issued-code" id="issued-token-val"></code>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="copy-issued-token-btn">Copy Token</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Issued Licenses</h2>
+          <span class="meta-count" id="licenses-count">0 licenses</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>License Key</th>
+                <th>Holder</th>
+                <th>Tier / Billing</th>
+                <th class="num">Slots</th>
+                <th>Expires</th>
+                <th>Status</th>
+                <th class="num">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="licenses-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-webhooks" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-webhooks">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <label class="inline-label" for="events-limit">Show limit:</label>
+          <select id="events-limit" class="input">
+            <option value="50">50 events</option>
+            <option value="100" selected>100 events</option>
+            <option value="250">250 events</option>
+          </select>
+        </div>
+        <span class="meta-count" id="webhooks-count">0 events</span>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Received</th>
+                <th>Event Type</th>
+                <th>Status</th>
+                <th>Event ID</th>
+                <th>Summary</th>
+              </tr>
+            </thead>
+            <tbody id="webhooks-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-waitlist" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-waitlist">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <span class="meta-count" id="waitlist-count">0 signups</span>
+        </div>
+        <a class="btn btn-primary" href="/api/waitlist.csv" download="gitspend-waitlist.csv">Download CSV</a>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Email</th>
+                <th>Team Size</th>
+                <th>Source</th>
+                <th>Joined</th>
+              </tr>
+            </thead>
+            <tbody id="waitlist-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

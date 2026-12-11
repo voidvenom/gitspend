@@ -82,17 +82,19 @@ Because Stripe does not natively support direct payouts to Turkish bank accounts
 
 ### End-to-End Checkout & Activation Flow
 
-1. Visitor clicks **Buy Pro — $29** on Cloudflare Pages (`gitspend.dev`, static HTML).
-2. MoR hosted checkout modal/page collects payment (card, Apple Pay, PayPal) and handles regional VAT/GST.
-3. MoR fires an HMAC-SHA256 signed `order.created` / `license.issued` webhook to our Oracle Free Tier VPS (`https://api.gitspend.dev/v1/webhooks/mor`).
-4. The Go license service verifies the webhook signature, records the order idempotently in SQLite, signs an **offline Ed25519 license payload**, and returns/emails the license key to the buyer.
-5. Buyer configures the signed offline key on their machine:
+1. Visitor clicks **Buy Pro · $29 one-time** (or **Start Pro · $9/month**) on Cloudflare Workers Static Assets (`gitspend.dev`).
+2. Polar.sh hosted checkout collects payment (card, Apple Pay, PayPal) and handles regional VAT/GST.
+3. Polar.sh fires a Standard Webhooks signed `order.paid` / `order.created` / `benefit_grant.created` webhook to our Oracle Free Tier VPS (`https://api.gitspend.dev/v1/webhooks/polar`).
+4. `gitspend-api` verifies the Standard Webhooks signature (`webhook-id`, `webhook-timestamp`, `webhook-signature`), records the order idempotently in SQLite (WAL mode), generates a `GSP-PRO-XXXX-XXXX-XXXX` key (or ingests Polar's license key), and issues/emails it to the buyer.
+5. Buyer activates once on their machine (or exports an offline token directly in CI):
    ```bash
-   # Save to ~/.config/gitspend/license.json (mode 0600), or export in CI:
-   export GITSPEND_LICENSE_KEY="gs1.<payload>.<sig>"
+   gitspend license activate GSP-PRO-XXXX-XXXX-XXXX
    gitspend license status
+
+   # Or in CI / air-gapped runners:
+   export GITSPEND_LICENSE_KEY="gs1.<payload>.<sig>"
    ```
-6. `gitspend` verifies the **Ed25519 `gs1.<payload>.<sig>` token locally using the public key embedded in `internal/license/`**—zero network calls required on subsequent CLI runs (`export`, `guard`, `license status`).
+6. `gitspend license activate` cryptographically verifies the returned `gs1.<payload>.<sig>` Ed25519 signature locally before writing `~/.config/gitspend/license.json` (mode `0600`). All subsequent CLI runs (`export`, `guard`, `license status`) verify locally with zero network calls. Run `gitspend license deactivate` to release a machine slot before retiring a laptop or CI runner.
 
 ### Refund & Abuse-Prevention Policy
 
@@ -104,55 +106,60 @@ Because Stripe does not natively support direct payouts to Turkish bank accounts
 
 ## 5. License-Key & Webhook API Spec (Oracle 1 GB Free Tier VPS — `$0/mo`)
 
-Everything in Core/Pro executes on the developer's machine, so the Phase 1 server handles **only** license issuance, machine activation, Team Sync waitlist signups, and health checks.
+Everything in Core/Pro executes on the developer's machine, so the Phase 1 server (`cmd/gitspend-api`, deployed via [`deploy/oracle-vps/`](../deploy/oracle-vps/gitspend-api.service)) handles **only** license issuance, machine activation, Team Sync waitlist signups, private SSH-tunneled admin management (`cmd/gitspend-admin`), and health checks.
 
 ### Host Sizing & Stack Budget
 - **Hardware:** Existing Oracle Cloud Free Tier ARM/x86 VM (1 GB RAM, 1–2 OCPU).
 - **Runtime:** Single pure-Go binary (`gitspend-api`, `~15–25 MB` RSS) + embedded SQLite (`WAL` mode) + Caddy reverse proxy (`auto HTTPS`, `~25–40 MB` RSS). **Total idle footprint: ~45–65 MB RAM.** No Docker, no Postgres, no Redis.
-- **OS Hardening:**
+- **Dual-Listener Isolation & Admin Architecture:**
+  - **Public listener (`127.0.0.1:8780`):** Proxied by Caddy (`deploy/oracle-vps/Caddyfile.example`) strictly for `/healthz`, `/v1/webhooks/polar`, `/v1/licenses/activate`, `/v1/licenses/deactivate`, and `/v1/waitlist`; all other paths return `404`.
+  - **Private Admin listener (`127.0.0.1:8781`):** Never exposed by Caddy or firewall; requires `Authorization: Bearer <GITSPEND_ADMIN_TOKEN>` (`>= 32` chars, constant-time compared). Accessed from the developer's laptop via `gitspend-admin` (`cmd/gitspend-admin`), which opens an ephemeral SSH local port-forward tunnel and serves a localhost-only dashboard (`127.0.0.1:8787`) injecting the Bearer token server-side with CSRF origin/header guards.
+- **OS Hardening & Templates (`deploy/oracle-vps/`):**
   1. `fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile` (prevents `apt` / `unattended-upgrades` OOM).
-  2. `systemd` service with `MemoryMax=512M`, `Restart=always`, dedicated unprivileged `gitspend` system user.
-  3. UFW allowing only `22/tcp` (key-only SSH), `80/tcp`, and `443/tcp`.
-  4. Hourly/daily `sqlite3 /var/lib/gitspend/licenses.db ".backup /tmp/licenses.bak"` encrypted & synced to Cloudflare R2 (10 GB free tier).
+  2. Hardened `systemd` unit ([`deploy/oracle-vps/gitspend-api.service`](../deploy/oracle-vps/gitspend-api.service)) with `MemoryMax=256M`, `NoNewPrivileges=true`, `ProtectSystem=strict`, `ProtectHome=true`, dedicated unprivileged `gitspend` user.
+  3. UFW / OCI ingress allowing only `22/tcp` (key-only SSH), `80/tcp`, and `443/tcp`.
+  4. Daily online SQLite `.backup` + gzip + optional Cloudflare R2 sync via [`deploy/oracle-vps/backup-sqlite.sh`](../deploy/oracle-vps/backup-sqlite.sh).
 
 ### API Endpoints
 
 #### `GET /healthz`
 - Runs `SELECT 1` + `PRAGMA quick_check` against SQLite.
-- Returns `200 OK`: `{"status":"ok","db":"ok","version":"..."}`.
+- Returns `200 OK`: `{"status":"ok","db":"ok","version":"...","uptime_sec":...}`.
 
-#### `POST /v1/webhooks/mor`
-- **Auth:** Verifies MoR HMAC-SHA256 signature header (`Webhook-Signature` / `X-Signature`) with constant-time `hmac.Equal`.
-- **Idempotency:** Inserts `event_id` into `webhook_events(event_id TEXT PRIMARY KEY, received_at TEXT)`. Duplicate deliveries return `200 OK` without re-issuing.
-- **Action:** Inserts license record (`license_id`, `email_hash`, `tier`, `max_activations=5`, `expires_at` NULL for one-time or ISO8601 for subscription), mints signed Ed25519 offline token for refunds/revocations tracking.
-- **Dispute / chargeback / billing-error revocation:** `order.refunded` (issued only for duplicate charges, verified billing errors, or MoR-initiated fraud/dispute resolution—not self-serve 14-day refunds) or `subscription.cancelled` sets `revoked_at` in SQLite so revoked keys are blocked from new activations and added to an optional CRL feed.
+#### `POST /v1/webhooks/polar`
+- **Auth:** Verifies Standard Webhooks headers (`webhook-id`, `webhook-timestamp`, `webhook-signature`, max 5-minute clock drift) against `GITSPEND_POLAR_WEBHOOK_SECRET` (`whsec_` / `polar_whs_` formats supported via constant-time `hmac.Equal`; `403` if unset or invalid).
+- **Idempotency:** Inserts `event_id` into `webhook_events(event_id TEXT PRIMARY KEY, ...)`. Duplicate `webhook-id` deliveries return `202` `{"status":"duplicate"}` without re-processing.
+- **Action:** Handles `order.paid`, `order.created`, `benefit_grant.created`, `order.refunded`, `subscription.revoked`, `subscription.canceled`. Stores SHA-256 email hash + masked holder label (`a***@domain.com`, never raw email in `licenses`), generates `GSP-PRO-XXXX-XXXX-XXXX` (or ingests Polar key), and mints signed Ed25519 `gs1.` tokens on activation.
+- **Dispute / chargeback / billing-error revocation:** `order.refunded` (issued only for duplicate charges, verified billing errors, or MoR-initiated fraud/dispute resolution—not self-serve 14-day refunds) or `subscription.revoked` / `subscription.canceled` sets `revoked_at` in SQLite so revoked keys are blocked from new activations.
 
 #### `POST /v1/licenses/activate`
 - **Request:**
   ```json
   {
     "license_key": "GSP-PRO-XXXX-XXXX-XXXX",
-    "machine_id": "<sha256-of-hostname-and-os-machine-id>",
+    "machine_id": "<sha256-of-machine-id-hostname-os-arch>",
+    "machine_label": "linux-amd64",
     "cli_version": "0.2.0"
   }
   ```
 - **Rate limit:** Token bucket per IP (e.g., 10 req/min) to prevent brute-force key guessing.
-- **Validation:** Checks license exists, is unrevoked, and `COUNT(activations) < max_activations` (idempotent if `machine_id` already activated).
-- **Response (`200 OK`):** Signed offline `gs1.<payload>.<sig>` certificate written to `~/.config/gitspend/license.json`:
+- **Validation:** Checks license exists (with optional Polar validation fallback if configured), is unrevoked and unexpired, and `COUNT(activations) < max_activations` (idempotent `last_seen_at` update if `machine_id` already activated).
+- **Response (`200 OK`):** Signed offline `gs1.<payload>.<sig>` token + metadata; `gitspend license activate` verifies the signature locally before writing `~/.config/gitspend/license.json`:
   ```json
   {
     "key": "gs1.<base64url-claims>.<base64url-ed25519-sig>",
-    "algorithm": "ed25519"
+    "algorithm": "ed25519",
+    "license_key": "GSP-PRO-XXXX-XXXX-XXXX"
   }
   ```
   *(Decoded `Claims` JSON payload contains `license_id`, `tier`, `holder`, `issued_at`, `expires_at`, and `features` matching `internal/license/license.go`.)*
-- **Error codes:** `400` malformed JSON, `403` revoked/expired key, `404` unknown key, `409` activation limit reached (`5/5` machines — include self-serve deactivate instructions), `429` rate limited.
+- **Error codes:** `400` malformed JSON, `403` revoked/expired key, `404` unknown key, `409` activation limit reached (`5/5` machines — release a slot with `gitspend license deactivate` or `gitspend-admin`), `429` rate limited.
 
 #### `POST /v1/licenses/deactivate`
-- Frees a slot when a developer retires a laptop or rotates a CI runner (`license_key` + `machine_id`).
+- Frees a slot when a developer retires a laptop or rotates a CI runner (`{license_key, machine_id}`); `gitspend license deactivate` deletes the matching server activation and removes `~/.config/gitspend/license.json`.
 
 #### `POST /v1/waitlist` *(Team Sync pre-launch capture)*
-- Validates email format + honeypot field, rate-limits (5 req/min/IP), inserts `(email, team_size, created_at)` into SQLite `waitlist` table.
+- Enforces `8 KB` body limit, validates email (`net/mail.ParseAddress`) + `team_size` (`2-5`, `6-15`, `16+`), checks `website` honeypot field (returns `200 {"status":"ok"}` silently without writing if non-empty), rate-limits per IP, and upserts `(email, team_size, source)` into SQLite `waitlist`.
 
 ### Offline Verification Contract in `gitspend` CLI
 1. Check `GITSPEND_LICENSE_KEY` environment variable first (for CI/GitHub Actions), then `~/.config/gitspend/license.json`.

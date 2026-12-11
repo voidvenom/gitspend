@@ -1,0 +1,23 @@
+# Example Caddy v2 configuration for Oracle Cloud Free Tier VPS
+# Replace api.example.com with your api.<your-ip>.sslip.io host initially,
+# or api.gitspend.dev after DNS cutover (see DOMAIN_CUTOVER.md).
+
+api.example.com {
+	encode gzip zstd
+
+	@public_api {
+		path /healthz /v1/webhooks/polar /v1/licenses/activate /v1/licenses/deactivate /v1/waitlist
+	}
+
+	handle @public_api {
+		request_body {
+			max_size 256KB
+		}
+		reverse_proxy 127.0.0.1:8780
+	}
+
+	# Deny all other routes including /v1/admin/* (admin listens strictly on 127.0.0.1:8781 via SSH tunnel)
+	handle {
+		respond "Not Found" 404
+	}
+}
