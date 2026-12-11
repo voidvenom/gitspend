@@ -4,8 +4,7 @@ project_name: diffcost
 
 before:
   hooks:
-    - go mod tidy
-    - go test ./...
+    - CGO_ENABLED=0 go test -count=1 ./...
 
 builds:
   - id: diffcost
@@ -30,11 +29,16 @@ builds:
 
 archives:
   - id: default
-    format: tar.gz
+    formats:
+      - tar.gz
     name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - README.md
+      - LICENSE
     format_overrides:
       - goos: windows
-        format: zip
+        formats:
+          - zip
 
 checksum:
   name_template: "checksums.txt"

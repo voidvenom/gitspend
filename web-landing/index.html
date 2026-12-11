@@ -6,17 +6,22 @@
   <title>diffcost: Git-Aware AI Coding Spend &amp; Loop-Waste CLI</title>
   <meta name="description" content="Attribute Claude Code, Codex CLI, OpenCode, and Gemini CLI spend to Git branches ($/100 LOC) and catch zero-diff waste loops in one local Go binary." />
   <meta name="robots" content="index, follow" />
-  <link rel="canonical" href="https://diffcost.dev/" />
+  <link rel="canonical" href="https://diffcost.pages.dev/" />
 
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="diffcost" />
   <meta property="og:title" content="diffcost: Git-Aware AI Coding Spend &amp; Loop-Waste CLI" />
   <meta property="og:description" content="See which Git branch burned your AI spend ($/100 LOC) and catch zero-diff spins and tool error loops locally in one pure-Go binary." />
-  <meta property="og:url" content="https://diffcost.dev/" />
+  <meta property="og:url" content="https://diffcost.pages.dev/" />
+  <meta property="og:image" content="https://diffcost.pages.dev/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="diffcost CLI report showing $355.78 spend, $95.81 loop waste, and $/100 LOC across coding agents" />
 
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="diffcost: Git-Aware AI Coding Spend &amp; Loop-Waste CLI" />
   <meta name="twitter:description" content="Local metadata-only analyzer for Claude Code, Codex CLI, OpenCode, and Gemini CLI. Attributes spend to PR diffs and catches runaway loops." />
+  <meta name="twitter:image" content="https://diffcost.pages.dev/og-image.png" />
 
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230B0D10' stroke='%2334D399' stroke-width='2'/%3E%3Cpath d='M9 12h6M12 9v6M9 21h14' stroke='%2334D399' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M19 10v8M16.8 11.8c0-1 1-1.6 2.2-1.6 1.2 0 2.1.6 2.1 1.5 0 1-1 1.4-2.1 1.7-1.2.3-2.2.7-2.2 1.8 0 1 1 1.6 2.2 1.6 1.3 0 2.2-.6 2.2-1.6' stroke='%23F2F4F7' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E" />
 
@@ -35,7 +40,7 @@
         "operatingSystem": "Linux, macOS, Windows",
         "softwareVersion": "0.1.0",
         "license": "https://opensource.org/licenses/MIT",
-        "url": "https://diffcost.dev/",
+        "url": "https://diffcost.pages.dev/",
         "downloadUrl": "https://github.com/voidvenom/diffcost/releases",
         "description": "Pure-Go (CGO_ENABLED=0), metadata-only Git-aware AI coding agent cost, PR diff attribution ($/100 LOC), and runaway-loop waste analyzer for Claude Code, Codex CLI, OpenCode, and Gemini CLI.",
         "offers": [
@@ -1066,6 +1071,28 @@
       margin: 8px 0 0;
     }
 
+    .waitlist-status {
+      margin-top: 10px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--emerald-border);
+      background: var(--emerald-dim);
+      font-size: 0.84rem;
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .waitlist-status.is-error {
+      border-color: var(--red-border);
+      background: var(--red-dim);
+      color: var(--red);
+    }
+
+    .waitlist-status a {
+      color: var(--emerald);
+      font-weight: 600;
+    }
+
     /* FAQ */
     .faq-grid {
       display: grid;
@@ -1686,8 +1713,8 @@ $ echo $?
               </ul>
             </div>
 
-            <!-- OWNER NOTE: Set action="https://api.diffcost.dev/v1/waitlist" once your Oracle 1 GB VPS webhook/API service is deployed -->
-            <form class="waitlist-form" method="post" action="https://api.diffcost.dev/v1/waitlist">
+            <!-- OWNER NOTE: Set data-api-endpoint="https://<your-api-host>/v1/waitlist" once your Oracle 1 GB VPS webhook/API service is deployed (Step 3) -->
+            <form class="waitlist-form" id="team-waitlist-form" method="get" action="https://github.com/voidvenom/diffcost/issues/new" data-api-endpoint="">
               <div>
                 <label for="waitlist-email">Work email</label>
                 <input id="waitlist-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required />
@@ -1701,6 +1728,7 @@ $ echo $?
                 </select>
               </div>
               <button class="btn-secondary" type="submit" style="width:100%;">Join Team Sync Waitlist</button>
+              <div class="waitlist-status" id="waitlist-status" role="status" aria-live="polite" hidden></div>
             </form>
           </article>
         </div>
@@ -1888,6 +1916,67 @@ diffcost license status</pre>
         }
         btnOneTime.addEventListener('click', () => setProMode('onetime'));
         btnMonthly.addEventListener('click', () => setProMode('monthly'));
+      }
+
+      const waitlistForm = document.getElementById('team-waitlist-form');
+      const waitlistEmail = document.getElementById('waitlist-email');
+      const waitlistSize = document.getElementById('waitlist-size');
+      const waitlistStatus = document.getElementById('waitlist-status');
+      if (waitlistForm && waitlistEmail && waitlistSize && waitlistStatus) {
+        waitlistForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const email = waitlistEmail.value.trim();
+          const teamSize = waitlistSize.value;
+          if (!email || !waitlistEmail.checkValidity()) {
+            waitlistStatus.classList.add('is-error');
+            waitlistStatus.textContent = 'Please enter a valid work email address.';
+            waitlistStatus.hidden = false;
+            waitlistEmail.focus();
+            return;
+          }
+
+          waitlistStatus.classList.remove('is-error');
+          const endpoint = (waitlistForm.getAttribute('data-api-endpoint') || '').trim();
+          if (endpoint) {
+            try {
+              const res = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, team_size: teamSize })
+              });
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              waitlistStatus.textContent = 'Added to the Team Sync early access list (' + teamSize + ' seats). We will notify ' + email + '.';
+              waitlistStatus.hidden = false;
+              announcer.textContent = 'Team Sync waitlist request submitted';
+              waitlistForm.reset();
+              return;
+            } catch (_) {
+              waitlistStatus.classList.add('is-error');
+              waitlistStatus.textContent = 'Could not reach the waitlist endpoint right now. Please try again or open a GitHub issue.';
+              waitlistStatus.hidden = false;
+              return;
+            }
+          }
+
+          const bodyText = 'Team size: ' + teamSize + '\nContact (optional, remove before posting publicly): ' + email + '\n\nInterested in Team Sync early access.';
+          const issueUrl = 'https://github.com/voidvenom/diffcost/issues/new?title=' +
+            encodeURIComponent('Team Sync Waitlist (' + teamSize + ' seats)') +
+            '&body=' + encodeURIComponent(bodyText);
+
+          waitlistStatus.replaceChildren();
+          const msg = document.createElement('span');
+          msg.textContent = 'Early access endpoint is coming online soon. Ready for ' + teamSize + ' seats (' + email + ') — ';
+          const link = document.createElement('a');
+          link.href = issueUrl;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = 'open a pre-filled GitHub issue';
+          const tail = document.createElement('span');
+          tail.textContent = ' to reserve a slot now.';
+          waitlistStatus.append(msg, link, tail);
+          waitlistStatus.hidden = false;
+          announcer.textContent = 'Team Sync waitlist options ready';
+        });
       }
     })();
   </script>
