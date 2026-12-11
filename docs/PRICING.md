@@ -76,7 +76,7 @@ Because Stripe does not natively support direct payouts to Turkish bank accounts
 
 | Provider | Standard Fee | Why it fits | Watch-out to verify pre-launch |
 | :--- | :--- | :--- | :--- |
-| **Polar.sh** *(Primary choice)* | **4% + $0.40** | Built for open-source/indie dev tools, fast developer API, native license keys & GitHub sponsor ergonomics | Confirm current payout rail for Turkey (Wise / bank transfer availability in dashboard) before flipping live mode |
+| **Polar.sh** *(Primary choice)* | **4% + $0.40** | Built for open-source/indie dev tools, fast developer API, native license keys & GitHub sponsor ergonomics; officially supports payouts to **Türkiye** via Stripe Connect Express | Verify live payout onboarding in the Polar dashboard before flipping live mode |
 | **Lemon Squeezy** *(Backup)* | **5% + $0.50** | Mature license-key API, supports global tax + Turkey payouts, very quick checkout overlay | Slightly higher fee; Stripe-acquired roadmap changes |
 | **Paddle** *(B2B backup)* | **5% + $0.50** | Best B2B procurement/VAT invoices for Team Sync customers | Stricter initial domain & product verification review (requires live landing page + Terms/Privacy/Refund pages) |
 
@@ -93,6 +93,12 @@ Because Stripe does not natively support direct payouts to Turkish bank accounts
    diffcost license status
    ```
 6. `diffcost` verifies the **Ed25519 `dc1.<payload>.<sig>` token locally using the public key embedded in `internal/license/`**—zero network calls required on subsequent CLI runs (`export`, `guard`, `license status`).
+
+### Refund & Abuse-Prevention Policy
+
+- **No blanket 14-day no-questions-asked refund guarantee:** Because `diffcost` ships offline Ed25519 digital license keys (`dc1.<payload>.<sig>`) that work without server phone-home, a blanket self-serve refund window exposes keys to key-grabbing abuse and creates manual solo-developer support overhead.
+- **Unlimited MIT Core as pre-purchase evaluation:** Every buyer can run the full MIT Core (`scan`, `repos`, `waste`, `pr`, `tui`, `serve`) on their own local logs free of charge and without limits before purchasing Pro.
+- **Final sale once key is issued (exceptions handled case-by-case):** Digital Pro keys are final once issued. Duplicate charges, verified billing errors, or MoR-initiated fraud/dispute refunds (per Polar.sh buyer terms) are resolved case-by-case and immediately trigger license revocation (`revoked_at`) via the `order.refunded` webhook.
 
 ---
 
@@ -119,7 +125,7 @@ Everything in Core/Pro executes on the developer's machine, so the Phase 1 serve
 - **Auth:** Verifies MoR HMAC-SHA256 signature header (`Webhook-Signature` / `X-Signature`) with constant-time `hmac.Equal`.
 - **Idempotency:** Inserts `event_id` into `webhook_events(event_id TEXT PRIMARY KEY, received_at TEXT)`. Duplicate deliveries return `200 OK` without re-issuing.
 - **Action:** Inserts license record (`license_id`, `email_hash`, `tier`, `max_activations=5`, `expires_at` NULL for one-time or ISO8601 for subscription), mints signed Ed25519 offline token for refunds/revocations tracking.
-- **Refund/Chargeback handling:** `order.refunded` or `subscription.cancelled` sets `revoked_at` in SQLite (revoked keys are blocked from new activations and added to an optional CRL feed).
+- **Dispute / chargeback / billing-error revocation:** `order.refunded` (issued only for duplicate charges, verified billing errors, or MoR-initiated fraud/dispute resolution—not self-serve 14-day refunds) or `subscription.cancelled` sets `revoked_at` in SQLite so revoked keys are blocked from new activations and added to an optional CRL feed.
 
 #### `POST /v1/licenses/activate`
 - **Request:**

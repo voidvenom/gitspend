@@ -38,7 +38,7 @@
         "name": "diffcost",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Linux, macOS, Windows",
-        "softwareVersion": "0.1.0",
+        "softwareVersion": "0.1.1",
         "license": "https://opensource.org/licenses/MIT",
         "url": "https://diffcost.atakankaracad.workers.dev/",
         "downloadUrl": "https://github.com/voidvenom/diffcost/releases",
@@ -148,6 +148,14 @@
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "After checkout via Merchant of Record, you receive a signed offline Ed25519 token stored in ~/.config/diffcost/license.json or DIFFCOST_LICENSE_KEY. The binary verifies the signature locally with zero network calls required on CLI runs."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What is your refund policy for Pro licenses?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Because diffcost is a local binary using offline Ed25519 license keys, all Pro license sales are final once a key is issued. You can run the full MIT Core (scan, repos, waste, pr, tui, serve) on your own local logs for free before deciding. Duplicate charges or verified billing errors are resolved via support."
             }
           }
         ]
@@ -489,6 +497,12 @@
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-md);
       padding: 14px 16px;
+      min-width: 0;
+    }
+
+    .install-chip .term-pre {
+      overflow-x: auto;
+      max-width: 100%;
     }
 
     .install-chip-label {
@@ -1687,9 +1701,9 @@ $ echo $?
               </ul>
             </div>
             <div>
-              <!-- OWNER NOTE: Replace href="#checkout-pro" with your live Polar.sh or Lemon Squeezy checkout URL once billing is active -->
-              <a class="btn-primary" style="width:100%;" id="pro-cta-btn" href="#checkout-pro">Buy Pro — $29 one-time</a>
-              <p class="microcopy" id="pro-cta-note">Processed in USD via Merchant of Record with VAT/tax invoicing. 14-day refund guarantee.</p>
+              <!-- OWNER NOTE: Replace href="#checkout-pro" with your live Polar.sh checkout URL AND restore CTA labels ("Buy Pro — $29 one-time" / "Start Pro — $9/month") in both HTML and setProMode() once billing is live -->
+              <a class="btn-primary" style="width:100%;" id="pro-cta-btn" href="#checkout-pro">Get Pro Early Access — $29</a>
+              <p class="microcopy" id="pro-cta-note">Processed in USD via Merchant of Record with VAT/tax invoicing. Try MIT Core free first — digital keys are final once issued.</p>
             </div>
           </article>
 
@@ -1783,33 +1797,41 @@ $ echo $?
               After checkout via Merchant of Record, you receive a signed offline Ed25519 key (<code>dc1.&lt;payload&gt;.&lt;sig&gt;</code>) saved in <code>~/.config/diffcost/license.json</code> or passed via <code>DIFFCOST_LICENSE_KEY</code>. The CLI verifies the signature locally with zero network requests.
             </p>
           </details>
+
+          <details class="faq-item">
+            <summary>What is your refund policy for Pro licenses?</summary>
+            <p>
+              Because <code>diffcost</code> is a local binary with an offline Ed25519 license key, all Pro license sales are final once issued. Test the full MIT Core (<code>scan</code>, <code>repos</code>, <code>waste</code>, <code>pr</code>, <code>tui</code>, <code>serve</code>) on your own local logs for free before buying. Duplicate charges or verified billing errors are resolved via support.
+            </p>
+          </details>
         </div>
       </div>
     </section>
 
-    <section class="container" id="install" aria-label="Install and Pro activation next steps">
+    <section class="container" id="install" aria-label="Install and Pro early access next steps">
       <div class="close-box" id="checkout-pro">
         <div>
-          <h2>Audit your last 30 days in three seconds.</h2>
+          <h2>Pro checkout via Polar.sh is opening soon. Start free on v0.1.1 today.</h2>
           <p class="section-sub" style="margin-bottom:18px;">
-            Install the MIT core binary via Go or download prebuilt <code>CGO_ENABLED=0</code> archives for Linux, macOS, and Windows from GitHub Releases. Already picked up a Pro key? Activate it offline in one command.
+            Paid Pro billing via Polar.sh is in final setup. Right now you can install <code>v0.1.1</code> (MIT Core) free from GitHub Releases and try <code>diffcost export</code> and <code>diffcost guard</code> locally during early access while <code>RequirePro</code> enforcement is disabled. Watch the GitHub repository for the Pro launch tag, or <a href="#team-waitlist">join the Team Sync waitlist above</a>.
           </p>
           <div class="hero-actions" style="margin-top:0;">
-            <a class="btn-primary" href="https://github.com/voidvenom/diffcost/releases" rel="noopener noreferrer">Download Binary Releases</a>
-            <a class="btn-secondary" href="https://github.com/voidvenom/diffcost" rel="noopener noreferrer">View Source on GitHub</a>
+            <a class="btn-primary" href="https://github.com/voidvenom/diffcost/releases" rel="noopener noreferrer">Download v0.1.1 Releases</a>
+            <a class="btn-secondary" href="https://github.com/voidvenom/diffcost" rel="noopener noreferrer">Watch on GitHub</a>
           </div>
         </div>
 
         <div class="install-chip">
           <div class="install-chip-label">
-            <span>Quick verification &amp; Pro activation</span>
-            <span class="tabular">v0.1</span>
+            <span>Early access &amp; offline Pro activation</span>
+            <span class="tabular">v0.1.1</span>
           </div>
-          <pre class="term-pre" style="font-size:0.8rem;line-height:1.65;"># 1. Inspect local spend &amp; waste (MIT Core)
+          <pre class="term-pre" style="font-size:0.78rem;line-height:1.65;"># 1. Try MIT Core &amp; Pro preview free (v0.1.1)
 diffcost scan --days 30
-diffcost waste --days 30
+diffcost export --format html --client "Acme" -o report.html
+diffcost guard --max-daily 25
 
-# 2. Check license / activate Pro key offline
+# 2. Check license / activate Pro key once issued
 export DIFFCOST_LICENSE_KEY="dc1.&lt;payload&gt;.&lt;sig&gt;"
 diffcost license status</pre>
         </div>
@@ -1908,10 +1930,10 @@ diffcost license status</pre>
           btnMonthly.setAttribute('aria-pressed', isOneTime ? 'false' : 'true');
           if (isOneTime) {
             proPrice.innerHTML = '$29 <small id="pro-price-sub">one-time (or $9/mo)</small>';
-            proCta.textContent = 'Buy Pro — $29 one-time';
+            proCta.textContent = 'Get Pro Early Access — $29';
           } else {
             proPrice.innerHTML = '$9 <small id="pro-price-sub">/ month (or $29 one-time)</small>';
-            proCta.textContent = 'Start Pro — $9/month';
+            proCta.textContent = 'Get Pro Early Access — $9/month';
           }
         }
         btnOneTime.addEventListener('click', () => setProMode('onetime'));
