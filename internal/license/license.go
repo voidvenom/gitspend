@@ -5,6 +5,7 @@ import (
 	"crypto/ed25519"
 	"crypto/hmac"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -72,6 +73,8 @@ var (
 	ErrInvalidSignature = errors.New("license signature verification failed")
 	// ErrExpired indicates the license expiration timestamp has passed.
 	ErrExpired = errors.New("license has expired")
+	// ErrMachineMismatch indicates a device-bound license certificate does not match this machine.
+	ErrMachineMismatch = errors.New("license is bound to a different machine")
 )
 
 // Claims holds signed metadata inside an offline license token.
@@ -79,6 +82,7 @@ type Claims struct {
 	LicenseID string    `json:"license_id,omitempty"`
 	Tier      Tier      `json:"tier"`
 	Holder    string    `json:"holder,omitempty"`
+	MachineID string    `json:"machine_id,omitempty"`
 	IssuedAt  time.Time `json:"issued_at,omitzero"`
 	ExpiresAt time.Time `json:"expires_at,omitzero"`
 	Features  []string  `json:"features,omitempty"`
@@ -194,6 +198,7 @@ type Status struct {
 	Valid        bool      `json:"valid"`
 	Active       bool      `json:"active"`
 	Expired      bool      `json:"expired"`
+	DeviceBound  bool      `json:"device_bound"`
 	Source       string    `json:"source"`
 	ConfigPath   string    `json:"config_path,omitempty"`
 	LicenseID    string    `json:"license_id,omitempty"`
@@ -229,6 +234,7 @@ func (s Status) HasTier(required Tier) bool {
 type Options struct {
 	EnvKey      string
 	ConfigPath  string
+	MachineID   string
 	Verifier    Verifier
 	Now         func() time.Time
 	RequirePro  bool
@@ -294,6 +300,11 @@ func Load(opts Options) Status {
 		Capabilities: capabilitiesForTier(TierFree),
 	}
 
+	machineID := strings.TrimSpace(opts.MachineID)
+	if machineID == "" {
+		machineID = MachineID()
+	}
+
 	if !opts.DisableEnv {
 		envKey := strings.TrimSpace(opts.EnvKey)
 		if envKey == "" {
@@ -301,7 +312,7 @@ func Load(opts Options) Status {
 		}
 
 		if envKey != "" {
-			return evaluateToken(base, "env", envKey, verifier, nowFn())
+			return evaluateToken(base, "env", envKey, verifier, nowFn(), machineID)
 		}
 	}
 
@@ -320,7 +331,7 @@ func Load(opts Options) Status {
 		return base
 	}
 
-	return evaluateToken(base, "file", token, verifier, nowFn())
+	return evaluateToken(base, "file", token, verifier, nowFn(), machineID)
 }
 
 // ReadFile safely reads and parses a license JSON file within its parent directory root.
@@ -496,10 +507,10 @@ func loadTokenFromFile(path string) (string, bool, error) {
 	return "", true, errors.New("license file missing key or payload/signature")
 }
 
-func evaluateToken(base Status, source, token string, verifier Verifier, now time.Time) Status {
+func evaluateToken(base Status, source, token string, verifier Verifier, now time.Time, machineID string) Status {
 	base.Source = source
 
-	claims, err := VerifyToken(token, verifier, now)
+	claims, err := VerifyTokenForMachine(token, verifier, now, machineID)
 	if err != nil {
 		base.Reason = err.Error()
 		if errors.Is(err, ErrExpired) {
@@ -518,6 +529,7 @@ func evaluateToken(base Status, source, token string, verifier Verifier, now tim
 	base.Tier = tier
 	base.Valid = true
 	base.Active = true
+	base.DeviceBound = strings.TrimSpace(claims.MachineID) != ""
 	base.LicenseID = claims.LicenseID
 	base.Holder = claims.Holder
 	base.ExpiresAt = claims.ExpiresAt
@@ -525,6 +537,26 @@ func evaluateToken(base Status, source, token string, verifier Verifier, now tim
 	base.Capabilities = capabilitiesForTier(tier)
 
 	return base
+}
+
+// VerifyTokenForMachine parses and verifies a gs1 token and enforces machine_id binding if present.
+func VerifyTokenForMachine(token string, v Verifier, now time.Time, machineID string) (Claims, error) {
+	claims, err := VerifyToken(token, v, now)
+	if err != nil {
+		return Claims{}, err
+	}
+
+	expectedMachine := strings.TrimSpace(claims.MachineID)
+	if expectedMachine == "" {
+		return claims, nil
+	}
+
+	actualMachine := strings.TrimSpace(machineID)
+	if actualMachine == "" || subtle.ConstantTimeCompare([]byte(actualMachine), []byte(expectedMachine)) != 1 {
+		return Claims{}, ErrMachineMismatch
+	}
+
+	return claims, nil
 }
 
 // VerifyToken parses and cryptographically verifies a compact gs1.<payload>.<sig> token.
@@ -714,6 +746,15 @@ func FormatStatusText(s Status) string {
 
 	if !s.ExpiresAt.IsZero() {
 		fmt.Fprintf(&b, "Expires At:    %s\n", s.ExpiresAt.UTC().Format(time.RFC3339))
+	}
+
+	if s.Active {
+		bound := "no (unbound token)"
+		if s.DeviceBound {
+			bound = "yes (this machine)"
+		}
+
+		fmt.Fprintf(&b, "Device Bound:  %s\n", bound)
 	}
 
 	mode := "mvp-preview (soft notice)"

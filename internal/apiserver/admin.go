@@ -98,11 +98,12 @@ func (s *Server) handleAdminListLicenses(w http.ResponseWriter, r *http.Request)
 }
 
 type adminCreateLicenseReq struct {
-	HolderLabel    string `json:"holder_label"`
-	Tier           string `json:"tier"`
-	Billing        string `json:"billing"`
-	MaxActivations int    `json:"max_activations"`
-	ExpiresDays    int    `json:"expires_days"`
+	HolderLabel         string `json:"holder_label"`
+	Tier                string `json:"tier"`
+	Billing             string `json:"billing"`
+	MaxActivations      int    `json:"max_activations"`
+	ExpiresDays         int    `json:"expires_days"`
+	IncludeUnboundToken bool   `json:"include_unbound_token"`
 }
 
 func (s *Server) handleAdminCreateLicense(w http.ResponseWriter, r *http.Request) {
@@ -177,21 +178,33 @@ func (s *Server) handleAdminCreateLicense(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	offlineToken, err := s.signLicenseToken(lic)
-	if err != nil {
-		s.logger.Error("sign offline token failed", slog.String("license_id", lic.ID), slog.String("err", err.Error()))
-		writeErrorJSON(w, http.StatusInternalServerError, "failed to sign offline token")
+	var offlineToken string
+	if req.IncludeUnboundToken {
+		offlineToken, err = s.signLicenseToken(lic, "")
+		if err != nil {
+			s.logger.Error("sign offline token failed", slog.String("license_id", lic.ID), slog.String("err", err.Error()))
+			writeErrorJSON(w, http.StatusInternalServerError, "failed to sign offline token")
 
-		return
+			return
+		}
 	}
 
 	lic.Activations = []Activation{}
 
-	s.logger.Info("issued manual license", slog.String("license_id", lic.ID), slog.String("tier", lic.Tier))
-	writeJSON(w, http.StatusCreated, map[string]any{
-		"license":       lic,
-		"offline_token": offlineToken,
-	})
+	s.logger.Info("issued manual license",
+		slog.String("license_id", lic.ID),
+		slog.String("tier", lic.Tier),
+		slog.Bool("include_unbound_token", req.IncludeUnboundToken),
+	)
+
+	resp := map[string]any{
+		"license": lic,
+	}
+	if offlineToken != "" {
+		resp["offline_token"] = offlineToken
+	}
+
+	writeJSON(w, http.StatusCreated, resp)
 }
 
 type adminRevokeReq struct {

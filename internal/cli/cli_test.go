@@ -477,6 +477,18 @@ func TestLicenseActivateAndDeactivateCommands(t *testing.T) {
 		LicenseID: "lic_act_01",
 		Tier:      license.TierPro,
 		Holder:    "d***@example.com",
+		MachineID: license.MachineID(),
+		IssuedAt:  time.Now().UTC(),
+	}, priv)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	otherMachineTok, err := license.EncodeEd25519Token(license.Claims{
+		LicenseID: "lic_other_03",
+		Tier:      license.TierPro,
+		Holder:    "o***@example.com",
+		MachineID: "other-machine-fingerprint-9999",
 		IssuedAt:  time.Now().UTC(),
 	}, priv)
 	if err != nil {
@@ -573,8 +585,17 @@ func TestLicenseActivateAndDeactivateCommands(t *testing.T) {
 			t.Fatalf("unmarshal status json: %v", uErr)
 		}
 
-		if !status.Active || status.Tier != license.TierPro || status.LicenseID != "lic_act_01" {
-			t.Fatalf("expected active pro status after activation, got: %+v", status)
+		if !status.Active || !status.DeviceBound || status.Tier != license.TierPro || status.LicenseID != "lic_act_01" {
+			t.Fatalf("expected active device-bound pro status after activation, got: %+v", status)
+		}
+
+		statusText, _, stTextErr := runCLI(deps, "license", "status")
+		if stTextErr != nil {
+			t.Fatalf("license status text failed: %v", stTextErr)
+		}
+
+		if !strings.Contains(statusText, "Device Bound:  yes") {
+			t.Errorf("expected Device Bound:  yes in status text:\n%s", statusText)
 		}
 
 		t.Setenv(EnvAPIURL, srv.URL)
@@ -593,6 +614,35 @@ func TestLicenseActivateAndDeactivateCommands(t *testing.T) {
 
 		if _, statErr := os.Stat(cfgPath); !errors.Is(statErr, os.ErrNotExist) {
 			t.Errorf("expected license file %s to be removed, stat err=%v", cfgPath, statErr)
+		}
+	})
+
+	t.Run("rejects token bound to a different machine without saving file", func(t *testing.T) {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(activateAPIResponse{
+				Key:       otherMachineTok,
+				Algorithm: "ed25519",
+				Tier:      "pro",
+			})
+		}))
+		defer srv.Close()
+
+		cfgPath := filepath.Join(t.TempDir(), "license.json")
+		deps := testDeps(sum, sessions)
+		deps.licenseOpts = license.Options{
+			ConfigPath: cfgPath,
+			Verifier:   verifier,
+			DisableEnv: true,
+		}
+
+		_, _, actErr := runCLI(deps, "license", "activate", "GSP-PRO-OTHER-MAC", "--api", srv.URL)
+		if actErr == nil || !strings.Contains(actErr.Error(), license.ErrMachineMismatch.Error()) {
+			t.Fatalf("expected machine mismatch error, got: %v", actErr)
+		}
+
+		if _, statErr := os.Stat(cfgPath); !errors.Is(statErr, os.ErrNotExist) {
+			t.Errorf("mismatched-machine license must NOT be saved to %s (stat err=%v)", cfgPath, statErr)
 		}
 	})
 

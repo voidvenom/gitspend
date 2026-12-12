@@ -248,7 +248,7 @@ func (s *Server) handleActivate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token, err := s.signLicenseToken(lic)
+	token, err := s.signLicenseToken(lic, machineID)
 	if err != nil {
 		s.logger.Error("sign license token failed", slog.String("license_id", lic.ID), slog.String("err", err.Error()))
 		writeErrorJSON(w, http.StatusInternalServerError, "failed to sign license token")
@@ -395,7 +395,7 @@ func (s *Server) handleWaitlist(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{jsonKeyStatus: "ok"})
 }
 
-func (s *Server) signLicenseToken(lic License) (string, error) {
+func (s *Server) signLicenseToken(lic License, machineID string) (string, error) {
 	var expiresAt time.Time
 	if lic.ExpiresAt != "" {
 		if parsed, err := parseFlexibleRFC3339(lic.ExpiresAt); err == nil {
@@ -407,6 +407,7 @@ func (s *Server) signLicenseToken(lic License) (string, error) {
 		LicenseID: lic.ID,
 		Tier:      license.Tier(lic.Tier),
 		Holder:    lic.HolderLabel,
+		MachineID: strings.TrimSpace(machineID),
 		IssuedAt:  s.now().UTC(),
 		ExpiresAt: expiresAt,
 		Features:  featuresForTier(lic.Tier),

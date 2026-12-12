@@ -49,8 +49,11 @@
     issueBilling: document.getElementById('issue-billing'),
     issueMaxAct: document.getElementById('issue-max-act'),
     issueExpires: document.getElementById('issue-expires'),
+    issueUnbound: document.getElementById('issue-unbound'),
     issuedResult: document.getElementById('issued-result'),
     issuedKeyVal: document.getElementById('issued-key-val'),
+    issuedActivationNote: document.getElementById('issued-activation-note'),
+    issuedTokenRow: document.getElementById('issued-token-row'),
     issuedTokenVal: document.getElementById('issued-token-val'),
     copyIssuedKeyBtn: document.getElementById('copy-issued-key-btn'),
     copyIssuedTokenBtn: document.getElementById('copy-issued-token-btn'),
@@ -546,15 +549,29 @@
             billing: els.issueBilling.value,
             max_activations: Number(els.issueMaxAct.value || 5),
             expires_days: Number(els.issueExpires.value || 0),
+            include_unbound_token: Boolean(els.issueUnbound && els.issueUnbound.checked),
           }),
         });
         const lic = res && res.license ? res.license : {};
         els.issuedKeyVal.textContent = lic.license_key || '-';
-        els.issuedTokenVal.textContent = (res && res.offline_token) || '-';
+        if (res && res.offline_token) {
+          els.issuedTokenVal.textContent = res.offline_token;
+          els.issuedTokenRow.classList.remove('hidden');
+          els.issuedActivationNote.textContent = 'Portable CI token minted. Treat as secret — skips machine-ID binding and device slot limits.';
+        } else {
+          els.issuedTokenVal.textContent = '';
+          els.issuedTokenRow.classList.add('hidden');
+          const key = lic.license_key || '<LICENSE_KEY>';
+          const maxSlots = lic.max_activations || 5;
+          els.issuedActivationNote.textContent = `Device-bound mode: run "gitspend license activate ${key}" on up to ${maxSlots} machines.`;
+        }
         els.issuedResult.classList.remove('hidden');
         els.issueForm.reset();
         els.issueMaxAct.value = '5';
         els.issueExpires.value = '0';
+        if (els.issueUnbound) {
+          els.issueUnbound.checked = false;
+        }
         await refreshActiveAndOverview();
       } catch (err) {
         showError(err.message);

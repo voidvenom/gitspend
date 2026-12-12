@@ -432,3 +432,101 @@ func TestSaveRemoveFileAndMachineID(t *testing.T) {
 		t.Errorf("MachineID leaked raw hostname %q", host)
 	}
 }
+
+func TestMachineBoundTokens(t *testing.T) {
+	t.Parallel()
+
+	pub, priv, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatalf("GenerateKey: %v", err)
+	}
+
+	verifier, err := NewEd25519Verifier(pub)
+	if err != nil {
+		t.Fatalf("NewEd25519Verifier: %v", err)
+	}
+
+	now := time.Date(2026, 6, 15, 12, 0, 0, 0, time.UTC)
+
+	boundToken, err := EncodeEd25519Token(Claims{
+		LicenseID: "lic_bound_1",
+		Tier:      TierPro,
+		Holder:    "bound@example.com",
+		MachineID: "mach-alpha-001",
+		IssuedAt:  now.Add(-time.Minute),
+	}, priv)
+	if err != nil {
+		t.Fatalf("EncodeEd25519Token bound: %v", err)
+	}
+
+	unboundToken, err := EncodeEd25519Token(Claims{
+		LicenseID: "lic_unbound_1",
+		Tier:      TierPro,
+		Holder:    "ci@example.com",
+		IssuedAt:  now.Add(-time.Minute),
+	}, priv)
+	if err != nil {
+		t.Fatalf("EncodeEd25519Token unbound: %v", err)
+	}
+
+	if _, err := VerifyTokenForMachine(boundToken, verifier, now, "mach-alpha-001"); err != nil {
+		t.Fatalf("VerifyTokenForMachine matching machine failed: %v", err)
+	}
+
+	if _, err := VerifyTokenForMachine(boundToken, verifier, now, "mach-beta-002"); !errors.Is(err, ErrMachineMismatch) {
+		t.Fatalf("VerifyTokenForMachine wrong machine err = %v, want ErrMachineMismatch", err)
+	}
+
+	if _, err := VerifyTokenForMachine(boundToken, verifier, now, "  "); !errors.Is(err, ErrMachineMismatch) {
+		t.Fatalf("VerifyTokenForMachine empty machine err = %v, want ErrMachineMismatch", err)
+	}
+
+	if _, err := VerifyTokenForMachine(unboundToken, verifier, now, "mach-beta-002"); err != nil {
+		t.Fatalf("VerifyTokenForMachine unbound token failed: %v", err)
+	}
+
+	matchingStatus := Load(Options{
+		EnvKey:      boundToken,
+		MachineID:   "mach-alpha-001",
+		Verifier:    verifier,
+		Now:         func() time.Time { return now },
+		DisableFile: true,
+	})
+	if !matchingStatus.Active || !matchingStatus.DeviceBound || matchingStatus.Tier != TierPro {
+		t.Fatalf("unexpected matchingStatus: %+v", matchingStatus)
+	}
+
+	if txt := FormatStatusText(matchingStatus); !strings.Contains(txt, "Device Bound:  yes") {
+		t.Errorf("expected Device Bound:  yes in status text:\n%s", txt)
+	}
+
+	mismatchStatus := Load(Options{
+		EnvKey:      boundToken,
+		MachineID:   "mach-beta-002",
+		Verifier:    verifier,
+		Now:         func() time.Time { return now },
+		DisableFile: true,
+	})
+	if mismatchStatus.Active || mismatchStatus.Tier != TierFree || mismatchStatus.DeviceBound {
+		t.Fatalf("expected inactive free status on mismatched machine, got: %+v", mismatchStatus)
+	}
+
+	if !strings.Contains(mismatchStatus.Reason, ErrMachineMismatch.Error()) {
+		t.Errorf("mismatchStatus.Reason = %q, want %q", mismatchStatus.Reason, ErrMachineMismatch.Error())
+	}
+
+	unboundStatus := Load(Options{
+		EnvKey:      unboundToken,
+		MachineID:   "mach-beta-002",
+		Verifier:    verifier,
+		Now:         func() time.Time { return now },
+		DisableFile: true,
+	})
+	if !unboundStatus.Active || unboundStatus.DeviceBound || unboundStatus.Tier != TierPro {
+		t.Fatalf("unexpected unboundStatus: %+v", unboundStatus)
+	}
+
+	if txt := FormatStatusText(unboundStatus); !strings.Contains(txt, "Device Bound:  no") {
+		t.Errorf("expected Device Bound:  no in status text:\n%s", txt)
+	}
+}

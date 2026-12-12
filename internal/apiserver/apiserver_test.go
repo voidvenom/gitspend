@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -255,14 +256,18 @@ func TestActivateDeactivateLimitsAndTokenVerification(t *testing.T) {
 		t.Fatalf("unexpected activate resp: %+v", resp1)
 	}
 
-	// Verify gs1. token directly with internal/license.VerifyToken!
-	claims, err := license.VerifyToken(resp1.Key, h.verifier, h.now)
+	// Verify gs1. token directly with machine_id binding via VerifyTokenForMachine!
+	claims, err := license.VerifyTokenForMachine(resp1.Key, h.verifier, h.now, "mach-1")
 	if err != nil {
-		t.Fatalf("license.VerifyToken failed: %v", err)
+		t.Fatalf("license.VerifyTokenForMachine(mach-1) failed: %v", err)
 	}
 
-	if claims.Tier != license.TierTeam || claims.Holder != "l***@acme.dev" {
+	if claims.Tier != license.TierTeam || claims.Holder != "l***@acme.dev" || claims.MachineID != "mach-1" {
 		t.Fatalf("unexpected claims: %+v", claims)
+	}
+
+	if _, mismatchErr := license.VerifyTokenForMachine(resp1.Key, h.verifier, h.now, "mach-2"); !errors.Is(mismatchErr, license.ErrMachineMismatch) {
+		t.Fatalf("expected ErrMachineMismatch when verifying mach-1 cert on mach-2, got: %v", mismatchErr)
 	}
 
 	hasTeamSync := false
@@ -283,11 +288,31 @@ func TestActivateDeactivateLimitsAndTokenVerification(t *testing.T) {
 		t.Fatalf("re-activate mach-1 status = %d, want 200", rec1Again.Code)
 	}
 
-	// Machine 2 activates (slot 2/2).
+	// Machine 2 activates (slot 2/2) and receives its own mach-2 bound cert.
 	rec2 := doJSONReq(t, h.srv.PublicHandler(), http.MethodPost, "/v1/licenses/activate",
 		`{"license_key":"GSP-TEAM-AAAA-BBBB-CCCC","machine_id":"mach-2"}`, nil)
 	if rec2.Code != http.StatusOK {
 		t.Fatalf("activate mach-2 status = %d, want 200", rec2.Code)
+	}
+
+	var resp2 struct {
+		Key             string `json:"key"`
+		ActivationsUsed int    `json:"activations_used"`
+	}
+	if err := json.Unmarshal(rec2.Body.Bytes(), &resp2); err != nil {
+		t.Fatalf("decode activate mach-2 resp: %v", err)
+	}
+
+	if resp2.ActivationsUsed != 2 {
+		t.Fatalf("mach-2 activations_used = %d, want 2", resp2.ActivationsUsed)
+	}
+
+	if _, err := license.VerifyTokenForMachine(resp2.Key, h.verifier, h.now, "mach-2"); err != nil {
+		t.Fatalf("mach-2 cert failed verification for mach-2: %v", err)
+	}
+
+	if _, mismatchErr := license.VerifyTokenForMachine(resp2.Key, h.verifier, h.now, "mach-1"); !errors.Is(mismatchErr, license.ErrMachineMismatch) {
+		t.Fatalf("expected ErrMachineMismatch for mach-2 cert on mach-1, got: %v", mismatchErr)
 	}
 
 	// Machine 3 hits slot limit -> 409.

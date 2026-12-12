@@ -202,7 +202,7 @@ func runLicenseActivate(cmd *cobra.Command, flags commonFlags, deps cliDeps, raw
 		nowFn = time.Now
 	}
 
-	claims, err := license.VerifyToken(apiResp.Key, verifier, nowFn())
+	claims, err := license.VerifyTokenForMachine(apiResp.Key, verifier, nowFn(), reqBody.MachineID)
 	if err != nil {
 		return fmt.Errorf("license token failed cryptographic verification (not saved): %w", err)
 	}

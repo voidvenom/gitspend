@@ -31,7 +31,7 @@ func TestAdminAuthAndEndpoints(t *testing.T) {
 
 	authHdr := map[string]string{"Authorization": "Bearer " + testAdminToken}
 
-	// 2. Manual license issuance -> 201 + valid gs1. token.
+	// 2. Manual license issuance omits unbound token by default -> 201 without offline_token.
 	createRec := doJSONReq(t, h.srv.AdminHandler(), http.MethodPost, "/v1/admin/licenses",
 		`{"holder_label":"Acme Studio","tier":"pro","billing":"one_time","max_activations":3,"expires_days":30}`, authHdr)
 	if createRec.Code != http.StatusCreated {
@@ -50,13 +50,36 @@ func TestAdminAuthAndEndpoints(t *testing.T) {
 		t.Fatalf("unexpected issued license: %+v", created.License)
 	}
 
+	if created.OfflineToken != "" || strings.Contains(createRec.Body.String(), `"offline_token"`) {
+		t.Fatalf("expected default manual issuance to omit offline_token, got: %s", createRec.Body.String())
+	}
+
 	if !strings.Contains(createRec.Body.String(), `"activations":[]`) {
 		t.Fatalf("expected non-omitted empty activations slice in JSON: %s", createRec.Body.String())
 	}
 
-	claims, err := license.VerifyToken(created.OfflineToken, h.verifier, h.now)
-	if err != nil || claims.Tier != license.TierPro || claims.Holder != "Acme Studio" {
-		t.Fatalf("admin offline token failed VerifyToken: (%+v, %v)", claims, err)
+	// 2b. Opt-in include_unbound_token=true mints a portable CI/headless token.
+	ciRec := doJSONReq(t, h.srv.AdminHandler(), http.MethodPost, "/v1/admin/licenses",
+		`{"holder_label":"CI Runner","tier":"pro","billing":"one_time","max_activations":1,"expires_days":30,"include_unbound_token":true}`, authHdr)
+	if ciRec.Code != http.StatusCreated {
+		t.Fatalf("create CI license status = %d, want 201 (%s)", ciRec.Code, ciRec.Body.String())
+	}
+
+	var createdCI struct {
+		License      License `json:"license"`
+		OfflineToken string  `json:"offline_token"`
+	}
+	if err := json.Unmarshal(ciRec.Body.Bytes(), &createdCI); err != nil {
+		t.Fatalf("decode CI license: %v", err)
+	}
+
+	claims, err := license.VerifyToken(createdCI.OfflineToken, h.verifier, h.now)
+	if err != nil || claims.Tier != license.TierPro || claims.Holder != "CI Runner" || claims.MachineID != "" {
+		t.Fatalf("admin unbound offline token failed VerifyToken: (%+v, %v)", claims, err)
+	}
+
+	if delCI := doJSONReq(t, h.srv.AdminHandler(), http.MethodPost, "/v1/admin/licenses/"+createdCI.License.ID+"/revoke", `{"reason":"test_cleanup"}`, authHdr); delCI.Code != http.StatusOK {
+		t.Fatalf("cleanup revoke CI license status = %d", delCI.Code)
 	}
 
 	// Activate one machine via public API so admin list/delete activation can inspect & delete it.

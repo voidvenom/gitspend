@@ -186,6 +186,12 @@
           <div class="field field-submit">
             <button type="submit" class="btn btn-primary">Generate Key</button>
           </div>
+          <div class="field field-check">
+            <label class="check-label" for="issue-unbound">
+              <input type="checkbox" id="issue-unbound" />
+              <span>Also mint portable unbound <code>gs1.</code> token (CI / headless only — bypasses device lock)</span>
+            </label>
+          </div>
         </form>
 
         <div class="issued-result hidden" id="issued-result">
@@ -196,9 +202,13 @@
             </div>
             <button type="button" class="btn btn-secondary btn-sm" id="copy-issued-key-btn">Copy Key</button>
           </div>
-          <div class="issued-row">
+          <div class="issued-note" id="issued-activation-note"></div>
+          <div class="issued-row hidden" id="issued-token-row">
             <div>
-              <div class="issued-label">Offline Ed25519 Token (for GITSPEND_LICENSE_KEY)</div>
+              <div class="issued-label">
+                Unbound Offline Ed25519 Token (for GITSPEND_LICENSE_KEY)
+                <span class="issued-warn">UNBOUND CI TOKEN</span>
+              </div>
               <code class="issued-code" id="issued-token-val"></code>
             </div>
             <button type="button" class="btn btn-secondary btn-sm" id="copy-issued-token-btn">Copy Token</button>
