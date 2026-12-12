@@ -577,7 +577,7 @@ func (m uiModel) sessionMatches(s model.Session) bool {
 		return true
 	}
 
-	if m.matchesFilter(s.RepoName, s.GitBranch, s.PrimaryModel, string(s.Agent), s.Title) {
+	if m.matchesFilter(s.RepoName, s.GitBranch, s.PrimaryModel, string(s.Agent)) {
 		return true
 	}
 

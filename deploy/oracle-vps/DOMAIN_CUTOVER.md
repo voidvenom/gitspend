@@ -32,7 +32,7 @@ Keep the old `api.<your-ip>.sslip.io` block active temporarily alongside `api.gi
    - Update `data-api-endpoint` on `#team-waitlist-form` to `https://api.gitspend.dev/v1/waitlist`.
    - Update `<link rel="canonical">`, `og:url`, `og:image`, `twitter:image`, and JSON-LD `url` to `https://gitspend.dev/`.
 2. Update `web-landing/robots.txt` and `web-landing/sitemap.xml` to reference `https://gitspend.dev/`.
-3. In [`internal/cli/license.go`](../../internal/cli/license.go), update `DefaultAPIBaseURL` to `"https://api.gitspend.dev"` and tag the next CLI release (`v0.2.1` / `v0.3.0`).
+3. In [`internal/cli/license.go`](../../internal/cli/license.go), update `DefaultAPIBaseURL` to `"https://api.gitspend.dev"` and tag the next CLI release (`v0.2.1` / `v0.3.0`). Ensure the upgraded `gitspend-api` binary is already deployed and passing `/healthz` before tagging/publishing a CLI release that introduces `legacy_machine_id` (see [`docs/PRICING.md`](../../docs/PRICING.md) §5 Rollout Order).
 
 ## 5. Update Polar.sh Checkout & Webhook URLs + Verify
 1. In **Polar.sh Dashboard → Settings → Webhooks**, update the delivery URL to `https://api.gitspend.dev/v1/webhooks/polar` (keep the same signing secret or roll cleanly) and send a test ping (`202 Accepted`).

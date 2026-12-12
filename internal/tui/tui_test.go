@@ -21,7 +21,6 @@ func sampleFixture() (model.ScanSummary, []model.Session) {
 			RepoName:     "gitspend",
 			GitBranch:    "feat/tui-overhaul",
 			GitCommit:    "abc1234",
-			Title:        "Redesign interactive terminal dashboard",
 			StartTime:    now.Add(-22 * time.Minute),
 			EndTime:      now.Add(-5 * time.Minute),
 			DurationMs:   1_020_000,

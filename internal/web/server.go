@@ -10,23 +10,30 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
+	"net/url"
+	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/voidvenom/gitspend/internal/model"
 )
 
-const strictCSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+const (
+	strictCSP    = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+	jsonKeyError = "error"
+)
 
 //go:embed static/index.html static/app.css static/app.js
 var staticFS embed.FS
 
 // Server serves the local-only gitspend dashboard and JSON APIs.
 type Server struct {
-	summary  model.ScanSummary
-	sessions []model.Session
-	mux      *http.ServeMux
-	handler  http.Handler
+	summary   model.ScanSummary
+	sessions  []model.Session
+	mux       *http.ServeMux
+	handler   http.Handler
+	boundPort atomic.Int64
 }
 
 // NewServer creates a configured HTTP handler for the embedded UI and JSON endpoints.
@@ -37,9 +44,14 @@ func NewServer(summary model.ScanSummary, sessions []model.Session) *Server {
 		mux:      http.NewServeMux(),
 	}
 	s.routes()
-	s.handler = withSecurityHeaders(s.mux)
+	s.handler = withSecurityHeaders(s.withLoopbackHostCheck(s.mux))
 
 	return s
+}
+
+// BoundPort returns the active TCP port once Serve has bound a listener (0 otherwise).
+func (s *Server) BoundPort() int {
+	return int(s.boundPort.Load())
 }
 
 // Handler returns the root HTTP handler wrapped with security headers.
@@ -71,7 +83,7 @@ func (s *Server) routes() {
 }
 
 func (s *Server) handleSummary(w http.ResponseWriter, r *http.Request) {
-	if !requireGET(w, r) {
+	if !s.requireGET(w, r) {
 		return
 	}
 
@@ -79,7 +91,7 @@ func (s *Server) handleSummary(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleRepos(w http.ResponseWriter, r *http.Request) {
-	if !requireGET(w, r) {
+	if !s.requireGET(w, r) {
 		return
 	}
 
@@ -132,7 +144,7 @@ func matchRepoFilter(repoName, topAgent, agentFilter, repoFilter, q, branch stri
 }
 
 func (s *Server) handleWaste(w http.ResponseWriter, r *http.Request) {
-	if !requireGET(w, r) {
+	if !s.requireGET(w, r) {
 		return
 	}
 
@@ -159,7 +171,7 @@ func (s *Server) handleWaste(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleSessions(w http.ResponseWriter, r *http.Request) {
-	if !requireGET(w, r) {
+	if !s.requireGET(w, r) {
 		return
 	}
 
@@ -213,7 +225,7 @@ func matchSessionFilters(sess model.Session, agentFilter, repoFilter, branchFilt
 	}
 
 	if q != "" {
-		hay := strings.ToLower(sess.RepoName + " " + sess.GitBranch + " " + sess.PrimaryModel + " " + sess.Title + " " + string(sess.Agent))
+		hay := strings.ToLower(sess.RepoName + " " + sess.GitBranch + " " + sess.PrimaryModel + " " + string(sess.Agent))
 		if !strings.Contains(hay, q) {
 			return false
 		}
@@ -232,15 +244,104 @@ func sessionHasSeverity(sess model.Session, sev string) bool {
 	return false
 }
 
-func requireGET(w http.ResponseWriter, r *http.Request) bool {
-	if r.Method == http.MethodGet {
-		return true
+func (s *Server) requireGET(w http.ResponseWriter, r *http.Request) bool {
+	if r.Method != http.MethodGet {
+		w.Header().Set("Allow", http.MethodGet)
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{jsonKeyError: "method not allowed"})
+
+		return false
 	}
 
-	w.Header().Set("Allow", http.MethodGet)
-	writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+	if fetchSite := strings.TrimSpace(r.Header.Get("Sec-Fetch-Site")); fetchSite != "" &&
+		fetchSite != "same-origin" && fetchSite != "none" {
+		writeJSON(w, http.StatusForbidden, map[string]string{jsonKeyError: "forbidden: cross-site request blocked"})
+		return false
+	}
 
-	return false
+	if origin := strings.TrimSpace(r.Header.Get("Origin")); origin != "" && !s.isAllowedOrigin(origin, r.Host) {
+		writeJSON(w, http.StatusForbidden, map[string]string{jsonKeyError: "forbidden: invalid Origin header"})
+		return false
+	}
+
+	return true
+}
+
+func (s *Server) withLoopbackHostCheck(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !isAllowedLoopbackHost(r.Host, s.boundPort.Load()) {
+			if strings.HasPrefix(r.URL.Path, "/api/") {
+				writeJSON(w, http.StatusMisdirectedRequest, map[string]string{jsonKeyError: "forbidden: invalid Host header"})
+			} else {
+				http.Error(w, "invalid Host header", http.StatusMisdirectedRequest)
+			}
+
+			return
+		}
+
+		next.ServeHTTP(w, r)
+	})
+}
+
+func (s *Server) isAllowedOrigin(origin, reqHost string) bool {
+	u, err := url.Parse(origin)
+	if err != nil || u.Scheme != "http" || u.User != nil {
+		return false
+	}
+
+	if !isLoopbackHostName(u.Hostname()) {
+		return false
+	}
+
+	bound := s.boundPort.Load()
+	if bound > 0 {
+		return u.Port() == strconv.FormatInt(bound, 10)
+	}
+
+	if _, reqPort, err := net.SplitHostPort(strings.TrimSpace(reqHost)); err == nil && reqPort != "" {
+		return u.Port() == reqPort
+	}
+
+	return u.Port() == ""
+}
+
+func isAllowedLoopbackHost(rawHost string, boundPort int64) bool {
+	hostTrim := strings.TrimSpace(rawHost)
+	if hostTrim == "" || strings.ContainsAny(hostTrim, " \t\r\n/\\@") {
+		return false
+	}
+
+	if boundPort > 0 {
+		h, p, err := net.SplitHostPort(hostTrim)
+		if err != nil || p != strconv.FormatInt(boundPort, 10) {
+			return false
+		}
+
+		return isLoopbackHostName(h)
+	}
+
+	if h, p, err := net.SplitHostPort(hostTrim); err == nil {
+		pn, convErr := strconv.Atoi(p)
+		if convErr != nil || pn < 1 || pn > 65535 {
+			return false
+		}
+
+		return isLoopbackHostName(h)
+	}
+
+	if strings.HasPrefix(hostTrim, "[") && strings.HasSuffix(hostTrim, "]") {
+		return strings.EqualFold(hostTrim[1:len(hostTrim)-1], "::1")
+	}
+
+	return isLoopbackHostName(hostTrim)
+}
+
+func isLoopbackHostName(host string) bool {
+	switch strings.ToLower(strings.TrimSpace(host)) {
+	case "127.0.0.1", "localhost", "::1":
+		return true
+	default:
+		return false
+	}
 }
 
 // ListenAndServe binds strictly to 127.0.0.1:<port> so local metrics stay local.
@@ -264,6 +365,10 @@ func (s *Server) Serve(ctx context.Context, port int) error {
 	ln, err := lc.Listen(ctx, "tcp", addr)
 	if err != nil {
 		return fmt.Errorf("listen %s: %w", addr, err)
+	}
+
+	if tcpAddr, ok := ln.Addr().(*net.TCPAddr); ok {
+		s.boundPort.Store(int64(tcpAddr.Port))
 	}
 
 	httpSrv := &http.Server{

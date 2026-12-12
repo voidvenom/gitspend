@@ -15,8 +15,11 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
+
+	"github.com/voidvenom/gitspend/internal/sanitize"
 )
 
 const (
@@ -29,7 +32,6 @@ const (
 
 	tokenPrefix         = "gs1"
 	maxLicenseFileBytes = 64 * 1024
-	maxMachineIDBytes   = 1024
 	minHMACKeyBytes     = 32
 
 	// Public Ed25519 verification key for offline license tokens (no private key in repo).
@@ -232,14 +234,15 @@ func (s Status) HasTier(required Tier) bool {
 
 // Options configures how Load discovers and validates an offline license.
 type Options struct {
-	EnvKey      string
-	ConfigPath  string
-	MachineID   string
-	Verifier    Verifier
-	Now         func() time.Time
-	RequirePro  bool
-	DisableEnv  bool
-	DisableFile bool
+	EnvKey          string
+	ConfigPath      string
+	MachineID       string
+	LegacyMachineID string
+	Verifier        Verifier
+	Now             func() time.Time
+	RequirePro      bool
+	DisableEnv      bool
+	DisableFile     bool
 }
 
 // DefaultOptions returns standard environment and config-path discovery options.
@@ -300,10 +303,7 @@ func Load(opts Options) Status {
 		Capabilities: capabilitiesForTier(TierFree),
 	}
 
-	machineID := strings.TrimSpace(opts.MachineID)
-	if machineID == "" {
-		machineID = MachineID()
-	}
+	allowedMachineIDs := resolveAllowedMachineIDs(opts)
 
 	if !opts.DisableEnv {
 		envKey := strings.TrimSpace(opts.EnvKey)
@@ -312,7 +312,7 @@ func Load(opts Options) Status {
 		}
 
 		if envKey != "" {
-			return evaluateToken(base, "env", envKey, verifier, nowFn(), machineID)
+			return evaluateToken(base, "env", envKey, verifier, nowFn(), allowedMachineIDs)
 		}
 	}
 
@@ -331,7 +331,26 @@ func Load(opts Options) Status {
 		return base
 	}
 
-	return evaluateToken(base, "file", token, verifier, nowFn(), machineID)
+	return evaluateToken(base, "file", token, verifier, nowFn(), allowedMachineIDs)
+}
+
+func resolveAllowedMachineIDs(opts Options) []string {
+	primary := strings.TrimSpace(opts.MachineID)
+	legacy := strings.TrimSpace(opts.LegacyMachineID)
+	if primary != "" {
+		if legacy != "" && legacy != primary {
+			return []string{primary, legacy}
+		}
+
+		return []string{primary}
+	}
+
+	ids := MachineIDs()
+	if legacy != "" && !slices.Contains(ids, legacy) {
+		ids = append(ids, legacy)
+	}
+
+	return ids
 }
 
 // ReadFile safely reads and parses a license JSON file within its parent directory root.
@@ -458,36 +477,68 @@ func RemoveFile(path string) error {
 
 // MachineID returns a deterministic, privacy-safe SHA-256 hex machine fingerprint.
 func MachineID() string {
-	var osMachineID string
-	for _, p := range []string{"/etc/machine-id", "/var/lib/dbus/machine-id"} {
-		if id := readSmallTextFile(p); id != "" {
-			osMachineID = id
-			break
-		}
-	}
-
 	host, _ := os.Hostname()
-	raw := osMachineID + "|" + strings.TrimSpace(host) + "|" + runtime.GOOS + "|" + runtime.GOARCH
+	return machineIDFromComponents(osMachineID(), host, runtime.GOOS, runtime.GOARCH)
+}
+
+// LegacyMachineID returns the pre-hardware-ID fingerprint (empty OS ID) previously computed on macOS and Windows.
+func LegacyMachineID() string {
+	host, _ := os.Hostname()
+	return machineIDFromComponents("", host, runtime.GOOS, runtime.GOARCH)
+}
+
+// MachineIDs returns accepted local machine fingerprints in preference order.
+// Always starts with MachineID(). On macOS and Windows only, when a platform hardware ID
+// is present and differs from LegacyMachineID(), the legacy fingerprint is appended for
+// offline upgrade compatibility. On Linux, only MachineID() is returned so /etc/machine-id
+// binding is never weakened.
+func MachineIDs() []string {
+	host, _ := os.Hostname()
+	return machineIDsForPlatform(osMachineID(), host, runtime.GOOS, runtime.GOARCH)
+}
+
+func machineIDFromComponents(osID, host, goos, goarch string) string {
+	raw := strings.TrimSpace(osID) + "|" + strings.TrimSpace(host) + "|" + strings.TrimSpace(goos) + "|" + strings.TrimSpace(goarch)
 	sum := sha256.Sum256([]byte(raw))
 
 	return hex.EncodeToString(sum[:])
 }
 
-func readSmallTextFile(path string) string {
-	clean := filepath.Clean(path)
-
-	f, err := os.Open(clean)
-	if err != nil {
-		return ""
-	}
-	defer func() { _ = f.Close() }()
-
-	raw, err := io.ReadAll(io.LimitReader(f, maxMachineIDBytes))
-	if err != nil {
-		return ""
+func machineIDsForPlatform(osID, host, goos, goarch string) []string {
+	cleanOSID := strings.TrimSpace(osID)
+	primary := machineIDFromComponents(cleanOSID, host, goos, goarch)
+	if (goos == "darwin" || goos == "windows") && cleanOSID != "" {
+		legacy := machineIDFromComponents("", host, goos, goarch)
+		if legacy != primary {
+			return []string{primary, legacy}
+		}
 	}
 
-	return strings.TrimSpace(string(raw))
+	return []string{primary}
+}
+
+func parseIOPlatformUUID(raw string) string {
+	for line := range strings.SplitSeq(raw, "\n") {
+		if !strings.Contains(line, `"IOPlatformUUID"`) {
+			continue
+		}
+
+		_, val, ok := strings.Cut(line, "=")
+		if !ok {
+			continue
+		}
+
+		trimmed := strings.TrimSpace(val)
+		trimmed = strings.Trim(trimmed, `"`)
+		trimmed = strings.TrimSpace(trimmed)
+		if trimmed == "" || len(trimmed) > 128 || strings.ContainsAny(trimmed, " \t\r\n\x00") {
+			return ""
+		}
+
+		return trimmed
+	}
+
+	return ""
 }
 
 func loadTokenFromFile(path string) (string, bool, error) {
@@ -507,10 +558,10 @@ func loadTokenFromFile(path string) (string, bool, error) {
 	return "", true, errors.New("license file missing key or payload/signature")
 }
 
-func evaluateToken(base Status, source, token string, verifier Verifier, now time.Time, machineID string) Status {
+func evaluateToken(base Status, source, token string, verifier Verifier, now time.Time, allowedMachineIDs []string) Status {
 	base.Source = source
 
-	claims, err := VerifyTokenForMachine(token, verifier, now, machineID)
+	claims, err := VerifyTokenForMachines(token, verifier, now, allowedMachineIDs...)
 	if err != nil {
 		base.Reason = err.Error()
 		if errors.Is(err, ErrExpired) {
@@ -539,8 +590,14 @@ func evaluateToken(base Status, source, token string, verifier Verifier, now tim
 	return base
 }
 
-// VerifyTokenForMachine parses and verifies a gs1 token and enforces machine_id binding if present.
+// VerifyTokenForMachine parses and verifies a gs1 token and enforces single machine_id binding if present.
 func VerifyTokenForMachine(token string, v Verifier, now time.Time, machineID string) (Claims, error) {
+	return VerifyTokenForMachines(token, v, now, machineID)
+}
+
+// VerifyTokenForMachines parses and verifies a gs1 token and enforces that any embedded machine_id
+// matches at least one non-empty ID in allowedMachineIDs using constant-time comparison.
+func VerifyTokenForMachines(token string, v Verifier, now time.Time, allowedMachineIDs ...string) (Claims, error) {
 	claims, err := VerifyToken(token, v, now)
 	if err != nil {
 		return Claims{}, err
@@ -551,12 +608,19 @@ func VerifyTokenForMachine(token string, v Verifier, now time.Time, machineID st
 		return claims, nil
 	}
 
-	actualMachine := strings.TrimSpace(machineID)
-	if actualMachine == "" || subtle.ConstantTimeCompare([]byte(actualMachine), []byte(expectedMachine)) != 1 {
-		return Claims{}, ErrMachineMismatch
+	expectedBytes := []byte(expectedMachine)
+	for _, candidate := range allowedMachineIDs {
+		actual := strings.TrimSpace(candidate)
+		if actual == "" {
+			continue
+		}
+
+		if subtle.ConstantTimeCompare([]byte(actual), expectedBytes) == 1 {
+			return claims, nil
+		}
 	}
 
-	return claims, nil
+	return Claims{}, ErrMachineMismatch
 }
 
 // VerifyToken parses and cryptographically verifies a compact gs1.<payload>.<sig> token.
@@ -728,20 +792,20 @@ func FormatStatusText(s Status) string {
 
 	b.WriteString("gitspend License Status\n")
 	b.WriteString("=======================\n")
-	fmt.Fprintf(&b, "Tier:          %s\n", s.Tier)
+	fmt.Fprintf(&b, "Tier:          %s\n", sanitize.Terminal(string(s.Tier)))
 	fmt.Fprintf(&b, "Active:        %t\n", s.Active)
-	fmt.Fprintf(&b, "Source:        %s\n", s.Source)
+	fmt.Fprintf(&b, "Source:        %s\n", sanitize.Terminal(s.Source))
 
 	if s.ConfigPath != "" {
-		fmt.Fprintf(&b, "Config Path:   %s\n", s.ConfigPath)
+		fmt.Fprintf(&b, "Config Path:   %s\n", sanitize.Terminal(s.ConfigPath))
 	}
 
 	if s.LicenseID != "" {
-		fmt.Fprintf(&b, "License ID:    %s\n", s.LicenseID)
+		fmt.Fprintf(&b, "License ID:    %s\n", sanitize.Terminal(s.LicenseID))
 	}
 
 	if s.Holder != "" {
-		fmt.Fprintf(&b, "Holder:        %s\n", s.Holder)
+		fmt.Fprintf(&b, "Holder:        %s\n", sanitize.Terminal(s.Holder))
 	}
 
 	if !s.ExpiresAt.IsZero() {
@@ -762,9 +826,14 @@ func FormatStatusText(s Status) string {
 		mode = "enforced (RequirePro)"
 	}
 
+	caps := make([]string, 0, len(s.Capabilities))
+	for _, capName := range s.Capabilities {
+		caps = append(caps, sanitize.Terminal(capName))
+	}
+
 	fmt.Fprintf(&b, "Enforcement:   %s\n", mode)
-	fmt.Fprintf(&b, "Status Note:   %s\n", s.Reason)
-	fmt.Fprintf(&b, "Capabilities:  %s\n", strings.Join(s.Capabilities, ", "))
+	fmt.Fprintf(&b, "Status Note:   %s\n", sanitize.Terminal(s.Reason))
+	fmt.Fprintf(&b, "Capabilities:  %s\n", strings.Join(caps, ", "))
 
 	return b.String()
 }

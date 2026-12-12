@@ -281,7 +281,7 @@ func applyPolarEventTx(ctx context.Context, tx *sql.Tx, eventType string, data p
 		return handlePolarOrderEventTx(ctx, tx, eventType, data, now)
 	case "benefit_grant.created", "benefit_grant.updated":
 		return handlePolarBenefitGrantTx(ctx, tx, eventType, data, now)
-	case "order.refunded", "benefit_grant.revoked", "subscription.revoked":
+	case "order.refunded", "benefit_grant.revoked", "subscription.revoked", "subscription.canceled":
 		return handlePolarRevokeTx(ctx, tx, eventType, data, now)
 	case "subscription.active", "subscription.updated":
 		return handlePolarSubscriptionTx(ctx, tx, eventType, data, now)
@@ -491,7 +491,7 @@ func handlePolarRevokeTx(ctx context.Context, tx *sql.Tx, eventType string, data
 		if orderID == "" {
 			orderID = data.ID
 		}
-	case "subscription.revoked":
+	case "subscription.revoked", "subscription.canceled":
 		if subID == "" {
 			subID = data.ID
 		}
@@ -565,7 +565,10 @@ func handlePolarSubscriptionTx(ctx context.Context, tx *sql.Tx, eventType string
 		}
 	}
 
-	clearRevoke := strings.EqualFold(data.Status, "active") && data.RevokedAt == "" && data.EndedAt == ""
+	clearRevoke := strings.EqualFold(data.Status, "active") &&
+		data.RevokedAt == "" &&
+		data.EndedAt == "" &&
+		isPolarAutoRevokeReason(existing.RevokeReason)
 
 	if _, err := tx.ExecContext(ctx, `
 		UPDATE licenses
@@ -617,6 +620,41 @@ func (s *Server) ValidatePolarKeyFallback(ctx context.Context, licenseKey string
 		return false, nil
 	}
 
+	keyHash := hashEmail(licenseKey)
+	if s.isPolarNegCached(keyHash) {
+		return false, nil
+	}
+
+	if s.polarLimiter != nil && !s.polarLimiter.allow("global") {
+		return false, errors.New("polar validate rate limit exceeded")
+	}
+
+	if s.polarSem != nil {
+		select {
+		case s.polarSem <- struct{}{}:
+			defer func() { <-s.polarSem }()
+		case <-ctx.Done():
+			return false, ctx.Err()
+		}
+	}
+
+	if s.isPolarNegCached(keyHash) {
+		return false, nil
+	}
+
+	parsed, granted, err := s.fetchPolarValidation(ctx, licenseKey, keyHash)
+	if err != nil || !granted {
+		return false, err
+	}
+
+	if err := s.upsertPolarValidatedLicense(ctx, licenseKey, parsed); err != nil {
+		return false, err
+	}
+
+	return true, nil
+}
+
+func (s *Server) fetchPolarValidation(ctx context.Context, licenseKey, keyHash string) (polarValidateResponse, bool, error) {
 	vctx, cancel := context.WithTimeout(ctx, polarValidateTimeout)
 	defer cancel()
 
@@ -625,14 +663,14 @@ func (s *Server) ValidatePolarKeyFallback(ctx context.Context, licenseKey string
 		OrganizationID: s.cfg.PolarOrgID,
 	})
 	if err != nil {
-		return false, fmt.Errorf("marshal polar validate: %w", err)
+		return polarValidateResponse{}, false, fmt.Errorf("marshal polar validate: %w", err)
 	}
 
 	endpoint := s.cfg.PolarAPIBase + "/v1/customer-portal/license-keys/validate"
 
 	req, err := http.NewRequestWithContext(vctx, http.MethodPost, endpoint, bytes.NewReader(bodyBytes))
 	if err != nil {
-		return false, fmt.Errorf("build polar validate request: %w", err)
+		return polarValidateResponse{}, false, fmt.Errorf("build polar validate request: %w", err)
 	}
 
 	req.Header.Set("Content-Type", "application/json")
@@ -641,29 +679,39 @@ func (s *Server) ValidatePolarKeyFallback(ctx context.Context, licenseKey string
 
 	resp, err := s.httpClient.Do(req)
 	if err != nil {
-		return false, fmt.Errorf("call polar validate: %w", err)
+		return polarValidateResponse{}, false, fmt.Errorf("call polar validate: %w", err)
 	}
 
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
-		return false, nil
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
+		if resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusBadRequest || resp.StatusCode == http.StatusUnprocessableEntity {
+			s.setPolarNegCache(keyHash)
+		}
+
+		return polarValidateResponse{}, false, nil
 	}
 
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxPolarValidateBytes))
 	if err != nil {
-		return false, fmt.Errorf("read polar validate response: %w", err)
+		return polarValidateResponse{}, false, fmt.Errorf("read polar validate response: %w", err)
 	}
 
 	var parsed polarValidateResponse
 	if err := json.Unmarshal(raw, &parsed); err != nil {
-		return false, fmt.Errorf("parse polar validate response: %w", err)
+		return polarValidateResponse{}, false, fmt.Errorf("parse polar validate response: %w", err)
 	}
 
 	if !strings.EqualFold(strings.TrimSpace(parsed.Status), polarStatusGranted) {
-		return false, nil
+		s.setPolarNegCache(keyHash)
+		return polarValidateResponse{}, false, nil
 	}
 
+	return parsed, true, nil
+}
+
+func (s *Server) upsertPolarValidatedLicense(ctx context.Context, licenseKey string, parsed polarValidateResponse) error {
 	maxAct := parsed.LimitActivations
 	if maxAct <= 0 {
 		maxAct = parsed.MaxActivations
@@ -690,7 +738,7 @@ func (s *Server) ValidatePolarKeyFallback(ctx context.Context, licenseKey string
 
 	licID, err := randomID("lic")
 	if err != nil {
-		return false, err
+		return err
 	}
 
 	_, err = s.store.db.ExecContext(ctx, `
@@ -709,10 +757,19 @@ func (s *Server) ValidatePolarKeyFallback(ctx context.Context, licenseKey string
 		maxAct, expiresAt, nowStr, nowStr,
 	)
 	if err != nil {
-		return false, fmt.Errorf("upsert validated polar license: %w", err)
+		return fmt.Errorf("upsert validated polar license: %w", err)
 	}
 
-	return true, nil
+	return nil
+}
+
+func isPolarAutoRevokeReason(reason string) bool {
+	switch strings.ToLower(strings.TrimSpace(reason)) {
+	case "subscription.revoked", "subscription.canceled", "benefit_grant.revoked":
+		return true
+	default:
+		return false
+	}
 }
 
 func extractTierFromMeta(prod *polarProduct, meta1, meta2 map[string]any) string {

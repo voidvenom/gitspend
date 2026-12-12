@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/voidvenom/gitspend/internal/model"
+	"github.com/voidvenom/gitspend/internal/sanitize"
 )
 
 // Format identifies a supported report export output format.
@@ -117,11 +118,7 @@ func isValidCurrencyCode(cur string) bool {
 }
 
 func cleanText(s string) string {
-	s = strings.ReplaceAll(s, "\x00", "")
-	s = strings.ReplaceAll(s, "\r", " ")
-	s = strings.ReplaceAll(s, "\n", " ")
-
-	return strings.TrimSpace(s)
+	return sanitize.Terminal(s)
 }
 
 // Render generates a strictly metadata-only client/team report in the requested format.
@@ -713,13 +710,13 @@ func writeMarkdown(w io.Writer, rep billingReport) error {
 		for _, s := range rep.Sessions {
 			if rep.IncludeWaste {
 				fmt.Fprintf(&b, "| %s | `%s` | %s | %s | %s | %s | `+%d/-%d` | %s | %s | %s | %s |\n",
-					sanitizeMarkdownCell(s.DateUTC), sanitizeMarkdownCell(s.ID), sanitizeMarkdownCell(s.Agent),
+					sanitizeMarkdownCell(s.DateUTC), sanitize.MarkdownCodeSpan(s.ID), sanitizeMarkdownCell(s.Agent),
 					sanitizeMarkdownCell(s.RepoName), sanitizeMarkdownCell(s.Branch), sanitizeMarkdownCell(s.Model),
 					s.LinesAdded, s.LinesRemoved, formatMoney(s.BaseCost, rep.Currency), formatMoney(s.Billable, rep.Currency),
 					formatMoney(s.WasteCost, rep.Currency), sanitizeMarkdownCell(s.WasteSummary))
 			} else {
 				fmt.Fprintf(&b, "| %s | `%s` | %s | %s | %s | %s | `+%d/-%d` | %s | %s |\n",
-					sanitizeMarkdownCell(s.DateUTC), sanitizeMarkdownCell(s.ID), sanitizeMarkdownCell(s.Agent),
+					sanitizeMarkdownCell(s.DateUTC), sanitize.MarkdownCodeSpan(s.ID), sanitizeMarkdownCell(s.Agent),
 					sanitizeMarkdownCell(s.RepoName), sanitizeMarkdownCell(s.Branch), sanitizeMarkdownCell(s.Model),
 					s.LinesAdded, s.LinesRemoved, formatMoney(s.BaseCost, rep.Currency), formatMoney(s.Billable, rep.Currency))
 			}
@@ -736,13 +733,7 @@ func writeMarkdown(w io.Writer, rep billingReport) error {
 }
 
 func sanitizeMarkdownCell(s string) string {
-	s = cleanText(s)
-	s = strings.ReplaceAll(s, "|", `\|`)
-	s = strings.ReplaceAll(s, "<", "&lt;")
-	s = strings.ReplaceAll(s, ">", "&gt;")
-	s = strings.ReplaceAll(s, "`", "'")
-
-	return s
+	return sanitize.MarkdownCell(s)
 }
 
 var invoiceTmpl = template.Must(template.New("invoice").Funcs(template.FuncMap{

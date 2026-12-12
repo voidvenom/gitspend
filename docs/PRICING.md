@@ -88,13 +88,20 @@ Because Stripe does not natively support direct payouts to Turkish bank accounts
 4. `gitspend-api` verifies the Standard Webhooks signature (`webhook-id`, `webhook-timestamp`, `webhook-signature`), records the order idempotently in SQLite (WAL mode), generates a `GSP-PRO-XXXX-XXXX-XXXX` key (or ingests Polar's license key), and issues/emails it to the buyer.
 5. Buyer activates once on their machine (or exports an offline token directly in CI):
    ```bash
-   gitspend license activate GSP-PRO-XXXX-XXXX-XXXX
+   printf '%s\n' 'GSP-PRO-XXXX-XXXX-XXXX' | gitspend license activate --key-stdin
    gitspend license status
+
+   # Or via environment variable injected by CI / a secret manager (avoids ps argv exposure;
+   # setting a literal key in an interactive shell may still be recorded in shell history):
+   gitspend license activate   # reads GITSPEND_ACTIVATION_KEY from the environment
+
+   # Or interactively (requires terminal echo masking; fails closed with --key-stdin/env guidance if unavailable, and restores echo on return/EOF/Ctrl+C):
+   gitspend license activate
 
    # Or in CI / air-gapped runners:
    export GITSPEND_LICENSE_KEY="gs1.<payload>.<sig>"
    ```
-6. `gitspend license activate` cryptographically verifies the returned `gs1.<payload>.<sig>` Ed25519 signature locally before writing `~/.config/gitspend/license.json` (mode `0600`). All subsequent CLI runs (`export`, `guard`, `license status`) verify locally with zero network calls. Run `gitspend license deactivate` to release a machine slot before retiring a laptop or CI runner.
+6. `gitspend license activate` cryptographically verifies the returned `gs1.<payload>.<sig>` Ed25519 signature locally before writing `~/.config/gitspend/license.json` (mode `0600`, storing only the device-bound signed token—not the raw master `license_key`). All subsequent CLI runs (`export`, `guard`, `license status`) verify locally with zero network calls. Run `gitspend license deactivate` to release a machine slot (authenticated via the signed device token) before retiring a laptop or CI runner. If the server responds with `deactivated: false`, the CLI returns an error and preserves `~/.config/gitspend/license.json` rather than silently stranding a server slot.
 
 ### Refund & Abuse-Prevention Policy
 
@@ -123,7 +130,7 @@ Everything in Core/Pro executes on the developer's machine, so the Phase 1 serve
 ### API Endpoints
 
 #### `GET /healthz`
-- Runs `SELECT 1` + `PRAGMA quick_check` against SQLite.
+- Runs lightweight `SELECT 1` against SQLite (`PRAGMA quick_check` runs at startup and during backups via `backup-sqlite.sh`).
 - Returns `200 OK`: `{"status":"ok","db":"ok","version":"...","uptime_sec":...}`.
 
 #### `POST /v1/webhooks/polar`
@@ -137,35 +144,54 @@ Everything in Core/Pro executes on the developer's machine, so the Phase 1 serve
   ```json
   {
     "license_key": "GSP-PRO-XXXX-XXXX-XXXX",
-    "machine_id": "<sha256-of-machine-id-hostname-os-arch>",
+    "machine_id": "<sha256-of-os-machine-id-hostname-os-arch>",
+    "legacy_machine_id": "<optional-pre-hardware-id-sha256-on-macos-windows>",
     "machine_label": "linux-amd64",
     "cli_version": "0.2.0"
   }
   ```
 - **Rate limit:** Token bucket per IP (e.g., 10 req/min) to prevent brute-force key guessing.
-- **Validation:** Checks license exists (with optional Polar validation fallback if configured), is unrevoked and unexpired, and `COUNT(activations) < max_activations` (idempotent `last_seen_at` update if `machine_id` already activated).
-- **Response (`200 OK`):** Signed offline `gs1.<payload>.<sig>` token + metadata; `gitspend license activate` verifies the signature locally before writing `~/.config/gitspend/license.json`:
+- **Validation & Legacy Slot Migration:** Checks license exists (with optional Polar validation fallback if configured), is unrevoked and unexpired, and enforces `max_activations`:
+  - If `(license_id, machine_id)` is already activated, refreshes `last_seen_at`, `machine_label`, and `cli_version` idempotently.
+  - If `(license_id, machine_id)` is not present and a distinct `legacy_machine_id` (sent by upgraded macOS/Windows CLIs migrating from the earlier empty-OS-ID hash to `IOPlatformUUID` / `MachineGuid`) matches an existing `(license_id, legacy_machine_id)` row, the server migrates that activation row **in place** to `machine_id` without consuming an extra slot—even when all slots are full (e.g., `5/5`)—and mints a fresh `gs1.` token bound to the new `machine_id`.
+  - Otherwise, requires `COUNT(activations) < max_activations` before inserting a new activation row.
+  - **Server-version note:** `legacy_machine_id` is processed only by upgraded `gitspend-api` servers; older server builds ignore unknown JSON fields during `json.Unmarshal` and do not perform in-place legacy slot migration.
+- **Response (`200 OK`):** Signed offline `gs1.<payload>.<sig>` token + metadata; `gitspend license activate` verifies the signature and `machine_id` binding locally before writing `~/.config/gitspend/license.json` (storing only the device-bound signed token `key` and `algorithm`, omitting the raw master `license_key`):
   ```json
   {
     "key": "gs1.<base64url-claims>.<base64url-ed25519-sig>",
-    "algorithm": "ed25519",
-    "license_key": "GSP-PRO-XXXX-XXXX-XXXX"
+    "algorithm": "ed25519"
   }
   ```
-  *(Decoded `Claims` JSON payload contains `license_id`, `tier`, `holder`, `issued_at`, `expires_at`, and `features` matching `internal/license/license.go`.)*
+  *(Decoded `Claims` JSON payload contains `license_id`, `tier`, `holder`, `machine_id`, `issued_at`, `expires_at`, and `features` matching `internal/license/license.go`.)*
 - **Error codes:** `400` malformed JSON, `403` revoked/expired key, `404` unknown key, `409` activation limit reached (`5/5` machines — release a slot with `gitspend license deactivate` or `gitspend-admin`), `429` rate limited.
 
 #### `POST /v1/licenses/deactivate`
-- Frees a slot when a developer retires a laptop or rotates a CI runner (`{license_key, machine_id}`); `gitspend license deactivate` deletes the matching server activation and removes `~/.config/gitspend/license.json`.
+- Frees a slot when a developer retires a laptop or rotates a CI runner:
+  - **Signed device token path (`{token, machine_id, legacy_machine_id?}`):** Verifies the Ed25519 signature (allowing expired tokens so expired devices can still release slots), requires non-empty `license_id` and `machine_id` claims, checks constant-time equality of `claims.MachineID` against either `machine_id` or non-empty `legacy_machine_id` (`403` on mismatch or unbound token), and deletes the exact token-bound `(license_id, claims.MachineID)` slot.
+  - **License key fallback path (`{license_key, machine_id, legacy_machine_id?}`):** Attempts to delete `(license_id, machine_id)` and, if no row matched and `legacy_machine_id` is distinct, falls back to deleting `(license_id, legacy_machine_id)`.
+- **CLI `deactivated: false` behavior:** When the server returns `200 OK` with `"deactivated": false` (meaning no active server slot matched this machine's fingerprint), `gitspend license deactivate` **does not** report success and **does not** delete `~/.config/gitspend/license.json`. It exits with an error noting that no server slot was released and points to recovery via `gitspend license deactivate --key-stdin` or `gitspend-admin` so server slots are never silently stranded.
+- **Server-version note:** `legacy_machine_id` fallback requires an upgraded `gitspend-api` server; older builds ignore the field and may return `403` (legacy token) or `deactivated: false` (key fallback).
 
 #### `POST /v1/waitlist` *(Team Sync pre-launch capture)*
 - Enforces `8 KB` body limit, validates email (`net/mail.ParseAddress`) + `team_size` (`2-5`, `6-15`, `16+`), checks `website` honeypot field (returns `200 {"status":"ok"}` silently without writing if non-empty), rate-limits per IP, and upserts `(email, team_size, source)` into SQLite `waitlist`.
 
+### Rollout Order (API Before CLI — Required for Legacy Slot Migration)
+Upgraded macOS/Windows CLIs include optional `legacy_machine_id` in `/v1/licenses/activate` and `/v1/licenses/deactivate` requests. Older `gitspend-api` builds ignore unknown JSON fields during `json.Unmarshal` and do not perform in-place legacy slot migration—so releasing the new CLI before upgrading `gitspend-api` can trigger `409 Conflict` on full (`1/1` or `5/5`) legacy licenses or `deactivated: false` on legacy slots.
+
+Always deploy in this order:
+1. **Deploy `gitspend-api` first** on the VPS and restart `gitspend-api.service`.
+2. **Run post-deploy smoke checks:** confirm `GET /healthz` returns `200 OK` (`"db":"ok"`) and verify a non-production/test activation or migration check succeeds before publishing CLI binaries.
+3. **Publish the upgraded `gitspend` CLI release** only after the upgraded `gitspend-api` is live.
+
 ### Offline Verification Contract in `gitspend` CLI
 1. Check `GITSPEND_LICENSE_KEY` environment variable first (for CI/GitHub Actions), then `~/.config/gitspend/license.json`.
-2. Verify Ed25519 signature against the compiled-in public key in `internal/license/`.
-3. If `expires_at != null` (monthly subscription), check local clock + 14-day grace window before prompting refresh.
-4. **No phone-home on normal CLI runs:** `scan`, `repos`, `waste`, `pr`, `tui`, `serve`, `export`, and `guard` work completely offline in air-gapped or restrictive corporate environments.
+2. Verify the Ed25519 signature against the compiled-in public key in `internal/license/`.
+3. Enforce device binding when `claims.MachineID` is present:
+   - **macOS & Windows offline upgrade compatibility:** `license.MachineIDs()` includes both the hardware-backed `MachineID()` (`IOPlatformUUID` on macOS, `MachineGuid` on Windows) and the pre-hardware-ID `LegacyMachineID()` (when distinct) so previously cached offline tokens keep working seamlessly across CLI upgrades without requiring network re-activation.
+   - **Linux strict binding:** Because Linux already used `/etc/machine-id`, `MachineIDs()` returns only `[MachineID()]` so Linux machine binding is never weakened.
+4. If `expires_at != null` (monthly subscription), check local clock before prompting refresh.
+5. **No phone-home on normal CLI runs:** `scan`, `repos`, `waste`, `pr`, `tui`, `serve`, `export`, and `guard` work completely offline in air-gapped or restrictive corporate environments.
 
 ---
 

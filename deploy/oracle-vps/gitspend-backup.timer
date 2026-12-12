@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily online SQLite backup timer for gitspend-api
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 UTC
+RandomizedDelaySec=15m
+Persistent=true
+Unit=gitspend-backup.service
+
+[Install]
+WantedBy=timers.target

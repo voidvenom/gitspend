@@ -93,7 +93,13 @@ func (s *Server) handleAdminListLicenses(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	items, err := s.store.ListLicenses(r.Context(), q, status)
+	limit, offset, err := parsePaginationParams(r, defaultListLimit, maxListLimit)
+	if err != nil {
+		writeErrorJSON(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	items, total, err := s.store.ListLicenses(r.Context(), q, status, limit, offset)
 	if err != nil {
 		s.logger.Error("admin list licenses failed", slog.String("err", err.Error()))
 		writeErrorJSON(w, http.StatusInternalServerError, "failed to list licenses")
@@ -101,6 +107,7 @@ func (s *Server) handleAdminListLicenses(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
+	setPaginationHeaders(w, total, limit, offset)
 	writeJSON(w, http.StatusOK, items)
 }
 
@@ -460,7 +467,13 @@ func (s *Server) handleAdminEvents(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleAdminWaitlist(w http.ResponseWriter, r *http.Request) {
-	items, err := s.store.ListWaitlist(r.Context())
+	limit, offset, err := parsePaginationParams(r, defaultListLimit, maxListLimit)
+	if err != nil {
+		writeErrorJSON(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	items, total, err := s.store.ListWaitlist(r.Context(), limit, offset)
 	if err != nil {
 		s.logger.Error("admin list waitlist failed", slog.String("err", err.Error()))
 		writeErrorJSON(w, http.StatusInternalServerError, "failed to load waitlist")
@@ -468,36 +481,100 @@ func (s *Server) handleAdminWaitlist(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	setPaginationHeaders(w, total, limit, offset)
 	writeJSON(w, http.StatusOK, items)
 }
 
 func (s *Server) handleAdminWaitlistCSV(w http.ResponseWriter, r *http.Request) {
-	items, err := s.store.ListWaitlist(r.Context())
+	limit, offset, err := parsePaginationParams(r, defaultCSVLimit, maxCSVLimit)
 	if err != nil {
-		s.logger.Error("admin waitlist csv failed", slog.String("err", err.Error()))
-		writeErrorJSON(w, http.StatusInternalServerError, "failed to load waitlist")
-
+		writeErrorJSON(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
-	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
-	w.Header().Set("Content-Disposition", `attachment; filename="waitlist.csv"`)
-	w.WriteHeader(http.StatusOK)
-
 	cw := csv.NewWriter(w)
-	_ = cw.Write([]string{"id", "email", "team_size", "source", "created_at"})
+	started := false
 
-	for _, item := range items {
-		_ = cw.Write([]string{
+	ensureHeader := func() error {
+		if started {
+			return nil
+		}
+
+		started = true
+		w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+		w.Header().Set("Content-Disposition", `attachment; filename="waitlist.csv"`)
+		w.WriteHeader(http.StatusOK)
+
+		return cw.Write([]string{"id", "email", "team_size", "source", "created_at"})
+	}
+
+	streamErr := s.store.StreamWaitlist(r.Context(), limit, offset, func(item WaitlistEntry) error {
+		if err := ensureHeader(); err != nil {
+			return err
+		}
+
+		return cw.Write([]string{
 			strconv.FormatInt(item.ID, 10),
 			sanitizeCSVCell(item.Email),
 			sanitizeCSVCell(item.TeamSize),
 			sanitizeCSVCell(item.Source),
 			sanitizeCSVCell(item.CreatedAt),
 		})
+	})
+	if streamErr != nil {
+		if !started {
+			s.logger.Error("admin waitlist csv failed", slog.String("err", streamErr.Error()))
+			writeErrorJSON(w, http.StatusInternalServerError, "failed to load waitlist")
+
+			return
+		}
+
+		s.logger.Error("admin waitlist csv write failed", slog.String("err", streamErr.Error()))
+
+		return
+	}
+
+	if err := ensureHeader(); err != nil {
+		s.logger.Error("admin waitlist csv header failed", slog.String("err", err.Error()))
+		return
 	}
 
 	cw.Flush()
+
+	if err := cw.Error(); err != nil {
+		s.logger.Error("admin waitlist csv flush failed", slog.String("err", err.Error()))
+	}
+}
+
+func parsePaginationParams(r *http.Request, defLimit, maxLimit int) (int, int, error) {
+	limit := defLimit
+	offset := 0
+
+	if raw := strings.TrimSpace(r.URL.Query().Get("limit")); raw != "" {
+		v, err := strconv.Atoi(raw)
+		if err != nil || v <= 0 {
+			return 0, 0, errors.New("limit must be a positive integer")
+		}
+
+		limit = min(v, maxLimit)
+	}
+
+	if raw := strings.TrimSpace(r.URL.Query().Get("offset")); raw != "" {
+		v, err := strconv.Atoi(raw)
+		if err != nil || v < 0 {
+			return 0, 0, errors.New("offset must be a non-negative integer")
+		}
+
+		offset = v
+	}
+
+	return limit, offset, nil
+}
+
+func setPaginationHeaders(w http.ResponseWriter, total, limit, offset int) {
+	w.Header().Set("X-Total-Count", strconv.Itoa(total))
+	w.Header().Set("X-Limit", strconv.Itoa(limit))
+	w.Header().Set("X-Offset", strconv.Itoa(offset))
 }
 
 func sanitizeCSVCell(s string) string {

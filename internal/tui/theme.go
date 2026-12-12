@@ -5,10 +5,10 @@ import (
 	"os"
 	"slices"
 	"strings"
-	"unicode"
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/voidvenom/gitspend/internal/model"
+	"github.com/voidvenom/gitspend/internal/sanitize"
 )
 
 const (
@@ -320,42 +320,7 @@ func (t theme) sparkline(values []float64, maxBars int) string {
 // sanitizeText removes terminal control characters and collapses whitespace
 // so untrusted repo/branch/title metadata cannot inject escape sequences or newlines.
 func sanitizeText(s string) string {
-	if s == "" {
-		return ""
-	}
-
-	var b strings.Builder
-	b.Grow(len(s))
-
-	inCSI := false
-
-	for _, r := range s {
-		if r == '\x1b' {
-			inCSI = true
-			continue
-		}
-
-		if inCSI {
-			if (r >= 'A' && r <= 'Z') || (r >= 'a' && r <= 'z') || r == '~' {
-				inCSI = false
-			}
-
-			continue
-		}
-
-		if r == '\n' || r == '\r' || r == '\t' {
-			b.WriteByte(' ')
-			continue
-		}
-
-		if unicode.IsControl(r) {
-			continue
-		}
-
-		b.WriteRune(r)
-	}
-
-	return strings.TrimSpace(b.String())
+	return sanitize.Terminal(s)
 }
 
 // truncWidth truncates a plain string so its terminal display cell width is <= maxCells.

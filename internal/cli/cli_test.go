@@ -5,14 +5,18 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -128,6 +132,18 @@ func testDeps(sum model.ScanSummary, sessions []model.Session) cliDeps {
 
 func runCLI(deps cliDeps, args ...string) (string, string, error) {
 	return runCLIContext(context.Background(), deps, args...)
+}
+
+func runCLIWithStdin(deps cliDeps, stdin string, args ...string) (string, string, error) {
+	var outBuf, errBuf bytes.Buffer
+	cmd := newRootCmd(deps)
+	cmd.SetIn(strings.NewReader(stdin))
+	cmd.SetOut(&outBuf)
+	cmd.SetErr(&errBuf)
+	cmd.SetArgs(args)
+
+	err := cmd.ExecuteContext(context.Background())
+	return outBuf.String(), errBuf.String(), err
 }
 
 func runCLIContext(ctx context.Context, deps cliDeps, args ...string) (string, string, error) {
@@ -598,14 +614,23 @@ func TestLicenseActivateAndDeactivateCommands(t *testing.T) {
 			t.Errorf("expected Device Bound:  yes in status text:\n%s", statusText)
 		}
 
+		lf, found, readErr := license.ReadFile(cfgPath)
+		if readErr != nil || !found {
+			t.Fatalf("ReadFile(%s) = (%v, %v)", cfgPath, found, readErr)
+		}
+
+		if lf.LicenseKey != "" {
+			t.Fatalf("license.json must NOT persist master license_key, got %q", lf.LicenseKey)
+		}
+
 		t.Setenv(EnvAPIURL, srv.URL)
 		deactOut, _, deactErr := runCLI(deps, "license", "deactivate")
 		if deactErr != nil {
 			t.Fatalf("license deactivate failed: %v", deactErr)
 		}
 
-		if seenDeact.LicenseKey != "GSP-PRO-AAAA-BBBB-CCCC" || seenDeact.MachineID != license.MachineID() {
-			t.Fatalf("unexpected deactivate payload: %+v", seenDeact)
+		if seenDeact.Token != validTok || seenDeact.LicenseKey != "" || seenDeact.MachineID != license.MachineID() {
+			t.Fatalf("unexpected token-authenticated deactivate payload: %+v", seenDeact)
 		}
 
 		if !strings.Contains(deactOut, "deactivated") {
@@ -699,6 +724,80 @@ func TestLicenseActivateAndDeactivateCommands(t *testing.T) {
 		_, _, tlsErr := runCLI(deps, "license", "activate", "GSP-PRO-TEST", "--api", "http://api.example.com")
 		if tlsErr == nil || !strings.Contains(tlsErr.Error(), "non-TLS") {
 			t.Fatalf("expected non-TLS error for remote http URL, got: %v", tlsErr)
+		}
+
+		_, _, credErr := runCLI(deps, "license", "activate", "GSP-PRO-TEST", "--api", "https://user:pass@api.example.com")
+		if credErr == nil || !strings.Contains(credErr.Error(), "invalid license API URL") {
+			t.Fatalf("expected credentialed URL rejection, got: %v", credErr)
+		}
+	})
+
+	t.Run("supports --key-stdin and GITSPEND_ACTIVATION_KEY and rejects HTTP redirects", func(t *testing.T) {
+		var seenAct activateRequest
+		var seenDeact deactivateRequest
+		var redirectTargetHits atomic.Int32
+
+		redirTarget := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			redirectTargetHits.Add(1)
+			w.WriteHeader(http.StatusOK)
+		}))
+		defer redirTarget.Close()
+
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			raw, _ := io.ReadAll(r.Body)
+			switch r.URL.Path {
+			case "/redir/v1/licenses/activate":
+				http.Redirect(w, r, redirTarget.URL, http.StatusTemporaryRedirect)
+			case "/v1/licenses/activate":
+				_ = json.Unmarshal(raw, &seenAct)
+				w.Header().Set("Content-Type", "application/json")
+				_ = json.NewEncoder(w).Encode(activateAPIResponse{Key: validTok, Algorithm: "ed25519", Tier: "pro", ActivationsUsed: 1, MaxActivations: 5})
+			case "/v1/licenses/deactivate":
+				_ = json.Unmarshal(raw, &seenDeact)
+				w.Header().Set("Content-Type", "application/json")
+				_ = json.NewEncoder(w).Encode(deactivateAPIResponse{Status: "ok", Deactivated: true, ActivationsUsed: 0})
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		defer srv.Close()
+
+		cfgPath := filepath.Join(t.TempDir(), "license.json")
+		deps := testDeps(sum, sessions)
+		deps.licenseOpts = license.Options{ConfigPath: cfgPath, Verifier: verifier, DisableEnv: true}
+
+		if _, _, err := runCLIWithStdin(deps, "GSP-PRO-STDIN-0001\n", "license", "activate", "--key-stdin", "--api", srv.URL); err != nil {
+			t.Fatalf("activate --key-stdin failed: %v", err)
+		}
+		if seenAct.LicenseKey != "GSP-PRO-STDIN-0001" {
+			t.Fatalf("expected stdin key, got %q", seenAct.LicenseKey)
+		}
+
+		lf, found, err := license.ReadFile(cfgPath)
+		if err != nil || !found || lf.LicenseKey != "" {
+			t.Fatalf("expected saved license.json without license_key, got (%+v, %v, %v)", lf, found, err)
+		}
+
+		if _, _, err := runCLIWithStdin(deps, "GSP-PRO-STDIN-0001\n", "license", "deactivate", "--key-stdin", "--api", srv.URL); err != nil {
+			t.Fatalf("deactivate --key-stdin failed: %v", err)
+		}
+		if seenDeact.LicenseKey != "GSP-PRO-STDIN-0001" {
+			t.Fatalf("expected deactivate stdin key, got %q", seenDeact.LicenseKey)
+		}
+
+		t.Setenv(EnvActivationKey, "GSP-PRO-ENV-0002")
+		if _, _, err := runCLIWithStdin(deps, "", "license", "activate", "--api", srv.URL); err != nil {
+			t.Fatalf("activate via %s failed: %v", EnvActivationKey, err)
+		}
+		if seenAct.LicenseKey != "GSP-PRO-ENV-0002" {
+			t.Fatalf("expected env activation key, got %q", seenAct.LicenseKey)
+		}
+
+		if _, _, err := runCLIWithStdin(deps, "GSP-PRO-REDIR-0003\n", "license", "activate", "--key-stdin", "--api", srv.URL+"/redir"); err == nil {
+			t.Fatal("expected HTTP redirect error during activate")
+		}
+		if redirectTargetHits.Load() != 0 {
+			t.Fatalf("redirect target received %d requests, want 0", redirectTargetHits.Load())
 		}
 	})
 }
@@ -801,4 +900,613 @@ func TestPricingCommandsOfflineEmbeddedCatalog(t *testing.T) {
 			t.Errorf("unexpected sync output: %+v", got)
 		}
 	})
+}
+
+// TEST-ONLY, NON-PRODUCTION golden constants for CLI legacy MachineID & deactivation tests.
+// Never use these test values in production builds or real user licenses.
+const (
+	goldenTestOnlyCLISeedPubB64 = "fi0lMgIF8uvw8kNqmWY+8jih+Ogqg2onuuNz8jnO9+k="
+	goldenCLILegacyMacID        = "7a83483e0a223c68558684cc2d7bd73b3a11def9b2a4e540219b3fb7b25945d9"
+	goldenCLIUpgradedMacID      = "2e80984230bde05af12a37c5326650e79252b390f697b698a25c0fb81f711433"
+	goldenCLILegacyMacToken     = "gs1.eyJsaWNlbnNlX2lkIjoibGljX21hY19sZWdhY3kiLCJ0aWVyIjoicHJvIiwiaG9sZGVyIjoibWFjQGV4YW1wbGUuY29tIiwibWFjaGluZV9pZCI6IjdhODM0ODNlMGEyMjNjNjg1NTg2ODRjYzJkN2JkNzNiM2ExMWRlZjliMmE0ZTU0MDIxOWIzZmI3YjI1OTQ1ZDkiLCJpc3N1ZWRfYXQiOiIyMDI2LTEyLTExVDEyOjAwOjAwWiJ9.smUmpX9s3IHSVzMuaKaXugPdO0jeOxu5IJ34fNZUJB1fpOdK6DMC5sdfndfZGYC6WhdKFjsPifsfkEUSHu3ICw"
+	goldenCLIUpgradedMacToken   = "gs1.eyJsaWNlbnNlX2lkIjoibGljX21hY191cGdyYWRlIiwidGllciI6InBybyIsImhvbGRlciI6Im0qKipAZXhhbXBsZS5jb20iLCJtYWNoaW5lX2lkIjoiMmU4MDk4NDIzMGJkZTA1YWYxMmEzN2M1MzI2NjUwZTc5MjUyYjM5MGY2OTdiNjk4YTI1YzBmYjgxZjcxMTQzMyIsImlzc3VlZF9hdCI6IjIwMjYtMTItMTFUMTI6MDA6MDBaIn0.mrqCMVkxMHe2tp7MSiYPayJc-Qifx1b_kLRxb4DCi6JeQWCqOW8bA-E1L-hyRjlYnLCoNYeh_aXauTiRcgT7Aw"
+)
+
+func TestLicenseCLILegacyMachineIDAndDeactivatedFalse(t *testing.T) {
+	sum, sessions := cliTestFixture()
+
+	pub, err := base64.StdEncoding.DecodeString(goldenTestOnlyCLISeedPubB64)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	verifier, err := license.NewEd25519Verifier(pub)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Run("sends legacy_machine_id on activate and deactivate when distinct", func(t *testing.T) {
+		var seenAct activateRequest
+		var seenDeact deactivateRequest
+
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			raw, readErr := io.ReadAll(r.Body)
+			if readErr != nil {
+				t.Fatalf("read body: %v", readErr)
+			}
+
+			switch r.URL.Path {
+			case "/v1/licenses/activate":
+				if uErr := json.Unmarshal(raw, &seenAct); uErr != nil {
+					t.Fatalf("unmarshal activate: %v", uErr)
+				}
+
+				_ = json.NewEncoder(w).Encode(activateAPIResponse{
+					Key:             goldenCLIUpgradedMacToken,
+					Algorithm:       "ed25519",
+					Tier:            "pro",
+					ActivationsUsed: 1,
+					MaxActivations:  1,
+				})
+			case "/v1/licenses/deactivate":
+				if uErr := json.Unmarshal(raw, &seenDeact); uErr != nil {
+					t.Fatalf("unmarshal deactivate: %v", uErr)
+				}
+
+				_ = json.NewEncoder(w).Encode(deactivateAPIResponse{
+					Status:          "ok",
+					Deactivated:     true,
+					ActivationsUsed: 0,
+				})
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		defer srv.Close()
+
+		cfgPath := filepath.Join(t.TempDir(), "license.json")
+		deps := testDeps(sum, sessions)
+		deps.licenseOpts = license.Options{
+			ConfigPath:      cfgPath,
+			MachineID:       goldenCLIUpgradedMacID,
+			LegacyMachineID: goldenCLILegacyMacID,
+			Verifier:        verifier,
+			DisableEnv:      true,
+		}
+
+		if _, _, err := runCLIWithStdin(deps, "GSP-PRO-UPGRADE-1\n", "license", "activate", "--key-stdin", "--api", srv.URL); err != nil {
+			t.Fatalf("activate failed: %v", err)
+		}
+
+		if seenAct.MachineID != goldenCLIUpgradedMacID || seenAct.LegacyMachineID != goldenCLILegacyMacID {
+			t.Fatalf("activate payload = %+v, want machine_id=%s legacy_machine_id=%s", seenAct, goldenCLIUpgradedMacID, goldenCLILegacyMacID)
+		}
+
+		if _, _, err := runCLI(deps, "license", "deactivate", "--api", srv.URL); err != nil {
+			t.Fatalf("deactivate failed: %v", err)
+		}
+
+		if seenDeact.MachineID != goldenCLIUpgradedMacID || seenDeact.LegacyMachineID != goldenCLILegacyMacID || seenDeact.Token != goldenCLIUpgradedMacToken {
+			t.Fatalf("deactivate payload = %+v, want machine_id=%s legacy_machine_id=%s", seenDeact, goldenCLIUpgradedMacID, goldenCLILegacyMacID)
+		}
+	})
+
+	t.Run("deactivated=false returns error and preserves local license.json", func(t *testing.T) {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(deactivateAPIResponse{
+				Status:          "ok",
+				Deactivated:     false,
+				ActivationsUsed: 2,
+			})
+		}))
+		defer srv.Close()
+
+		cfgPath := filepath.Join(t.TempDir(), "license.json")
+		if err := license.SaveFile(cfgPath, license.File{Key: goldenCLIUpgradedMacToken, Algorithm: "ed25519"}); err != nil {
+			t.Fatalf("SaveFile: %v", err)
+		}
+
+		deps := testDeps(sum, sessions)
+		deps.licenseOpts = license.Options{
+			ConfigPath:      cfgPath,
+			MachineID:       goldenCLIUpgradedMacID,
+			LegacyMachineID: goldenCLILegacyMacID,
+			Verifier:        verifier,
+			DisableEnv:      true,
+		}
+
+		out, _, err := runCLI(deps, "license", "deactivate", "--api", srv.URL)
+		if err == nil {
+			t.Fatalf("expected error when server returns deactivated=false (stdout=%q)", out)
+		}
+
+		if out != "" {
+			t.Errorf("expected empty stdout on deactivated=false failure, got %q", out)
+		}
+
+		msg := err.Error()
+		for _, want := range []string{"no active server slot matched", "kept local license file", "--key-stdin", "gitspend-admin"} {
+			if !strings.Contains(msg, want) {
+				t.Errorf("deactivated=false error missing %q: %q", want, msg)
+			}
+		}
+
+		lf, found, readErr := license.ReadFile(cfgPath)
+		if readErr != nil || !found || lf.Key != goldenCLIUpgradedMacToken {
+			t.Fatalf("expected local license.json to be preserved intact, got (%+v, %v, %v)", lf, found, readErr)
+		}
+	})
+
+	t.Run("offline status and deactivate accept frozen golden legacy token on upgraded machine", func(t *testing.T) {
+		var seenDeact deactivateRequest
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			raw, _ := io.ReadAll(r.Body)
+			_ = json.Unmarshal(raw, &seenDeact)
+			_ = json.NewEncoder(w).Encode(deactivateAPIResponse{
+				Status:          "ok",
+				Deactivated:     true,
+				ActivationsUsed: 0,
+			})
+		}))
+		defer srv.Close()
+
+		cfgPath := filepath.Join(t.TempDir(), "license.json")
+		if err := license.SaveFile(cfgPath, license.File{Key: goldenCLILegacyMacToken, Algorithm: "ed25519"}); err != nil {
+			t.Fatalf("SaveFile: %v", err)
+		}
+
+		deps := testDeps(sum, sessions)
+		deps.licenseOpts = license.Options{
+			ConfigPath:      cfgPath,
+			MachineID:       goldenCLIUpgradedMacID,
+			LegacyMachineID: goldenCLILegacyMacID,
+			Verifier:        verifier,
+			Now:             func() time.Time { return time.Date(2026, 12, 12, 12, 0, 0, 0, time.UTC) },
+			DisableEnv:      true,
+		}
+
+		statusOut, _, stErr := runCLI(deps, "license", "status", "--json")
+		if stErr != nil {
+			t.Fatalf("license status failed on golden legacy token: %v", stErr)
+		}
+
+		var st license.Status
+		if uErr := json.Unmarshal([]byte(statusOut), &st); uErr != nil {
+			t.Fatalf("unmarshal status: %v", uErr)
+		}
+
+		if !st.Active || !st.DeviceBound || st.LicenseID != "lic_mac_legacy" {
+			t.Fatalf("expected upgraded CLI to accept golden legacy token offline, got: %+v", st)
+		}
+
+		if _, _, deErr := runCLI(deps, "license", "deactivate", "--api", srv.URL); deErr != nil {
+			t.Fatalf("deactivate with golden legacy token failed: %v", deErr)
+		}
+
+		if seenDeact.Token != goldenCLILegacyMacToken || seenDeact.MachineID != goldenCLIUpgradedMacID || seenDeact.LegacyMachineID != goldenCLILegacyMacID {
+			t.Fatalf("unexpected legacy deactivate payload: %+v", seenDeact)
+		}
+	})
+}
+
+func TestLicenseURLRedactionInErrorsAndHTTPClient(t *testing.T) {
+	const (
+		passMarker  = "SECRET_PASS_MARKER"
+		queryMarker = "SECRET_QUERY_MARKER"
+	)
+
+	t.Run("redactURLForError unit cases", func(t *testing.T) {
+		cases := []struct {
+			name        string
+			raw         string
+			wantContain []string
+			wantAbsent  []string
+		}{
+			{
+				name:        "clean URL preserved without redacted marker",
+				raw:         "https://api.example.com:8443/v1/licenses",
+				wantContain: []string{"https://api.example.com:8443/v1/licenses"},
+				wantAbsent:  []string{"[redacted]"},
+			},
+			{
+				name:        "userinfo and query redacted while host kept",
+				raw:         "https://user:" + passMarker + "@api.example.com:8443/base?token=" + queryMarker + "#frag",
+				wantContain: []string{"https://api.example.com:8443/base", "[redacted]"},
+				wantAbsent:  []string{passMarker, queryMarker, "user:", "#frag"},
+			},
+			{
+				name:        "unparseable URL returns malformed placeholder without secrets",
+				raw:         "https://user:" + passMarker,
+				wantContain: []string{"(malformed URL)"},
+				wantAbsent:  []string{passMarker},
+			},
+		}
+
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				got := redactURLForError(tc.raw)
+				for _, want := range tc.wantContain {
+					if !strings.Contains(got, want) {
+						t.Errorf("redactURLForError(%q) = %q, missing %q", tc.raw, got, want)
+					}
+				}
+
+				for _, bad := range tc.wantAbsent {
+					if strings.Contains(got, bad) {
+						t.Errorf("redactURLForError(%q) = %q, leaked %q", tc.raw, got, bad)
+					}
+				}
+			})
+		}
+	})
+
+	t.Run("CLI errors never leak userinfo or query markers while keeping safe host", func(t *testing.T) {
+		sum, sessions := cliTestFixture()
+		deps := testDeps(sum, sessions)
+
+		badURLs := []struct {
+			raw      string
+			wantHost string
+		}{
+			{
+				raw:      "https://user:" + passMarker + "@api.example.com/v1?token=" + queryMarker,
+				wantHost: "api.example.com",
+			},
+			{
+				raw:      "http://api.example.com/v1?token=" + queryMarker,
+				wantHost: "api.example.com",
+			},
+			{
+				raw:      "https://api.example.com:8443/base?secret=" + queryMarker + "#frag",
+				wantHost: "api.example.com:8443",
+			},
+			{
+				raw:      "https://user:" + passMarker,
+				wantHost: "(malformed URL)",
+			},
+		}
+
+		for _, tc := range badURLs {
+			out, errOut, err := runCLIWithStdin(deps, "GSP-PRO-TEST-KEY\n", "license", "activate", "--key-stdin", "--api", tc.raw)
+			if err == nil {
+				t.Fatalf("expected error for --api %q", tc.raw)
+			}
+
+			combined := out + "\n" + errOut + "\n" + err.Error()
+			if strings.Contains(combined, passMarker) || strings.Contains(combined, queryMarker) {
+				t.Fatalf("CLI leaked secret marker for URL %q in output/error: %q", tc.raw, combined)
+			}
+
+			if !strings.Contains(err.Error(), tc.wantHost) {
+				t.Errorf("expected safe host %q in error %q", tc.wantHost, err.Error())
+			}
+		}
+	})
+
+	t.Run("postLicenseJSON sanitizes *url.Error on dial failure, parse error, and redirect target", func(t *testing.T) {
+		// 1. Dial error against closed localhost port with embedded userinfo & query secrets.
+		var lc net.ListenConfig
+		ln, err := lc.Listen(t.Context(), "tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatalf("net.Listen: %v", err)
+		}
+		closedAddr := ln.Addr().String()
+		_ = ln.Close()
+
+		var resp activateAPIResponse
+		dialErr := postLicenseJSON(
+			t.Context(),
+			"http://user:"+passMarker+"@"+closedAddr+"/v1/licenses/activate?api_key="+queryMarker,
+			activateRequest{LicenseKey: "GSP-PRO-DIAL"},
+			&resp,
+		)
+		if dialErr == nil {
+			t.Fatal("expected dial error against closed localhost port")
+		}
+
+		if strings.Contains(dialErr.Error(), passMarker) || strings.Contains(dialErr.Error(), queryMarker) {
+			t.Fatalf("postLicenseJSON dial error leaked secret marker: %q", dialErr.Error())
+		}
+
+		if !strings.Contains(dialErr.Error(), closedAddr) || !strings.Contains(dialErr.Error(), "[redacted]") {
+			t.Errorf("expected safe host %s and [redacted] in dial error, got: %q", closedAddr, dialErr.Error())
+		}
+
+		// 2. Parse error in NewRequestWithContext must not echo secret.
+		parseErr := postLicenseJSON(t.Context(), "https://user:"+passMarker, activateRequest{}, &resp)
+		if parseErr == nil {
+			t.Fatal("expected parse error for malformed endpoint")
+		}
+
+		if strings.Contains(parseErr.Error(), passMarker) {
+			t.Fatalf("postLicenseJSON parse error leaked secret marker: %q", parseErr.Error())
+		}
+
+		// 3. Redirect target containing userinfo + query secrets must be redacted end-to-end through CLI.
+		redirSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			http.Redirect(w, r, "https://user:"+passMarker+"@redir.example.com/hook?token="+queryMarker, http.StatusTemporaryRedirect)
+		}))
+		defer redirSrv.Close()
+
+		sum, sessions := cliTestFixture()
+		deps := testDeps(sum, sessions)
+
+		out, errOut, redirErr := runCLIWithStdin(deps, "GSP-PRO-REDIR-SEC\n", "license", "activate", "--key-stdin", "--api", redirSrv.URL)
+		if redirErr == nil {
+			t.Fatal("expected redirect error")
+		}
+
+		combined := out + "\n" + errOut + "\n" + redirErr.Error()
+		if strings.Contains(combined, passMarker) || strings.Contains(combined, queryMarker) {
+			t.Fatalf("redirect error leaked secret marker: %q", combined)
+		}
+
+		if !strings.Contains(redirErr.Error(), "redir.example.com") || !strings.Contains(redirErr.Error(), "[redacted]") {
+			t.Errorf("expected safe redirect host and [redacted] in error, got: %q", redirErr.Error())
+		}
+	})
+}
+
+func TestLicenseTTYHelpersAndPipeSeparation(t *testing.T) {
+	// Non-TTY pipe *os.File must NOT be classified as a terminal.
+	pr, pw, err := os.Pipe()
+	if err != nil {
+		t.Fatalf("os.Pipe: %v", err)
+	}
+	defer func() {
+		_ = pr.Close()
+		_ = pw.Close()
+	}()
+
+	if isTerminalFile(pr) {
+		t.Fatal("os.Pipe read end must not be detected as terminal")
+	}
+
+	if isTerminalFile(nil) {
+		t.Fatal("nil file must not be detected as terminal")
+	}
+
+	if _, ok := interactiveFile(pr); ok {
+		t.Fatal("interactiveFile(pipe) must be false")
+	}
+
+	// readInteractiveKeyLine handles CRLF, EOF, empty input, and enforces maxActivationKeyBytes.
+	if key, err := readInteractiveKeyLine(strings.NewReader("  GSP-PRO-TTY-1234 \r\nignored")); err != nil || key != "GSP-PRO-TTY-1234" {
+		t.Fatalf("readInteractiveKeyLine CRLF = (%q, %v), want GSP-PRO-TTY-1234", key, err)
+	}
+
+	if key, err := readInteractiveKeyLine(strings.NewReader("GSP-PRO-EOF-ONLY")); err != nil || key != "GSP-PRO-EOF-ONLY" {
+		t.Fatalf("readInteractiveKeyLine EOF = (%q, %v), want GSP-PRO-EOF-ONLY", key, err)
+	}
+
+	if _, err := readInteractiveKeyLine(strings.NewReader("\n")); err == nil {
+		t.Fatal("expected error for empty interactive line")
+	}
+
+	oversized := strings.Repeat("A", maxActivationKeyBytes+10) + "\n"
+	if _, err := readInteractiveKeyLine(strings.NewReader(oversized)); err == nil {
+		t.Fatal("expected error for oversized interactive key")
+	}
+}
+
+func TestInteractiveKeyFailClosedAndRestoreErrors(t *testing.T) {
+	t.Run("unsupported echo fails closed without printing prompt or reading stdin", func(t *testing.T) {
+		pr, pw, err := os.Pipe()
+		if err != nil {
+			t.Fatalf("os.Pipe: %v", err)
+		}
+		defer func() {
+			_ = pr.Close()
+			_ = pw.Close()
+		}()
+
+		const untouchedSecret = "GSP-PRO-SHOULD-NOT-BE-READ\n"
+		if _, wErr := io.WriteString(pw, untouchedSecret); wErr != nil {
+			t.Fatalf("write pipe: %v", wErr)
+		}
+		_ = pw.Close()
+
+		var errOut bytes.Buffer
+		readerDone := make(chan struct{})
+		disableUnsupported := func(*os.File) (func() error, error) {
+			return nil, errEchoUnsupported
+		}
+
+		key, keyErr := readInteractiveKeyWith(t.Context(), pr, &errOut, disableUnsupported, readerDone)
+		if key != "" || !errors.Is(keyErr, errEchoUnsupported) {
+			t.Fatalf("readInteractiveKeyWith = (%q, %v), want empty key and errEchoUnsupported", key, keyErr)
+		}
+
+		msg := keyErr.Error()
+		if !strings.Contains(msg, "--key-stdin") || !strings.Contains(msg, EnvActivationKey) {
+			t.Fatalf("expected --key-stdin and %s guidance in error, got: %q", EnvActivationKey, msg)
+		}
+
+		if errOut.Len() != 0 {
+			t.Fatalf("expected no prompt or warning output before failing closed, got: %q", errOut.String())
+		}
+
+		if strings.Contains(msg, "SHOULD-NOT-BE-READ") {
+			t.Fatalf("secret appeared in error: %q", msg)
+		}
+
+		// Pipe must remain completely unread.
+		remaining, rErr := io.ReadAll(pr)
+		if rErr != nil {
+			t.Fatalf("read remaining pipe: %v", rErr)
+		}
+
+		if string(remaining) != untouchedSecret {
+			t.Fatalf("stdin was unexpectedly read when echo masking was unsupported: got %q, want %q", string(remaining), untouchedSecret)
+		}
+	})
+
+	t.Run("normal read surfaces restore error without returning or leaking key", func(t *testing.T) {
+		pr, pw, err := os.Pipe()
+		if err != nil {
+			t.Fatalf("os.Pipe: %v", err)
+		}
+		defer func() {
+			_ = pr.Close()
+			_ = pw.Close()
+		}()
+
+		const secretKey = "GSP-PRO-SECRET-RESTORE-FAIL"
+		if _, wErr := io.WriteString(pw, secretKey+"\n"); wErr != nil {
+			t.Fatalf("write pipe: %v", wErr)
+		}
+		_ = pw.Close()
+
+		errSimulatedRestore := errors.New("simulated termios restore EIO")
+		var errOut bytes.Buffer
+		readerDone := make(chan struct{})
+
+		key, keyErr := readInteractiveKeyWith(t.Context(), pr, &errOut, func(*os.File) (func() error, error) {
+			return func() error { return errSimulatedRestore }, nil
+		}, readerDone)
+
+		if key != "" {
+			t.Fatalf("expected empty key when echo restore fails, got %q", key)
+		}
+
+		if !errors.Is(keyErr, errSimulatedRestore) || !strings.Contains(keyErr.Error(), "restoring terminal echo") {
+			t.Fatalf("expected wrapped restore error, got: %v", keyErr)
+		}
+
+		if strings.Contains(keyErr.Error(), secretKey) || strings.Contains(errOut.String(), secretKey) {
+			t.Fatalf("secret key leaked in restore error (%q) or stderr (%q)", keyErr.Error(), errOut.String())
+		}
+
+		select {
+		case <-readerDone:
+		case <-time.After(2 * time.Second):
+			t.Fatal("timed out waiting for reader goroutine to finish")
+		}
+	})
+
+	t.Run("EOF preserves both read error and restore error via errors.Join", func(t *testing.T) {
+		pr, pw, err := os.Pipe()
+		if err != nil {
+			t.Fatalf("os.Pipe: %v", err)
+		}
+		defer func() {
+			_ = pr.Close()
+			_ = pw.Close()
+		}()
+		_ = pw.Close()
+
+		errSimulatedRestore := errors.New("simulated EOF restore error")
+		var errOut bytes.Buffer
+		readerDone := make(chan struct{})
+
+		key, keyErr := readInteractiveKeyWith(t.Context(), pr, &errOut, func(*os.File) (func() error, error) {
+			return func() error { return errSimulatedRestore }, nil
+		}, readerDone)
+
+		if key != "" || keyErr == nil {
+			t.Fatalf("expected empty key and joined error, got (%q, %v)", key, keyErr)
+		}
+
+		if !errors.Is(keyErr, errSimulatedRestore) {
+			t.Fatalf("expected errors.Is(err, errSimulatedRestore) to hold, got: %v", keyErr)
+		}
+
+		if !strings.Contains(keyErr.Error(), "reading license key") || !strings.Contains(keyErr.Error(), "restoring terminal echo") {
+			t.Fatalf("expected both read failure and restore failure in joined error, got: %v", keyErr)
+		}
+
+		select {
+		case <-readerDone:
+		case <-time.After(2 * time.Second):
+			t.Fatal("timed out waiting for EOF reader goroutine")
+		}
+	})
+
+	t.Run("context cancel preserves context.Canceled and restore error without leaking goroutine", func(t *testing.T) {
+		pr, pw, err := os.Pipe()
+		if err != nil {
+			t.Fatalf("os.Pipe: %v", err)
+		}
+		defer func() {
+			_ = pr.Close()
+			_ = pw.Close()
+		}()
+
+		errSimulatedRestore := errors.New("simulated cancel restore error")
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+
+		var errOut syncPromptCapture
+		errOut.promptReady = make(chan struct{})
+		readerDone := make(chan struct{})
+
+		type result struct {
+			key string
+			err error
+		}
+		done := make(chan result, 1)
+
+		go func() {
+			key, kErr := readInteractiveKeyWith(ctx, pr, &errOut, func(*os.File) (func() error, error) {
+				return func() error { return errSimulatedRestore }, nil
+			}, readerDone)
+			done <- result{key: key, err: kErr}
+		}()
+
+		select {
+		case <-errOut.promptReady:
+		case <-time.After(2 * time.Second):
+			t.Fatal("timed out waiting for prompt before cancel")
+		}
+
+		cancel()
+
+		var res result
+		select {
+		case res = <-done:
+		case <-time.After(2 * time.Second):
+			t.Fatal("timed out waiting for readInteractiveKeyWith cancel return")
+		}
+
+		if res.key != "" || !errors.Is(res.err, context.Canceled) || !errors.Is(res.err, errSimulatedRestore) {
+			t.Fatalf("expected both context.Canceled and errSimulatedRestore, got (%q, %v)", res.key, res.err)
+		}
+
+		_ = pw.Close()
+		select {
+		case <-readerDone:
+		case <-time.After(2 * time.Second):
+			t.Fatal("timed out waiting for canceled reader goroutine exit")
+		}
+	})
+}
+
+type syncPromptCapture struct {
+	mu          sync.Mutex
+	buf         bytes.Buffer
+	promptReady chan struct{}
+	once        sync.Once
+}
+
+func (s *syncPromptCapture) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	n, err := s.buf.Write(p)
+	ready := bytes.Contains(s.buf.Bytes(), []byte("License key: "))
+	s.mu.Unlock()
+
+	if ready {
+		s.once.Do(func() { close(s.promptReady) })
+	}
+
+	return n, err
+}
+
+func (s *syncPromptCapture) String() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	return s.buf.String()
 }

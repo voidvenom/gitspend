@@ -5,10 +5,12 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -25,6 +27,16 @@ var (
 	ErrLicenseExpired = errors.New("license expired")
 	// ErrActivationLimitReached indicates all machine activation slots are occupied.
 	ErrActivationLimitReached = errors.New("activation limit reached")
+	// ErrWaitlistFull indicates the waitlist table reached its configured safety row cap.
+	ErrWaitlistFull = errors.New("waitlist capacity reached")
+)
+
+const (
+	defaultListLimit     = 200
+	maxListLimit         = 1000
+	defaultCSVLimit      = 10000
+	maxCSVLimit          = 50000
+	activationChunkLimit = 500
 )
 
 // Store manages persistent SQLite WAL storage for licenses, activations, webhooks, and waitlist signups.
@@ -135,7 +147,33 @@ func OpenStore(ctx context.Context, dbPath string) (*Store, error) {
 		return nil, err
 	}
 
+	if err := s.QuickCheck(ctx); err != nil {
+		_ = db.Close()
+		return nil, err
+	}
+
+	if !isMemoryDB(dbPath) && runtime.GOOS != "windows" {
+		if err := tightenSQLiteFilePerms(s.dbPath); err != nil {
+			_ = db.Close()
+			return nil, err
+		}
+	}
+
 	return s, nil
+}
+
+func tightenSQLiteFilePerms(dbPath string) error {
+	if err := os.Chmod(dbPath, 0o600); err != nil {
+		return fmt.Errorf("chmod sqlite db %s: %w", dbPath, err)
+	}
+
+	for _, suffix := range []string{"-wal", "-shm"} {
+		if err := os.Chmod(dbPath+suffix, 0o600); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("chmod sqlite companion %s: %w", dbPath+suffix, err)
+		}
+	}
+
+	return nil
 }
 
 // Close closes the underlying SQLite connection pool.
@@ -227,13 +265,18 @@ func (s *Store) initPragmasAndSchema(ctx context.Context) error {
 	return nil
 }
 
-// PingCheck verifies SQLite responsiveness and quick structural integrity for /healthz.
+// PingCheck verifies lightweight SQLite responsiveness for /healthz.
 func (s *Store) PingCheck(ctx context.Context) error {
 	var one int
 	if err := s.db.QueryRowContext(ctx, "SELECT 1").Scan(&one); err != nil {
 		return fmt.Errorf("select 1: %w", err)
 	}
 
+	return nil
+}
+
+// QuickCheck runs SQLite structural integrity verification on startup or maintenance.
+func (s *Store) QuickCheck(ctx context.Context) error {
 	var check string
 	if err := s.db.QueryRowContext(ctx, "PRAGMA quick_check").Scan(&check); err != nil {
 		return fmt.Errorf("pragma quick_check: %w", err)
@@ -321,10 +364,10 @@ func (s *Store) GetLicenseByID(ctx context.Context, id string) (License, error) 
 	return lic, nil
 }
 
-// ActivateMachine records or refreshes a machine slot for licenseKey under transactional slot enforcement.
+// ActivateMachine records, refreshes, or migrates a machine slot for licenseKey under transactional slot enforcement.
 func (s *Store) ActivateMachine(
 	ctx context.Context,
-	licenseKey, machineID, machineLabel, cliVersion string,
+	licenseKey, machineID, legacyMachineID, machineLabel, cliVersion string,
 	now time.Time,
 ) (License, int, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -356,44 +399,8 @@ func (s *Store) ActivateMachine(
 
 	nowStr := now.UTC().Format(time.RFC3339)
 
-	var exists int
-	err = tx.QueryRowContext(ctx,
-		`SELECT 1 FROM activations WHERE license_id = ? AND machine_id = ?`,
-		lic.ID, machineID,
-	).Scan(&exists)
-
-	switch {
-	case err == nil:
-		if _, err := tx.ExecContext(ctx, `
-			UPDATE activations
-			SET last_seen_at = ?,
-				machine_label = CASE WHEN ? != '' THEN ? ELSE machine_label END,
-				cli_version = CASE WHEN ? != '' THEN ? ELSE cli_version END
-			WHERE license_id = ? AND machine_id = ?`,
-			nowStr, machineLabel, machineLabel, cliVersion, cliVersion, lic.ID, machineID,
-		); err != nil {
-			return License{}, 0, fmt.Errorf("update activation: %w", err)
-		}
-	case errors.Is(err, sql.ErrNoRows):
-		var count int
-		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM activations WHERE license_id = ?`, lic.ID).Scan(&count); err != nil {
-			return License{}, 0, fmt.Errorf("count activations: %w", err)
-		}
-
-		maxSlots := max(1, lic.MaxActivations)
-		if count >= maxSlots {
-			return lic, count, ErrActivationLimitReached
-		}
-
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO activations (license_id, machine_id, machine_label, cli_version, activated_at, last_seen_at)
-			VALUES (?, ?, ?, ?, ?, ?)`,
-			lic.ID, machineID, machineLabel, cliVersion, nowStr, nowStr,
-		); err != nil {
-			return License{}, 0, fmt.Errorf("insert activation: %w", err)
-		}
-	default:
-		return License{}, 0, fmt.Errorf("check activation: %w", err)
+	if count, upErr := upsertOrMigrateActivationTx(ctx, tx, lic, machineID, legacyMachineID, machineLabel, cliVersion, nowStr); upErr != nil {
+		return lic, count, upErr
 	}
 
 	var used int
@@ -408,8 +415,108 @@ func (s *Store) ActivateMachine(
 	return lic, used, nil
 }
 
-// DeactivateMachine removes a machine slot for licenseKey and returns whether a slot was deleted plus remaining count.
-func (s *Store) DeactivateMachine(ctx context.Context, licenseKey, machineID string) (bool, int, error) {
+func upsertOrMigrateActivationTx(
+	ctx context.Context,
+	tx *sql.Tx,
+	lic License,
+	machineID, legacyMachineID, machineLabel, cliVersion, nowStr string,
+) (int, error) {
+	var exists int
+	err := tx.QueryRowContext(ctx,
+		`SELECT 1 FROM activations WHERE license_id = ? AND machine_id = ?`,
+		lic.ID, machineID,
+	).Scan(&exists)
+
+	switch {
+	case err == nil:
+		if _, err := tx.ExecContext(ctx, `
+			UPDATE activations
+			SET last_seen_at = ?,
+				machine_label = CASE WHEN ? != '' THEN ? ELSE machine_label END,
+				cli_version = CASE WHEN ? != '' THEN ? ELSE cli_version END
+			WHERE license_id = ? AND machine_id = ?`,
+			nowStr, machineLabel, machineLabel, cliVersion, cliVersion, lic.ID, machineID,
+		); err != nil {
+			return 0, fmt.Errorf("update activation: %w", err)
+		}
+
+		return 0, nil
+	case errors.Is(err, sql.ErrNoRows):
+		migrated, migErr := migrateLegacyActivationTx(ctx, tx, lic.ID, machineID, legacyMachineID, machineLabel, cliVersion, nowStr)
+		if migErr != nil {
+			return 0, migErr
+		}
+
+		if migrated {
+			return 0, nil
+		}
+
+		var count int
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM activations WHERE license_id = ?`, lic.ID).Scan(&count); err != nil {
+			return 0, fmt.Errorf("count activations: %w", err)
+		}
+
+		maxSlots := max(1, lic.MaxActivations)
+		if count >= maxSlots {
+			return count, ErrActivationLimitReached
+		}
+
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO activations (license_id, machine_id, machine_label, cli_version, activated_at, last_seen_at)
+			VALUES (?, ?, ?, ?, ?, ?)`,
+			lic.ID, machineID, machineLabel, cliVersion, nowStr, nowStr,
+		); err != nil {
+			return 0, fmt.Errorf("insert activation: %w", err)
+		}
+
+		return 0, nil
+	default:
+		return 0, fmt.Errorf("check activation: %w", err)
+	}
+}
+
+func migrateLegacyActivationTx(
+	ctx context.Context,
+	tx *sql.Tx,
+	licenseID, machineID, legacyMachineID, machineLabel, cliVersion, nowStr string,
+) (bool, error) {
+	if legacyMachineID == "" || legacyMachineID == machineID {
+		return false, nil
+	}
+
+	res, err := tx.ExecContext(ctx, `
+		UPDATE activations
+		SET machine_id = ?,
+			last_seen_at = ?,
+			machine_label = CASE WHEN ? != '' THEN ? ELSE machine_label END,
+			cli_version = CASE WHEN ? != '' THEN ? ELSE cli_version END
+		WHERE license_id = ? AND machine_id = ?`,
+		machineID, nowStr, machineLabel, machineLabel, cliVersion, cliVersion, licenseID, legacyMachineID,
+	)
+	if err != nil {
+		return false, fmt.Errorf("migrate legacy activation: %w", err)
+	}
+
+	affected, err := res.RowsAffected()
+	if err != nil {
+		return false, fmt.Errorf("check migrated activation rows: %w", err)
+	}
+
+	return affected > 0, nil
+}
+
+// DeactivateMachine removes a machine slot for licenseKey (falling back to legacyMachineID when distinct)
+// and returns whether a slot was deleted plus remaining count.
+func (s *Store) DeactivateMachine(ctx context.Context, licenseKey, machineID, legacyMachineID string) (bool, int, error) {
+	return s.deactivateMachine(ctx, licenseKey, machineID, legacyMachineID, false)
+}
+
+// DeactivateMachineByID removes an exact machine slot for licenseID and returns whether a slot was deleted plus remaining count.
+func (s *Store) DeactivateMachineByID(ctx context.Context, licenseID, machineID string) (bool, int, error) {
+	return s.deactivateMachine(ctx, licenseID, machineID, "", true)
+}
+
+func (s *Store) deactivateMachine(ctx context.Context, lookupVal, machineID, legacyMachineID string, byID bool) (bool, int, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return false, 0, fmt.Errorf("begin deactivate tx: %w", err)
@@ -417,8 +524,13 @@ func (s *Store) DeactivateMachine(ctx context.Context, licenseKey, machineID str
 
 	defer func() { _ = tx.Rollback() }()
 
+	query := `SELECT id FROM licenses WHERE license_key = ?`
+	if byID {
+		query = `SELECT id FROM licenses WHERE id = ?`
+	}
+
 	var licID string
-	if err := tx.QueryRowContext(ctx, `SELECT id FROM licenses WHERE license_key = ?`, licenseKey).Scan(&licID); err != nil {
+	if err := tx.QueryRowContext(ctx, query, lookupVal).Scan(&licID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return false, 0, ErrNotFound
 		}
@@ -426,12 +538,24 @@ func (s *Store) DeactivateMachine(ctx context.Context, licenseKey, machineID str
 		return false, 0, fmt.Errorf("lookup license: %w", err)
 	}
 
+	return deactivateMachineByIDTx(ctx, tx, licID, machineID, legacyMachineID)
+}
+
+func deactivateMachineByIDTx(ctx context.Context, tx *sql.Tx, licID, machineID, legacyMachineID string) (bool, int, error) {
 	res, err := tx.ExecContext(ctx, `DELETE FROM activations WHERE license_id = ? AND machine_id = ?`, licID, machineID)
 	if err != nil {
 		return false, 0, fmt.Errorf("delete activation: %w", err)
 	}
 
 	affected, _ := res.RowsAffected()
+	if affected == 0 && legacyMachineID != "" && legacyMachineID != machineID {
+		legacyRes, legacyErr := tx.ExecContext(ctx, `DELETE FROM activations WHERE license_id = ? AND machine_id = ?`, licID, legacyMachineID)
+		if legacyErr != nil {
+			return false, 0, fmt.Errorf("delete legacy activation: %w", legacyErr)
+		}
+
+		affected, _ = legacyRes.RowsAffected()
+	}
 
 	var used int
 	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM activations WHERE license_id = ?`, licID).Scan(&used); err != nil {
@@ -599,32 +723,47 @@ func (s *Store) RotateLicenseKey(
 }
 
 // ListLicenses searches licenses by substring query and status ("all", "active", "revoked"), hydrating activations.
-func (s *Store) ListLicenses(ctx context.Context, query, status string) ([]License, error) {
+func (s *Store) ListLicenses(ctx context.Context, query, status string, limit, offset int) ([]License, int, error) {
+	limit, offset = clampPage(limit, offset, defaultListLimit, maxListLimit)
 	nowStr := time.Now().UTC().Format(time.RFC3339)
-	q := "%" + strings.ToLower(strings.TrimSpace(query)) + "%"
-	st := strings.ToLower(strings.TrimSpace(status))
 
+	trimmedQ := strings.ToLower(strings.TrimSpace(query))
+	hasQuery := trimmedQ != ""
+	q := "%" + escapeSQLLike(trimmedQ) + "%"
+
+	st := strings.ToLower(strings.TrimSpace(status))
 	if st == "" {
 		st = "all"
+	}
+
+	const whereClause = `
+		WHERE (NOT ? OR LOWER(license_key) LIKE ? ESCAPE '\' OR LOWER(holder_label) LIKE ? ESCAPE '\' OR LOWER(polar_order_id) LIKE ? ESCAPE '\' OR LOWER(id) LIKE ? ESCAPE '\')
+		  AND (
+			? = 'all'
+			OR (? = 'revoked' AND revoked_at != '')
+			OR (? = 'active' AND revoked_at = '' AND (expires_at = '' OR expires_at > ?))
+		  )`
+
+	var total int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM licenses `+whereClause,
+		hasQuery, q, q, q, q,
+		st, st, st, nowStr,
+	).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("count licenses: %w", err)
 	}
 
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT id, license_key, polar_license_id, polar_order_id, polar_subscription_id,
 			holder_email_hash, holder_label, tier, billing, amount_cents, currency,
 			max_activations, expires_at, revoked_at, revoke_reason, created_at, updated_at
-		FROM licenses
-		WHERE (? = '%%' OR LOWER(license_key) LIKE ? OR LOWER(holder_label) LIKE ? OR LOWER(polar_order_id) LIKE ? OR LOWER(id) LIKE ?)
-		  AND (
-			? = 'all'
-			OR (? = 'revoked' AND revoked_at != '')
-			OR (? = 'active' AND revoked_at = '' AND (expires_at = '' OR expires_at > ?))
-		  )
-		ORDER BY created_at DESC`,
-		q, q, q, q, q,
+		FROM licenses `+whereClause+`
+		ORDER BY created_at DESC LIMIT ? OFFSET ?`,
+		hasQuery, q, q, q, q,
 		st, st, st, nowStr,
+		limit, offset,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("query licenses: %w", err)
+		return nil, 0, fmt.Errorf("query licenses: %w", err)
 	}
 
 	defer func() { _ = rows.Close() }()
@@ -638,26 +777,106 @@ func (s *Store) ListLicenses(ctx context.Context, query, status string) ([]Licen
 			&lic.HolderEmailHash, &lic.HolderLabel, &lic.Tier, &lic.Billing, &lic.AmountCents, &lic.Currency,
 			&lic.MaxActivations, &lic.ExpiresAt, &lic.RevokedAt, &lic.RevokeReason, &lic.CreatedAt, &lic.UpdatedAt,
 		); err != nil {
-			return nil, fmt.Errorf("scan license: %w", err)
+			return nil, 0, fmt.Errorf("scan license: %w", err)
 		}
 
+		lic.Activations = make([]Activation, 0)
 		out = append(out, lic)
 	}
 
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate licenses: %w", err)
+		return nil, 0, fmt.Errorf("iterate licenses: %w", err)
 	}
 
-	for i := range out {
-		acts, err := s.listActivationsForLicense(ctx, out[i].ID)
-		if err != nil {
-			return nil, err
+	if err := s.hydrateActivations(ctx, out); err != nil {
+		return nil, 0, err
+	}
+
+	return out, total, nil
+}
+
+func (s *Store) hydrateActivations(ctx context.Context, licenses []License) error {
+	for start := 0; start < len(licenses); start += activationChunkLimit {
+		end := min(len(licenses), start+activationChunkLimit)
+		if err := s.hydrateActivationChunk(ctx, licenses[start:end]); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (s *Store) hydrateActivationChunk(ctx context.Context, chunk []License) error {
+	if len(chunk) == 0 {
+		return nil
+	}
+
+	idxByID := make(map[string]int, len(chunk))
+	ids := make([]string, len(chunk))
+
+	for i, lic := range chunk {
+		idxByID[lic.ID] = i
+		ids[i] = lic.ID
+	}
+
+	idsJSON, err := json.Marshal(ids)
+	if err != nil {
+		return fmt.Errorf("marshal activation ids: %w", err)
+	}
+
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT license_id, machine_id, machine_label, cli_version, activated_at, last_seen_at
+		FROM activations
+		WHERE license_id IN (SELECT value FROM json_each(?))
+		ORDER BY activated_at ASC`,
+		string(idsJSON),
+	)
+	if err != nil {
+		return fmt.Errorf("query activations batch: %w", err)
+	}
+
+	defer func() { _ = rows.Close() }()
+
+	for rows.Next() {
+		var a Activation
+		if err := rows.Scan(&a.LicenseID, &a.MachineID, &a.MachineLabel, &a.CLIVersion, &a.ActivatedAt, &a.LastSeenAt); err != nil {
+			return fmt.Errorf("scan activation: %w", err)
 		}
 
-		out[i].Activations = acts
+		if idx, ok := idxByID[a.LicenseID]; ok {
+			chunk[idx].Activations = append(chunk[idx].Activations, a)
+		}
 	}
 
-	return out, nil
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("iterate activations batch: %w", err)
+	}
+
+	return nil
+}
+
+func escapeSQLLike(s string) string {
+	return strings.NewReplacer(
+		`\`, `\\`,
+		`%`, `\%`,
+		`_`, `\_`,
+	).Replace(s)
+}
+
+func clampPage(limit, offset, defLimit, maxLimit int) (int, int) {
+	if limit <= 0 {
+		limit = defLimit
+	}
+
+	if limit > maxLimit {
+		limit = maxLimit
+	}
+
+	if offset < 0 {
+		offset = 0
+	}
+
+	return limit, offset
 }
 
 func (s *Store) listActivationsForLicense(ctx context.Context, licenseID string) ([]Activation, error) {
@@ -690,33 +909,82 @@ func (s *Store) listActivationsForLicense(ctx context.Context, licenseID string)
 	return acts, nil
 }
 
-// UpsertWaitlist stores or updates a Team Sync waitlist signup.
-func (s *Store) UpsertWaitlist(ctx context.Context, email, teamSize, source string, now time.Time) error {
+// UpsertWaitlist stores or updates a Team Sync waitlist signup while enforcing maxRows for new inserts.
+func (s *Store) UpsertWaitlist(ctx context.Context, email, teamSize, source string, maxRows int, now time.Time) error {
 	if source == "" {
 		source = "web"
 	}
 
-	_, err := s.db.ExecContext(ctx, `
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin waitlist tx: %w", err)
+	}
+
+	defer func() { _ = tx.Rollback() }()
+
+	if err := ensureWaitlistCapacityTx(ctx, tx, email, maxRows); err != nil {
+		return err
+	}
+
+	if _, err := tx.ExecContext(ctx, `
 		INSERT INTO waitlist (email, team_size, source, created_at)
 		VALUES (?, ?, ?, ?)
 		ON CONFLICT(email) DO UPDATE SET team_size = excluded.team_size`,
 		email, teamSize, source, now.UTC().Format(time.RFC3339),
-	)
-	if err != nil {
+	); err != nil {
 		return fmt.Errorf("upsert waitlist: %w", err)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit waitlist tx: %w", err)
 	}
 
 	return nil
 }
 
-// ListWaitlist returns all Team Sync waitlist signups ordered newest-first.
-func (s *Store) ListWaitlist(ctx context.Context) ([]WaitlistEntry, error) {
+func ensureWaitlistCapacityTx(ctx context.Context, tx *sql.Tx, email string, maxRows int) error {
+	var exists int
+	err := tx.QueryRowContext(ctx, `SELECT 1 FROM waitlist WHERE email = ?`, email).Scan(&exists)
+	if err == nil {
+		return nil
+	}
+
+	if !errors.Is(err, sql.ErrNoRows) {
+		return fmt.Errorf("check waitlist email: %w", err)
+	}
+
+	if maxRows <= 0 {
+		return nil
+	}
+
+	var count int
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM waitlist`).Scan(&count); err != nil {
+		return fmt.Errorf("count waitlist: %w", err)
+	}
+
+	if count >= maxRows {
+		return ErrWaitlistFull
+	}
+
+	return nil
+}
+
+// ListWaitlist returns paginated Team Sync waitlist signups ordered newest-first alongside the total count.
+func (s *Store) ListWaitlist(ctx context.Context, limit, offset int) ([]WaitlistEntry, int, error) {
+	limit, offset = clampPage(limit, offset, defaultListLimit, maxListLimit)
+
+	var total int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM waitlist`).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("count waitlist: %w", err)
+	}
+
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT id, email, team_size, source, created_at
-		FROM waitlist ORDER BY created_at DESC, id DESC`,
+		FROM waitlist ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`,
+		limit, offset,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("query waitlist: %w", err)
+		return nil, 0, fmt.Errorf("query waitlist: %w", err)
 	}
 
 	defer func() { _ = rows.Close() }()
@@ -726,17 +994,50 @@ func (s *Store) ListWaitlist(ctx context.Context) ([]WaitlistEntry, error) {
 	for rows.Next() {
 		var item WaitlistEntry
 		if err := rows.Scan(&item.ID, &item.Email, &item.TeamSize, &item.Source, &item.CreatedAt); err != nil {
-			return nil, fmt.Errorf("scan waitlist: %w", err)
+			return nil, 0, fmt.Errorf("scan waitlist: %w", err)
 		}
 
 		out = append(out, item)
 	}
 
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate waitlist: %w", err)
+		return nil, 0, fmt.Errorf("iterate waitlist: %w", err)
 	}
 
-	return out, nil
+	return out, total, nil
+}
+
+// StreamWaitlist iterates bounded waitlist rows in newest-first order and invokes fn per row.
+func (s *Store) StreamWaitlist(ctx context.Context, limit, offset int, fn func(WaitlistEntry) error) error {
+	limit, offset = clampPage(limit, offset, defaultCSVLimit, maxCSVLimit)
+
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT id, email, team_size, source, created_at
+		FROM waitlist ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`,
+		limit, offset,
+	)
+	if err != nil {
+		return fmt.Errorf("stream waitlist: %w", err)
+	}
+
+	defer func() { _ = rows.Close() }()
+
+	for rows.Next() {
+		var item WaitlistEntry
+		if err := rows.Scan(&item.ID, &item.Email, &item.TeamSize, &item.Source, &item.CreatedAt); err != nil {
+			return fmt.Errorf("scan waitlist stream: %w", err)
+		}
+
+		if err := fn(item); err != nil {
+			return err
+		}
+	}
+
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("iterate waitlist stream: %w", err)
+	}
+
+	return nil
 }
 
 // ListEvents returns up to limit recent webhook events ordered newest-first.

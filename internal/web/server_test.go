@@ -95,6 +95,11 @@ func webTestFixture() (model.ScanSummary, []model.Session) {
 	return sum, sessions
 }
 
+func webReq(t *testing.T, method, path string) *http.Request {
+	t.Helper()
+	return httptest.NewRequestWithContext(t.Context(), method, "http://127.0.0.1:7420"+path, nil)
+}
+
 func assertSecurityHeaders(t *testing.T, h http.Header, isAPI bool) {
 	t.Helper()
 	if got := h.Get("X-Content-Type-Options"); got != "nosniff" {
@@ -136,7 +141,7 @@ func TestWebDashboardStaticAssetsAndHeaders(t *testing.T) {
 	}
 
 	for _, tc := range assets {
-		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, tc.path, nil)
+		req := webReq(t, http.MethodGet, tc.path)
 		rec := httptest.NewRecorder()
 		srv.Handler().ServeHTTP(rec, req)
 
@@ -150,7 +155,7 @@ func TestWebDashboardStaticAssetsAndHeaders(t *testing.T) {
 	}
 
 	// Non-GET/HEAD should be rejected.
-	postReq := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/summary", nil)
+	postReq := webReq(t, http.MethodPost, "/api/summary")
 	postRec := httptest.NewRecorder()
 	srv.Handler().ServeHTTP(postRec, postReq)
 	if postRec.Code != http.StatusMethodNotAllowed {
@@ -164,7 +169,7 @@ func TestWebAPISummaryReposWasteAndSessionFilters(t *testing.T) {
 
 	// /api/summary
 	recSum := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(recSum, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/summary", nil))
+	srv.Handler().ServeHTTP(recSum, webReq(t, http.MethodGet, "/api/summary"))
 	if recSum.Code != http.StatusOK {
 		t.Fatalf("expected 200 on /api/summary, got %d", recSum.Code)
 	}
@@ -179,7 +184,7 @@ func TestWebAPISummaryReposWasteAndSessionFilters(t *testing.T) {
 
 	// /api/repos unfiltered and filtered
 	recRepos := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(recRepos, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/repos?agent=claude", nil))
+	srv.Handler().ServeHTTP(recRepos, webReq(t, http.MethodGet, "/api/repos?agent=claude"))
 	if recRepos.Code != http.StatusOK {
 		t.Fatalf("expected 200 on /api/repos, got %d", recRepos.Code)
 	}
@@ -200,7 +205,7 @@ func TestWebAPISummaryReposWasteAndSessionFilters(t *testing.T) {
 
 	// /api/waste severity + repo filter
 	recWaste := httptest.NewRecorder()
-	srv.Handler().ServeHTTP(recWaste, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/waste?severity=high&repo=gitspend", nil))
+	srv.Handler().ServeHTTP(recWaste, webReq(t, http.MethodGet, "/api/waste?severity=high&repo=gitspend"))
 	if recWaste.Code != http.StatusOK {
 		t.Fatalf("expected 200 on /api/waste, got %d", recWaste.Code)
 	}
@@ -232,7 +237,7 @@ func TestWebAPISummaryReposWasteAndSessionFilters(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
-			srv.Handler().ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, tc.url, nil))
+			srv.Handler().ServeHTTP(rec, webReq(t, http.MethodGet, tc.url))
 			if rec.Code != http.StatusOK {
 				t.Fatalf("expected 200 on %s, got %d", tc.url, rec.Code)
 			}
@@ -285,5 +290,66 @@ func TestWebServerServeGracefulShutdownAndPortValidation(t *testing.T) {
 		}
 	case <-time.After(3 * time.Second):
 		t.Fatalf("server did not shut down within 3s")
+	}
+}
+
+func TestWebHostAllowlistAndFetchMetadataAndNoSessionTitle(t *testing.T) {
+	sum, sessions := webTestFixture()
+	srv := NewServer(sum, sessions)
+	srv.boundPort.Store(7420)
+
+	for _, badHost := range []string{"attacker.invalid", "attacker.invalid:7420", "127.0.0.1.evil.com:7420", "127.0.0.1:9999", ""} {
+		req := webReq(t, http.MethodGet, "/api/sessions")
+		req.Host = badHost
+		rec := httptest.NewRecorder()
+		srv.Handler().ServeHTTP(rec, req)
+		if rec.Code != http.StatusMisdirectedRequest {
+			t.Fatalf("Host %q status = %d, want 421", badHost, rec.Code)
+		}
+	}
+
+	for _, okHost := range []string{"127.0.0.1:7420", "localhost:7420", "[::1]:7420"} {
+		req := webReq(t, http.MethodGet, "/api/sessions")
+		req.Host = okHost
+		rec := httptest.NewRecorder()
+		srv.Handler().ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("Host %q status = %d, want 200", okHost, rec.Code)
+		}
+	}
+
+	crossSite := webReq(t, http.MethodGet, "/api/sessions")
+	crossSite.Header.Set("Sec-Fetch-Site", "cross-site")
+	recCross := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(recCross, crossSite)
+	if recCross.Code != http.StatusForbidden {
+		t.Fatalf("cross-site Sec-Fetch-Site GET status = %d, want 403", recCross.Code)
+	}
+
+	for _, badOrigin := range []string{"https://evil.example", "http://127.0.0.1:9999"} {
+		req := webReq(t, http.MethodGet, "/api/sessions")
+		req.Header.Set("Origin", badOrigin)
+		rec := httptest.NewRecorder()
+		srv.Handler().ServeHTTP(rec, req)
+		if rec.Code != http.StatusForbidden {
+			t.Fatalf("bad Origin %q GET status = %d, want 403", badOrigin, rec.Code)
+		}
+	}
+
+	for _, ep := range []string{"/api/sessions", "/api/waste"} {
+		rec := httptest.NewRecorder()
+		srv.Handler().ServeHTTP(rec, webReq(t, http.MethodGet, ep))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("endpoint %s status = %d", ep, rec.Code)
+		}
+		var rows []map[string]any
+		if err := json.Unmarshal(rec.Body.Bytes(), &rows); err != nil {
+			t.Fatal(err)
+		}
+		for _, row := range rows {
+			if _, hasTitle := row["title"]; hasTitle {
+				t.Fatalf("endpoint %s unexpectedly serialized session title: %+v", ep, row)
+			}
+		}
 	}
 }

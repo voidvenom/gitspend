@@ -6,7 +6,9 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"net/netip"
 	"os"
+	"strconv"
 	"strings"
 )
 
@@ -19,9 +21,13 @@ const (
 	DefaultDBPath = "licenses.db"
 	// DefaultPolarAPIBase is the default Polar.sh API base URL for license-key validation fallback.
 	DefaultPolarAPIBase = "https://api.polar.sh"
+	// DefaultMaxWaitlistRows is the default safety cap on total stored waitlist signups.
+	DefaultMaxWaitlistRows = 50000
 
 	minAdminTokenBytes = 32
 )
+
+var defaultTrustedProxies = []string{"127.0.0.1/32", "::1/128"}
 
 var (
 	// ErrInvalidConfig indicates missing or invalid server startup configuration.
@@ -43,16 +49,19 @@ type Config struct {
 	PolarOrgID         string
 	PolarAPIBase       string
 	AllowedOrigins     []string
+	TrustedProxies     []string
+	MaxWaitlistRows    int
 	Version            string
 	Commit             string
 
-	privateKey ed25519.PrivateKey
-	publicKey  ed25519.PublicKey
+	privateKey           ed25519.PrivateKey
+	publicKey            ed25519.PublicKey
+	trustedProxyPrefixes []netip.Prefix
 }
 
 // LoadConfigFromEnv constructs Config from GITSPEND_* environment variables and build metadata.
 func LoadConfigFromEnv(version, commit string) Config {
-	return Config{
+	cfg := Config{
 		PublicAddr:         envOrDefault("GITSPEND_PUBLIC_ADDR", DefaultPublicAddr),
 		AdminAddr:          envOrDefault("GITSPEND_ADMIN_ADDR", DefaultAdminAddr),
 		DBPath:             envOrDefault("GITSPEND_DB_PATH", DefaultDBPath),
@@ -65,6 +74,26 @@ func LoadConfigFromEnv(version, commit string) Config {
 		Version:            version,
 		Commit:             commit,
 	}
+
+	if rawProxies, ok := os.LookupEnv("GITSPEND_TRUSTED_PROXIES"); ok {
+		trimmed := strings.TrimSpace(rawProxies)
+		if strings.EqualFold(trimmed, "none") {
+			cfg.TrustedProxies = []string{}
+		} else if trimmed != "" {
+			cfg.TrustedProxies = ParseAllowedOrigins(trimmed)
+		}
+	}
+
+	if rawCap := strings.TrimSpace(os.Getenv("GITSPEND_MAX_WAITLIST_ROWS")); rawCap != "" {
+		v, err := strconv.Atoi(rawCap)
+		if err != nil || v <= 0 {
+			cfg.MaxWaitlistRows = -1
+		} else {
+			cfg.MaxWaitlistRows = v
+		}
+	}
+
+	return cfg
 }
 
 // ParseAllowedOrigins splits a comma-separated list of CORS origins into normalized values.
@@ -116,6 +145,23 @@ func (c *Config) Validate() error {
 
 	c.privateKey = priv
 	c.publicKey = pub
+
+	if c.TrustedProxies == nil {
+		c.TrustedProxies = append([]string(nil), defaultTrustedProxies...)
+	}
+
+	prefixes, err := parseTrustedProxies(c.TrustedProxies)
+	if err != nil {
+		return err
+	}
+
+	c.trustedProxyPrefixes = prefixes
+
+	if c.MaxWaitlistRows == 0 {
+		c.MaxWaitlistRows = DefaultMaxWaitlistRows
+	} else if c.MaxWaitlistRows < 0 {
+		return fmt.Errorf("%w: GITSPEND_MAX_WAITLIST_ROWS must be a positive integer", ErrInvalidConfig)
+	}
 
 	if c.Version == "" {
 		c.Version = "dev"
@@ -174,6 +220,41 @@ func decodeBase64Flexible(s string) ([]byte, error) {
 	}
 
 	return nil, errors.New("not valid base64")
+}
+
+func parseTrustedProxies(raw []string) ([]netip.Prefix, error) {
+	if len(raw) == 0 {
+		return nil, nil
+	}
+
+	out := make([]netip.Prefix, 0, len(raw))
+	for _, item := range raw {
+		s := strings.TrimSpace(item)
+		if s == "" {
+			continue
+		}
+
+		if strings.Contains(s, "/") {
+			p, err := netip.ParsePrefix(s)
+			if err != nil {
+				return nil, fmt.Errorf("%w: invalid trusted proxy CIDR %q: %w", ErrInvalidConfig, s, err)
+			}
+
+			out = append(out, p.Masked())
+
+			continue
+		}
+
+		addr, err := netip.ParseAddr(s)
+		if err != nil {
+			return nil, fmt.Errorf("%w: invalid trusted proxy IP %q: %w", ErrInvalidConfig, s, err)
+		}
+
+		addr = addr.Unmap()
+		out = append(out, netip.PrefixFrom(addr, addr.BitLen()))
+	}
+
+	return out, nil
 }
 
 func envOrDefault(key, fallback string) string {

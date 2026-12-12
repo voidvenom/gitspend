@@ -67,6 +67,7 @@
     webhooksBody: document.getElementById('webhooks-body'),
     waitlistCount: document.getElementById('waitlist-count'),
     waitlistBody: document.getElementById('waitlist-body'),
+    waitlistCsvBtn: document.getElementById('btn-waitlist-csv'),
   };
 
   function el(tag, props, children) {
@@ -299,7 +300,7 @@
     const key = (lic && lic.license_key) || '-';
     const maxSlots = (lic && lic.max_activations) || 5;
     els.issuedKeyVal.textContent = key;
-    els.issuedCmdVal.textContent = key !== '-' ? `gitspend license activate ${key}` : '-';
+    els.issuedCmdVal.textContent = key !== '-' ? `printf '%s\\n' '${key}' | gitspend license activate --key-stdin` : '-';
     if (offlineToken) {
       els.issuedTokenVal.textContent = offlineToken;
       els.issuedTokenRow.classList.remove('hidden');
@@ -653,6 +654,30 @@
     }
   }
 
+  async function downloadWaitlistCSV() {
+    clearError();
+    const res = await fetch('/api/waitlist.csv', {
+      headers: { 'X-Gitspend-Admin': '1' },
+    });
+    if (!res.ok) {
+      let msg = `HTTP ${res.status}`;
+      try {
+        const data = await res.json();
+        if (data && data.error) msg = data.error;
+      } catch (_) {}
+      throw new Error(msg);
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'gitspend-waitlist.csv';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   async function refreshActiveTab() {
     clearError();
     await refreshTunnelStatus();
@@ -776,6 +801,12 @@
       state.eventsLimit = e.target.value;
       loadWebhooks().catch((err) => showError(err.message));
     });
+
+    if (els.waitlistCsvBtn) {
+      els.waitlistCsvBtn.addEventListener('click', () => {
+        downloadWaitlistCSV().catch((err) => showError(err.message));
+      });
+    }
   }
 
   wireEvents();

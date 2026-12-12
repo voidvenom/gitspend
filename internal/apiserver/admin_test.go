@@ -142,7 +142,7 @@ func TestAdminAuthAndEndpoints(t *testing.T) {
 	}
 
 	// 7. Waitlist JSON + CSV formula injection defense.
-	if err := h.store.UpsertWaitlist(t.Context(), "=cmd|' /C calc'!A0@example.com", "2-5", "+evil", h.now); err != nil {
+	if err := h.store.UpsertWaitlist(t.Context(), "=cmd|' /C calc'!A0@example.com", "2-5", "+evil", DefaultMaxWaitlistRows, h.now); err != nil {
 		t.Fatal(err)
 	}
 
@@ -163,6 +163,48 @@ func TestAdminAuthAndEndpoints(t *testing.T) {
 
 	if !strings.HasPrefix(rows[1][1], "'=") || !strings.HasPrefix(rows[1][3], "'+") {
 		t.Fatalf("CSV formula injection not neutralized: %+v", rows[1])
+	}
+
+	// 8. Admin pagination, X-Total-Count, and SQL LIKE wildcard escaping.
+	for _, holder := range []string{"100%_match", "plain_user"} {
+		rec := doJSONReq(t, h.srv.AdminHandler(), http.MethodPost, "/v1/admin/licenses",
+			`{"holder_label":"`+holder+`","tier":"pro","billing":"one_time","max_activations":1}`, authHdr)
+		if rec.Code != http.StatusCreated {
+			t.Fatalf("create %s failed: %d", holder, rec.Code)
+		}
+	}
+
+	likeRec := doJSONReq(t, h.srv.AdminHandler(), http.MethodGet, "/v1/admin/licenses?q=100%25_&limit=10&offset=0", "", authHdr)
+	if likeRec.Code != http.StatusOK {
+		t.Fatalf("like query status = %d, want 200", likeRec.Code)
+	}
+
+	var likeItems []License
+	if err := json.Unmarshal(likeRec.Body.Bytes(), &likeItems); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(likeItems) != 1 || likeItems[0].HolderLabel != "100%_match" {
+		t.Fatalf("LIKE escaping failed, got %+v", likeItems)
+	}
+
+	pageRec := doJSONReq(t, h.srv.AdminHandler(), http.MethodGet, "/v1/admin/licenses?limit=1&offset=1", "", authHdr)
+	if pageRec.Code != http.StatusOK || pageRec.Header().Get("X-Limit") != "1" || pageRec.Header().Get("X-Offset") != "1" {
+		t.Fatalf("unexpected pagination response: code=%d headers=%v", pageRec.Code, pageRec.Header())
+	}
+
+	var pageItems []License
+	if err := json.Unmarshal(pageRec.Body.Bytes(), &pageItems); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(pageItems) != 1 {
+		t.Fatalf("expected 1 paged item, got %d", len(pageItems))
+	}
+
+	badPage := doJSONReq(t, h.srv.AdminHandler(), http.MethodGet, "/v1/admin/waitlist?limit=-5", "", authHdr)
+	if badPage.Code != http.StatusBadRequest {
+		t.Fatalf("negative limit status = %d, want 400", badPage.Code)
 	}
 }
 

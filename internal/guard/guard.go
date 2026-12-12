@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/voidvenom/gitspend/internal/model"
+	"github.com/voidvenom/gitspend/internal/sanitize"
 )
 
 const (
@@ -312,18 +313,19 @@ func sessionDayKey(s model.Session) string {
 }
 
 func sessionLabel(s model.Session) string {
-	id := strings.TrimSpace(s.ID)
+	id := sanitize.Terminal(s.ID)
 	if id == "" {
 		id = "unknown-session"
 	}
 
-	repo := strings.TrimSpace(s.RepoName)
+	repo := sanitize.Terminal(s.RepoName)
 	if repo == "" {
 		return id
 	}
 
-	if s.GitBranch != "" && s.GitBranch != "(unknown)" {
-		return fmt.Sprintf("%s (%s/%s)", id, repo, s.GitBranch)
+	branch := sanitize.Terminal(s.GitBranch)
+	if branch != "" && branch != "(unknown)" {
+		return fmt.Sprintf("%s (%s/%s)", id, repo, branch)
 	}
 
 	return fmt.Sprintf("%s (%s)", id, repo)
@@ -372,7 +374,7 @@ func FormatText(res Result) string {
 	if len(res.Violations) > 0 {
 		b.WriteString("\nViolations:\n")
 		for _, v := range res.Violations {
-			fmt.Fprintf(&b, "  - [%s] %s\n", v.Rule, v.Message)
+			fmt.Fprintf(&b, "  - [%s] %s\n", sanitize.Terminal(v.Rule), sanitize.Terminal(v.Message))
 		}
 	}
 

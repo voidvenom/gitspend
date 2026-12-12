@@ -49,7 +49,6 @@ var openCodeSessionColumns = []openCodeColSpec{
 	{name: "id", fallback: "''"},
 	{name: "directory", fallback: "''"},
 	{name: "path", fallback: "''"},
-	{name: "title", fallback: "''"},
 	{name: "summary_additions", fallback: "0"},
 	{name: "summary_deletions", fallback: "0"},
 	{name: "summary_files", fallback: "0"},
@@ -77,7 +76,7 @@ func parseOpenCodeDB(ctx context.Context, dbPath string, since time.Time, calc *
 		return nil, nil
 	}
 
-	dsn := fmt.Sprintf("file:%s?mode=ro&_pragma=busy_timeout(2000)", filepath.ToSlash(dbPath))
+	dsn := sqliteReadOnlyDSN(dbPath)
 
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
@@ -328,17 +327,17 @@ func scanOpenCodeSessionRow(
 	calc *pricing.Calculator,
 ) (model.Session, bool, error) {
 	var (
-		id, directory, pathCol, title string
-		additions, deletions, files   int
-		reportedCost                  float64
-		tIn, tOut, tReason            int64
-		tCacheRead, tCacheWrite       int64
-		modelRaw                      string
-		tCreated, tUpdated            int64
+		id, directory, pathCol      string
+		additions, deletions, files int
+		reportedCost                float64
+		tIn, tOut, tReason          int64
+		tCacheRead, tCacheWrite     int64
+		modelRaw                    string
+		tCreated, tUpdated          int64
 	)
 
 	if err := rows.Scan(
-		&id, &directory, &pathCol, &title,
+		&id, &directory, &pathCol,
 		&additions, &deletions, &files,
 		&reportedCost, &tIn, &tOut, &tReason, &tCacheRead, &tCacheWrite,
 		&modelRaw, &tCreated, &tUpdated,
@@ -401,7 +400,6 @@ func scanOpenCodeSessionRow(
 		Agent:        model.AgentOpenCode,
 		SourcePath:   dbPath,
 		CWD:          cwd,
-		Title:        title,
 		StartTime:    startTime,
 		EndTime:      endTime,
 		DurationMs:   durMs,
@@ -460,4 +458,15 @@ func flexUnixTime(ts int64) time.Time {
 	}
 
 	return time.Unix(ts, 0)
+}
+
+func sqliteReadOnlyDSN(dbPath string) string {
+	slashed := filepath.ToSlash(dbPath)
+	replacer := strings.NewReplacer(
+		"%", "%25",
+		"?", "%3F",
+		"#", "%23",
+	)
+
+	return "file:" + replacer.Replace(slashed) + "?mode=ro&_pragma=busy_timeout(2000)"
 }

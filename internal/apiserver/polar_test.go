@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -113,9 +114,9 @@ func TestPolarWebhookSignatureVariants(t *testing.T) {
 		}
 
 		// Verify raw email was hashed & masked, never stored raw.
-		items, err := h.store.ListLicenses(t.Context(), "ord_1", "all")
-		if err != nil || len(items) != 1 {
-			t.Fatalf("ListLicenses = (%+v, %v), want 1 item", items, err)
+		items, total, err := h.store.ListLicenses(t.Context(), "ord_1", "all", 50, 0)
+		if err != nil || total != 1 || len(items) != 1 {
+			t.Fatalf("ListLicenses = (%+v, %d, %v), want 1 item", items, total, err)
 		}
 
 		if items[0].HolderLabel != "A***@example.com" || items[0].HolderEmailHash != hashEmail("alice@example.com") {
@@ -251,5 +252,123 @@ func TestPolarWebhookLifecycleAndFallback(t *testing.T) {
 	fbLic, err := h.store.GetLicenseByKey(t.Context(), "GSP-PRO-FALL-BACK-0001")
 	if err != nil || fbLic.HolderLabel != "f***@example.com" || fbLic.PolarLicenseID != "plk_fallback_1" {
 		t.Fatalf("unexpected fallback license in SQLite: (%+v, %v)", fbLic, err)
+	}
+
+	// 6. subscription.updated(active) clears Polar auto-revokes,
+	//    but NEVER clears a manual admin revocation.
+	_, err = h.store.CreateLicense(t.Context(), License{
+		ID:                  "lic_sub_keep",
+		LicenseKey:          "GSP-TEAM-KEEP-0000-0001",
+		PolarSubscriptionID: "sub_keep_1",
+		HolderEmailHash:     hashEmail("keep@acme.io"),
+		Tier:                "team",
+		Billing:             "monthly",
+		MaxActivations:      5,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := h.store.RevokeLicense(t.Context(), "lic_sub_keep", "abuse_manual", h.now); err != nil {
+		t.Fatal(err)
+	}
+
+	sendWH("ev_sub_keep_upd", `{
+		"type": "subscription.updated",
+		"data": {"id": "sub_keep_1", "status": "active", "current_period_end": "`+periodEnd+`"}
+	}`)
+
+	kept, err := h.store.GetLicenseByID(t.Context(), "lic_sub_keep")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if kept.RevokedAt == "" || kept.RevokeReason != "abuse_manual" {
+		t.Fatalf("subscription.updated cleared manual admin revocation: %+v", kept)
+	}
+
+	// 7. subscription.canceled revokes and subsequent subscription.updated(active) reactivates.
+	_, err = h.store.CreateLicense(t.Context(), License{
+		ID:                  "lic_sub_auto",
+		LicenseKey:          "GSP-TEAM-AUTO-0000-0001",
+		PolarSubscriptionID: "sub_auto_1",
+		HolderEmailHash:     hashEmail("auto@acme.io"),
+		Tier:                "team",
+		Billing:             "monthly",
+		MaxActivations:      5,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	sendWH("ev_sub_auto_cancel", `{"type":"subscription.canceled","data":{"id":"sub_auto_1"}}`)
+	canceled, err := h.store.GetLicenseByID(t.Context(), "lic_sub_auto")
+	if err != nil || canceled.RevokedAt == "" || canceled.RevokeReason != "subscription.canceled" {
+		t.Fatalf("expected subscription.canceled revocation, got %+v (%v)", canceled, err)
+	}
+
+	sendWH("ev_sub_auto_renew", `{
+		"type": "subscription.updated",
+		"data": {"id": "sub_auto_1", "status": "active", "current_period_end": "`+periodEnd+`"}
+	}`)
+	reactivated, err := h.store.GetLicenseByID(t.Context(), "lic_sub_auto")
+	if err != nil || reactivated.RevokedAt != "" {
+		t.Fatalf("expected Polar auto-revoke to clear on active renewal, got %+v (%v)", reactivated, err)
+	}
+}
+
+func TestPolarFallbackNegativeCacheAndRedirectRefusal(t *testing.T) {
+	t.Parallel()
+
+	var calls atomic.Int32
+	redirectTargetHit := atomic.Bool{}
+
+	redirectTarget := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		redirectTargetHit.Store(true)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer redirectTarget.Close()
+
+	polarAPI := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		if r.URL.Path == "/redir/v1/customer-portal/license-keys/validate" {
+			http.Redirect(w, r, redirectTarget.URL, http.StatusTemporaryRedirect)
+			return
+		}
+
+		http.NotFound(w, r)
+	}))
+	defer polarAPI.Close()
+
+	h := newTestHarness(t, func(c *Config) {
+		c.PolarOrgID = "org_neg_test"
+		c.PolarAPIBase = polarAPI.URL
+	})
+	h.srv.activateLimiter = newIPRateLimiter(100, 100, h.srv.now)
+
+	for i := range 3 {
+		rec := doJSONReq(t, h.srv.PublicHandler(), http.MethodPost, "/v1/licenses/activate",
+			`{"license_key":"GSP-PRO-MISS-MISS-0001","machine_id":"m-1"}`, nil)
+		if rec.Code != http.StatusNotFound {
+			t.Fatalf("miss %d status = %d, want 404", i, rec.Code)
+		}
+	}
+
+	if got := calls.Load(); got != 1 {
+		t.Fatalf("expected negative cache to limit upstream calls to 1, got %d", got)
+	}
+
+	// Redirecting Polar base URL must be refused without contacting target.
+	hRedir := newTestHarness(t, func(c *Config) {
+		c.PolarOrgID = "org_neg_test"
+		c.PolarAPIBase = polarAPI.URL + "/redir"
+	})
+	_, err := hRedir.srv.ValidatePolarKeyFallback(t.Context(), "GSP-PRO-REDIR-0001")
+	if err == nil {
+		t.Fatal("expected error when upstream Polar API attempts HTTP redirect")
+	}
+
+	if redirectTargetHit.Load() {
+		t.Fatal("redirect target was contacted despite CheckRedirect policy")
 	}
 }

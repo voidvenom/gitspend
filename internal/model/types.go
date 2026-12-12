@@ -95,7 +95,6 @@ type Session struct {
 	RepoName          string           `json:"repo_name,omitempty"`
 	GitBranch         string           `json:"git_branch,omitempty"`
 	GitCommit         string           `json:"git_commit,omitempty"`
-	Title             string           `json:"title,omitempty"`
 	StartTime         time.Time        `json:"start_time"`
 	EndTime           time.Time        `json:"end_time"`
 	DurationMs        int64            `json:"duration_ms"`

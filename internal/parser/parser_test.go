@@ -82,8 +82,13 @@ func TestClaudeParserDedupCostStateAndErrorStreak(t *testing.T) {
 		t.Fatalf("sess-1 error counts mismatch: err=%d streak=%d", got1.ToolErrorCount, got1.MaxErrorStreak)
 	}
 
-	if got1.Title != "Fix parser" {
-		t.Fatalf("sess-1 title mismatch: %q", got1.Title)
+	rawSess1, err := json.Marshal(got1)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if bytes.Contains(rawSess1, []byte("Fix parser")) || bytes.Contains(rawSess1, []byte(`"title"`)) {
+		t.Fatalf("privacy violation: ai-title leaked into Session JSON: %s", string(rawSess1))
 	}
 
 	got2 := byID["sess-2"]
@@ -501,6 +506,7 @@ func TestPrivacyInvariantNoRawPromptsOrBodiesStored(t *testing.T) {
 	}
 
 	claudeLog := strings.Join([]string{
+		`{"type":"ai-title","sessionId":"c-priv","aiTitle":"` + secretPrompt + `"}`,
 		`{"type":"user","sessionId":"c-priv","timestamp":"2026-12-10T10:00:00Z","message":{"content":[{"type":"text","text":"` + secretPrompt + `"},{"type":"tool_result","is_error":true,"content":"` + secretOutput + `"}]}}`,
 		`{"type":"assistant","sessionId":"c-priv","timestamp":"2026-12-10T10:00:01Z","message":{"id":"m1","model":"claude-sonnet-5","content":[{"type":"text","text":"` + secretOutput + `"}],"usage":{"input_tokens":100,"output_tokens":50}}}`,
 	}, "\n")
@@ -530,9 +536,9 @@ func TestPrivacyInvariantNoRawPromptsOrBodiesStored(t *testing.T) {
 	}
 
 	_, err = ocDB.ExecContext(t.Context(), `
-		CREATE TABLE session_v2 (id TEXT PRIMARY KEY, directory TEXT, cost REAL, tokens_input INTEGER, tokens_output INTEGER, model TEXT);
+		CREATE TABLE session_v2 (id TEXT PRIMARY KEY, directory TEXT, title TEXT, cost REAL, tokens_input INTEGER, tokens_output INTEGER, model TEXT);
 		CREATE TABLE message (id TEXT PRIMARY KEY, session_id TEXT, prompt TEXT, body TEXT);
-		INSERT INTO session_v2 VALUES ('oc-priv', '/tmp/oc', 0.10, 100, 20, 'claude-sonnet-5');
+		INSERT INTO session_v2 VALUES ('oc-priv', '/tmp/oc', '`+secretPrompt+`', 0.10, 100, 20, 'claude-sonnet-5');
 		INSERT INTO message VALUES ('m1', 'oc-priv', '`+secretPrompt+`', '`+secretOutput+`');
 	`)
 	if err != nil {
@@ -561,8 +567,55 @@ func TestPrivacyInvariantNoRawPromptsOrBodiesStored(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if bytes.Contains(raw, []byte(secretPrompt)) || bytes.Contains(raw, []byte(secretOutput)) {
+	if bytes.Contains(raw, []byte(secretPrompt)) || bytes.Contains(raw, []byte(secretOutput)) || bytes.Contains(raw, []byte(`"title"`)) {
 		t.Fatalf("privacy violation: raw prompt or output leaked into Session JSON: %s", string(raw))
+	}
+}
+
+func TestOpenCodeSQLiteReadOnlyDSNEncoding(t *testing.T) {
+	t.Parallel()
+
+	rawPath := filepath.Join("/tmp/dir?a=1#frag%20", "opencode?mode=rwc#.db")
+	dsn := sqliteReadOnlyDSN(rawPath)
+	if !strings.HasSuffix(dsn, "?mode=ro&_pragma=busy_timeout(2000)") {
+		t.Fatalf("DSN missing mode=ro suffix: %q", dsn)
+	}
+
+	pathPart := strings.TrimPrefix(strings.TrimSuffix(dsn, "?mode=ro&_pragma=busy_timeout(2000)"), "file:")
+	if strings.ContainsAny(pathPart, "?#") || !strings.Contains(pathPart, "%2520") {
+		t.Fatalf("DSN path part did not encode special chars properly: %q", pathPart)
+	}
+
+	tmp := t.TempDir()
+	plainPath := filepath.Join(tmp, "plain.db")
+	dbPath := filepath.Join(tmp, "opencode?mode=rwc#.db")
+
+	db, err := sql.Open("sqlite", plainPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = db.ExecContext(t.Context(), `
+		CREATE TABLE session_v2 (id TEXT PRIMARY KEY, directory TEXT, cost REAL, tokens_input INTEGER, tokens_output INTEGER, model TEXT);
+		INSERT INTO session_v2 VALUES ('oc-dsn', '/tmp/repo', 0.25, 200, 40, 'claude-sonnet-5');
+	`)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_ = db.Close()
+
+	if err := os.Rename(plainPath, dbPath); err != nil {
+		t.Fatal(err)
+	}
+
+	sessions, warns := parseOpenCodeDB(context.Background(), dbPath, time.Time{}, pricing.NewDefault())
+	if len(warns) != 0 {
+		t.Fatalf("unexpected warnings opening special-char SQLite path: %v", warns)
+	}
+
+	if len(sessions) != 1 || sessions[0].ID != "oc-dsn" {
+		t.Fatalf("expected session oc-dsn, got %+v", sessions)
 	}
 }
 

@@ -43,7 +43,7 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) int {
 	)
 
 	fs.StringVar(&configPath, "config", "", "Path to admin.json config file (default ~/.config/gitspend/admin.json)")
-	fs.StringVar(&adminURL, "admin-url", "", "Direct upstream admin HTTP URL (overrides SSH tunnel)")
+	fs.StringVar(&adminURL, "admin-url", "", "Direct upstream admin URL (https:// for remote, http:// for loopback only; overrides SSH tunnel)")
 	fs.StringVar(&sshHost, "ssh-host", "", "SSH host for -L tunnel (e.g. user@api-host)")
 	fs.StringVar(&sshKey, "ssh-key", "", "Path to SSH private key")
 	fs.IntVar(&remotePort, "remote-port", 8781, "Remote localhost admin API port")

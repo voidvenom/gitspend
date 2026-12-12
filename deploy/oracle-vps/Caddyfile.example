@@ -13,7 +13,13 @@ api.example.com {
 		request_body {
 			max_size 256KB
 		}
-		reverse_proxy 127.0.0.1:8780
+		reverse_proxy 127.0.0.1:8780 {
+			# Strip any client-spoofed X-Real-IP and overwrite with the verified peer IP.
+			# If fronted by Cloudflare, configure global `servers { trusted_proxies cloudflare ... }`
+			# so Caddy resolves client_ip before forwarding.
+			header_up -X-Real-IP
+			header_up X-Real-IP {http.request.remote.host}
+		}
 	}
 
 	# Deny all other routes including /v1/admin/* (admin listens strictly on 127.0.0.1:8781 via SSH tunnel)

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -528,5 +529,199 @@ func TestMachineBoundTokens(t *testing.T) {
 
 	if txt := FormatStatusText(unboundStatus); !strings.Contains(txt, "Device Bound:  no") {
 		t.Errorf("expected Device Bound:  no in status text:\n%s", txt)
+	}
+}
+
+func TestParseIOPlatformUUID(t *testing.T) {
+	t.Parallel()
+
+	sample := `+-o Root  <class IORegistryEntry, id 0x100000100, retain 20>
+    {
+      "IOPlatformSerialNumber" = "C02XXXXXX"
+      "IOPlatformUUID" = "12345678-90AB-CDEF-1234-567890ABCDEF"
+    }`
+
+	if got := parseIOPlatformUUID(sample); got != "12345678-90AB-CDEF-1234-567890ABCDEF" {
+		t.Fatalf("parseIOPlatformUUID valid = %q", got)
+	}
+
+	if got := parseIOPlatformUUID(`"IOPlatformSerialNumber" = "C02"`); got != "" {
+		t.Fatalf("expected empty UUID when missing, got %q", got)
+	}
+
+	if got := parseIOPlatformUUID(`"IOPlatformUUID" = "bad value with spaces"`); got != "" {
+		t.Fatalf("expected empty UUID for malformed value, got %q", got)
+	}
+}
+
+// TEST-ONLY, NON-PRODUCTION golden constants for legacy macOS/Windows compatibility tests.
+// Never use these test values in production builds or real user licenses.
+const (
+	goldenTestOnlyPubKeyB64 = "fi0lMgIF8uvw8kNqmWY+8jih+Ogqg2onuuNz8jnO9+k="
+
+	goldenLegacyMacID    = "7a83483e0a223c68558684cc2d7bd73b3a11def9b2a4e540219b3fb7b25945d9"
+	goldenUpgradedMacID  = "2e80984230bde05af12a37c5326650e79252b390f697b698a25c0fb81f711433"
+	goldenOtherMacID     = "4424c9daf65e15b416e536f05ea289b4ea885d043797385b7776c7314ad5af62"
+	goldenLegacyWinID    = "7238102fa7049cadd5bfb2b3562d6ddffa2c064d82fd60cf027fab9187190f9c"
+	goldenUpgradedWinID  = "dcc218e1f2545bd502fe065de84996c4ccd442802becdf330000eb2a9804547e"
+	goldenLinuxPrimaryID = "34510695d8c3bb8841a1ad230cc089e1b92836109721986e8d9c3723b21f99ee"
+
+	goldenLegacyMacToken         = "gs1.eyJsaWNlbnNlX2lkIjoibGljX21hY19sZWdhY3kiLCJ0aWVyIjoicHJvIiwiaG9sZGVyIjoibWFjQGV4YW1wbGUuY29tIiwibWFjaGluZV9pZCI6IjdhODM0ODNlMGEyMjNjNjg1NTg2ODRjYzJkN2JkNzNiM2ExMWRlZjliMmE0ZTU0MDIxOWIzZmI3YjI1OTQ1ZDkiLCJpc3N1ZWRfYXQiOiIyMDI2LTEyLTExVDEyOjAwOjAwWiJ9.smUmpX9s3IHSVzMuaKaXugPdO0jeOxu5IJ34fNZUJB1fpOdK6DMC5sdfndfZGYC6WhdKFjsPifsfkEUSHu3ICw"
+	goldenTamperedLegacyMacToken = "gs1.eyJsaWNlbnNlX2lkIjoibGljX21hY19sZWdhY3kiLCJ0aWVyIjoicHJvIiwiaG9sZGVyIjoibWFjQGV4YW1wbGUuY29tIiwibWFjaGluZV9pZCI6IjdhODM0ODNlMGEyMjNjNjg1NTg2ODRjYzJkN2JkNzNiM2ExMWRlZjliMmE0ZTU0MDIxOWIzZmI3YjI1OTQ1ZDkiLCJpc3N1ZWRfYXQiOiIyMDI2LTEyLTExVDEyOjAwOjAwWiJ9.tmUmpX9s3IHSVzMuaKaXugPdO0jeOxu5IJ34fNZUJB1fpOdK6DMC5sdfndfZGYC6WhdKFjsPifsfkEUSHu3ICw"
+	goldenOtherMacToken          = "gs1.eyJsaWNlbnNlX2lkIjoibGljX21hY19vdGhlciIsInRpZXIiOiJwcm8iLCJob2xkZXIiOiJvdGhlckBleGFtcGxlLmNvbSIsIm1hY2hpbmVfaWQiOiI0NDI0YzlkYWY2NWUxNWI0MTZlNTM2ZjA1ZWEyODliNGVhODg1ZDA0Mzc5NzM4NWI3Nzc2YzczMTRhZDVhZjYyIiwiaXNzdWVkX2F0IjoiMjAyNi0xMi0xMVQxMjowMDowMFoifQ.XvHx3dXRn7BUJdXGysWKodX6msnR3r4F48IvyT1oYZuIbXe1eG-3DFkql_FTFJGWmsPansqWvL3hKebSjSPfDg"
+	goldenLegacyWinToken         = "gs1.eyJsaWNlbnNlX2lkIjoibGljX3dpbl9sZWdhY3kiLCJ0aWVyIjoidGVhbSIsImhvbGRlciI6IndpbkBleGFtcGxlLmNvbSIsIm1hY2hpbmVfaWQiOiI3MjM4MTAyZmE3MDQ5Y2FkZDViZmIyYjM1NjJkNmRkZmZhMmMwNjRkODJmZDYwY2YwMjdmYWI5MTg3MTkwZjljIiwiaXNzdWVkX2F0IjoiMjAyNi0xMi0xMVQxMjowMDowMFoifQ.ecxQEBOHySKj2eXz7MmjeoN4bvszmcwCHxTy89p1yzd3l0Bx6q_TGCKdvgR_3bwqFNMQA5CKG43vMjGZ__XHBQ"
+)
+
+func TestLegacyMachineIDCompatibilityAndPlatformBinding(t *testing.T) {
+	t.Parallel()
+
+	// Cross-check frozen golden hashes against machineIDFromComponents so any separator/format/algorithm drift fails immediately.
+	if got := machineIDFromComponents("", "dev-mac.local", "darwin", "arm64"); got != goldenLegacyMacID {
+		t.Fatalf("legacy mac fingerprint drifted: got %s, want golden %s", got, goldenLegacyMacID)
+	}
+	if got := machineIDFromComponents("UUID-1234", "dev-mac.local", "darwin", "arm64"); got != goldenUpgradedMacID {
+		t.Fatalf("upgraded mac fingerprint drifted: got %s, want golden %s", got, goldenUpgradedMacID)
+	}
+	if got := machineIDFromComponents("UUID-9999", "other-mac.local", "darwin", "arm64"); got != goldenOtherMacID {
+		t.Fatalf("other mac fingerprint drifted: got %s, want golden %s", got, goldenOtherMacID)
+	}
+	if got := machineIDFromComponents("", "dev-win", "windows", "amd64"); got != goldenLegacyWinID {
+		t.Fatalf("legacy win fingerprint drifted: got %s, want golden %s", got, goldenLegacyWinID)
+	}
+	if got := machineIDFromComponents("11111111-2222-3333-4444-555555555555", "dev-win", "windows", "amd64"); got != goldenUpgradedWinID {
+		t.Fatalf("upgraded win fingerprint drifted: got %s, want golden %s", got, goldenUpgradedWinID)
+	}
+	if got := machineIDFromComponents("abcdef0123456789abcdef0123456789", "dev-linux", "linux", "amd64"); got != goldenLinuxPrimaryID {
+		t.Fatalf("linux fingerprint drifted: got %s, want golden %s", got, goldenLinuxPrimaryID)
+	}
+
+	if goldenLegacyMacID == goldenUpgradedMacID || goldenLegacyWinID == goldenUpgradedWinID {
+		t.Fatal("expected hardware OS ID to change fingerprint from legacy empty-OS-ID format")
+	}
+
+	// Verify platform MachineIDs policy: darwin/windows include legacy fallback; linux strictly stays single-ID.
+	macIDs := machineIDsForPlatform("UUID-1234", "dev-mac.local", "darwin", "arm64")
+	if len(macIDs) != 2 || macIDs[0] != goldenUpgradedMacID || macIDs[1] != goldenLegacyMacID {
+		t.Fatalf("darwin machineIDsForPlatform = %v, want [%s, %s]", macIDs, goldenUpgradedMacID, goldenLegacyMacID)
+	}
+
+	macNoUUID := machineIDsForPlatform("", "dev-mac.local", "darwin", "arm64")
+	if len(macNoUUID) != 1 || macNoUUID[0] != goldenLegacyMacID {
+		t.Fatalf("darwin empty-OS-ID machineIDsForPlatform = %v, want [%s]", macNoUUID, goldenLegacyMacID)
+	}
+
+	winIDs := machineIDsForPlatform("11111111-2222-3333-4444-555555555555", "dev-win", "windows", "amd64")
+	if len(winIDs) != 2 || winIDs[0] != goldenUpgradedWinID || winIDs[1] != goldenLegacyWinID {
+		t.Fatalf("windows machineIDsForPlatform = %v, want [%s, %s]", winIDs, goldenUpgradedWinID, goldenLegacyWinID)
+	}
+
+	linuxIDs := machineIDsForPlatform("abcdef0123456789abcdef0123456789", "dev-linux", "linux", "amd64")
+	if len(linuxIDs) != 1 || linuxIDs[0] != goldenLinuxPrimaryID {
+		t.Fatalf("linux machineIDsForPlatform must never weaken binding: got %v, want [%s]", linuxIDs, goldenLinuxPrimaryID)
+	}
+
+	pub, err := base64.StdEncoding.DecodeString(goldenTestOnlyPubKeyB64)
+	if err != nil {
+		t.Fatalf("decode golden test pubkey: %v", err)
+	}
+
+	verifier, err := NewEd25519Verifier(pub)
+	if err != nil {
+		t.Fatalf("NewEd25519Verifier: %v", err)
+	}
+
+	now := time.Date(2026, 12, 12, 12, 0, 0, 0, time.UTC)
+
+	// Strict single-ID VerifyTokenForMachine rejects legacy golden token when only upgraded ID is provided.
+	if _, err := VerifyTokenForMachine(goldenLegacyMacToken, verifier, now, goldenUpgradedMacID); !errors.Is(err, ErrMachineMismatch) {
+		t.Fatalf("VerifyTokenForMachine(legacy, upgradedID) err = %v, want ErrMachineMismatch", err)
+	}
+
+	// VerifyTokenForMachines accepts hardcoded legacy golden token when upgraded + legacy IDs are supplied.
+	if claims, err := VerifyTokenForMachines(goldenLegacyMacToken, verifier, now, goldenUpgradedMacID, goldenLegacyMacID); err != nil || claims.LicenseID != "lic_mac_legacy" {
+		t.Fatalf("VerifyTokenForMachines(legacyMac) = (%+v, %v), want lic_mac_legacy", claims, err)
+	}
+
+	if _, err := VerifyTokenForMachines(goldenOtherMacToken, verifier, now, goldenUpgradedMacID, goldenLegacyMacID); !errors.Is(err, ErrMachineMismatch) {
+		t.Fatalf("VerifyTokenForMachines(otherMac) err = %v, want ErrMachineMismatch", err)
+	}
+
+	if _, err := VerifyTokenForMachines(goldenTamperedLegacyMacToken, verifier, now, goldenUpgradedMacID, goldenLegacyMacID); !errors.Is(err, ErrInvalidSignature) {
+		t.Fatalf("VerifyTokenForMachines(tampered) err = %v, want ErrInvalidSignature", err)
+	}
+
+	if _, err := VerifyTokenForMachines(goldenLegacyMacToken, verifier, now, "", "  "); !errors.Is(err, ErrMachineMismatch) {
+		t.Fatalf("VerifyTokenForMachines(empty IDs) err = %v, want ErrMachineMismatch", err)
+	}
+
+	// Offline Load() with license.json accepts hardcoded legacy macOS token on upgraded macOS machine.
+	cfgPath := filepath.Join(t.TempDir(), "license.json")
+	if err := SaveFile(cfgPath, File{Key: goldenLegacyMacToken, Algorithm: "ed25519"}); err != nil {
+		t.Fatalf("SaveFile: %v", err)
+	}
+
+	upgradedFileStatus := Load(Options{
+		ConfigPath:      cfgPath,
+		MachineID:       goldenUpgradedMacID,
+		LegacyMachineID: goldenLegacyMacID,
+		Verifier:        verifier,
+		Now:             func() time.Time { return now },
+		DisableEnv:      true,
+	})
+	if !upgradedFileStatus.Active || !upgradedFileStatus.DeviceBound || upgradedFileStatus.Tier != TierPro || upgradedFileStatus.LicenseID != "lic_mac_legacy" {
+		t.Fatalf("upgraded macOS Load(file) failed: %+v", upgradedFileStatus)
+	}
+
+	// Offline Load() accepts hardcoded legacy Windows token on upgraded Windows machine.
+	upgradedWinStatus := Load(Options{
+		EnvKey:          goldenLegacyWinToken,
+		MachineID:       goldenUpgradedWinID,
+		LegacyMachineID: goldenLegacyWinID,
+		Verifier:        verifier,
+		Now:             func() time.Time { return now },
+		DisableFile:     true,
+	})
+	if !upgradedWinStatus.Active || !upgradedWinStatus.DeviceBound || upgradedWinStatus.Tier != TierTeam || upgradedWinStatus.LicenseID != "lic_win_legacy" {
+		t.Fatalf("upgraded Windows Load(env) failed: %+v", upgradedWinStatus)
+	}
+
+	// Offline Load() rejects another machine's token with ErrMachineMismatch.
+	otherStatus := Load(Options{
+		EnvKey:          goldenOtherMacToken,
+		MachineID:       goldenUpgradedMacID,
+		LegacyMachineID: goldenLegacyMacID,
+		Verifier:        verifier,
+		Now:             func() time.Time { return now },
+		DisableFile:     true,
+	})
+	if otherStatus.Active || otherStatus.Tier != TierFree || !strings.Contains(otherStatus.Reason, ErrMachineMismatch.Error()) {
+		t.Fatalf("expected ErrMachineMismatch for other machine, got: %+v", otherStatus)
+	}
+
+	// Offline Load() rejects tampered signature even when machine IDs match.
+	tamperedStatus := Load(Options{
+		EnvKey:          goldenTamperedLegacyMacToken,
+		MachineID:       goldenUpgradedMacID,
+		LegacyMachineID: goldenLegacyMacID,
+		Verifier:        verifier,
+		Now:             func() time.Time { return now },
+		DisableFile:     true,
+	})
+	if tamperedStatus.Active || tamperedStatus.Tier != TierFree || !strings.Contains(tamperedStatus.Reason, ErrInvalidSignature.Error()) {
+		t.Fatalf("expected ErrInvalidSignature for tampered legacy token, got: %+v", tamperedStatus)
+	}
+
+	// Current host MachineIDs always starts with MachineID().
+	hostIDs := MachineIDs()
+	if len(hostIDs) == 0 || hostIDs[0] != MachineID() {
+		t.Fatalf("MachineIDs() = %v, expected first entry %q", hostIDs, MachineID())
+	}
+
+	if runtime.GOOS == "linux" && len(hostIDs) != 1 {
+		t.Fatalf("on linux, MachineIDs() must only contain MachineID(), got %v", hostIDs)
+	}
+
+	if legacy := LegacyMachineID(); len(legacy) != 64 {
+		t.Fatalf("LegacyMachineID() len = %d, want 64", len(legacy))
 	}
 }

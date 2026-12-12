@@ -11,7 +11,10 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
+	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -33,7 +36,7 @@ type testHarness struct {
 func newTestHarness(t *testing.T, mutateCfg func(*Config)) *testHarness {
 	t.Helper()
 
-	pub, priv, err := ed25519.GenerateKey(rand.Reader)
+	_, priv, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		t.Fatalf("generate ed25519 key: %v", err)
 	}
@@ -78,8 +81,10 @@ func newTestHarness(t *testing.T, mutateCfg func(*Config)) *testHarness {
 	srv.now = func() time.Time { return fixedNow }
 	srv.activateLimiter.now = func() time.Time { return fixedNow }
 	srv.waitlistLimiter.now = func() time.Time { return fixedNow }
+	srv.healthLimiter.now = func() time.Time { return fixedNow }
+	srv.polarLimiter.now = func() time.Time { return fixedNow }
 
-	verifier, err := license.NewEd25519Verifier(pub)
+	verifier, err := license.NewEd25519Verifier(cfg.publicKey)
 	if err != nil {
 		t.Fatalf("NewEd25519Verifier: %v", err)
 	}
@@ -88,7 +93,7 @@ func newTestHarness(t *testing.T, mutateCfg func(*Config)) *testHarness {
 		srv:      srv,
 		store:    store,
 		cfg:      cfg,
-		pubKey:   pub,
+		pubKey:   cfg.publicKey,
 		verifier: verifier,
 		now:      fixedNow,
 	}
@@ -107,7 +112,7 @@ func doJSONReq(t *testing.T, h http.Handler, method, target, body string, header
 		req.Header.Set("Content-Type", "application/json")
 	}
 
-	req.RemoteAddr = "203.0.113.10:4242"
+	req.RemoteAddr = "127.0.0.1:4242"
 
 	for k, v := range headers {
 		req.Header.Set(k, v)
@@ -152,6 +157,17 @@ func TestStoreWALAndIdempotentMigrations(t *testing.T) {
 
 	if err := s2.PingCheck(t.Context()); err != nil {
 		t.Fatalf("PingCheck: %v", err)
+	}
+
+	if runtime.GOOS != "windows" {
+		info, statErr := os.Stat(dbPath)
+		if statErr != nil {
+			t.Fatal(statErr)
+		}
+
+		if info.Mode().Perm() != 0o600 {
+			t.Fatalf("SQLite db mode = %#o, want 0600", info.Mode().Perm())
+		}
 	}
 }
 
@@ -322,9 +338,27 @@ func TestActivateDeactivateLimitsAndTokenVerification(t *testing.T) {
 		t.Fatalf("activate mach-3 status = %d, want 409 (%s)", rec3.Code, rec3.Body.String())
 	}
 
-	// Deactivate mach-1 -> frees slot (1/2 used).
+	// Deactivate mach-1 via signed device-bound gs1 token -> frees slot (1/2 used).
+	// Tampered, wrong-machine, or unbound tokens must be rejected with 403.
+	badDeact := doJSONReq(t, h.srv.PublicHandler(), http.MethodPost, "/v1/licenses/deactivate",
+		`{"token":"`+resp1.Key+`","machine_id":"mach-2"}`, nil)
+	if badDeact.Code != http.StatusForbidden {
+		t.Fatalf("wrong-machine token deactivate status = %d, want 403", badDeact.Code)
+	}
+
+	unboundTok, err := h.srv.signLicenseToken(License{ID: "lic_test_1", Tier: "team", HolderLabel: "l***@acme.dev"}, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	unboundDeact := doJSONReq(t, h.srv.PublicHandler(), http.MethodPost, "/v1/licenses/deactivate",
+		`{"token":"`+unboundTok+`","machine_id":"mach-1"}`, nil)
+	if unboundDeact.Code != http.StatusForbidden {
+		t.Fatalf("unbound token deactivate status = %d, want 403", unboundDeact.Code)
+	}
+
 	deact := doJSONReq(t, h.srv.PublicHandler(), http.MethodPost, "/v1/licenses/deactivate",
-		`{"license_key":"GSP-TEAM-AAAA-BBBB-CCCC","machine_id":"mach-1"}`, nil)
+		`{"token":"`+resp1.Key+`","machine_id":"mach-1"}`, nil)
 	if deact.Code != http.StatusOK {
 		t.Fatalf("deactivate status = %d, want 200 (%s)", deact.Code, deact.Body.String())
 	}
@@ -381,13 +415,13 @@ func TestWaitlistValidationHoneypotAndRateLimits(t *testing.T) {
 		t.Fatalf("honeypot status = %d, want 200", botRec.Code)
 	}
 
-	entries, err := h.store.ListWaitlist(t.Context())
+	entries, totalWL, err := h.store.ListWaitlist(t.Context(), 100, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if len(entries) != 0 {
-		t.Fatalf("expected 0 waitlist entries after honeypot, got %d", len(entries))
+	if totalWL != 0 || len(entries) != 0 {
+		t.Fatalf("expected 0 waitlist entries after honeypot, got %d (%d)", len(entries), totalWL)
 	}
 
 	// Invalid email -> 400.
@@ -434,12 +468,12 @@ func TestWaitlistValidationHoneypotAndRateLimits(t *testing.T) {
 		t.Fatalf("waitlist update status = %d, want 200", okUpdate.Code)
 	}
 
-	entries, err = h.store.ListWaitlist(t.Context())
+	entries, totalWL, err = h.store.ListWaitlist(t.Context(), 100, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if len(entries) != 1 || entries[0].Email != "eng@acme.dev" || entries[0].TeamSize != "16+" {
+	if totalWL != 1 || len(entries) != 1 || entries[0].Email != "eng@acme.dev" || entries[0].TeamSize != "16+" {
 		t.Fatalf("unexpected waitlist entries: %+v", entries)
 	}
 
@@ -466,4 +500,346 @@ func TestWaitlistValidationHoneypotAndRateLimits(t *testing.T) {
 	}
 
 	_ = bytes.NewBuffer(nil)
+}
+
+func TestRateLimiterTrustedProxyEvictionIPv6AndWaitlistCap(t *testing.T) {
+	t.Parallel()
+
+	// 1. Untrusted RemoteAddr cannot spoof X-Real-IP or X-Forwarded-For.
+	h := newTestHarness(t, nil)
+	for i := range 3 {
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/v1/waitlist",
+			strings.NewReader(`{"email":"a@acme.dev","team_size":"2-5"}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-Real-IP", "198.51.100."+strconv.Itoa(i+1))
+		req.Header.Set("X-Forwarded-For", "198.51.100."+strconv.Itoa(i+10))
+		req.RemoteAddr = "203.0.113.55:1234"
+		rec := httptest.NewRecorder()
+		h.srv.PublicHandler().ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("untrusted call %d status = %d, want 200", i+1, rec.Code)
+		}
+	}
+
+	spoofReq := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/v1/waitlist",
+		strings.NewReader(`{"email":"a@acme.dev","team_size":"2-5"}`))
+	spoofReq.Header.Set("Content-Type", "application/json")
+	spoofReq.Header.Set("X-Real-IP", "198.51.100.250")
+	spoofReq.RemoteAddr = "203.0.113.55:9999"
+	spoofRec := httptest.NewRecorder()
+	h.srv.PublicHandler().ServeHTTP(spoofRec, spoofReq)
+	if spoofRec.Code != http.StatusTooManyRequests {
+		t.Fatalf("expected 429 when untrusted peer spoofs X-Real-IP, got %d", spoofRec.Code)
+	}
+
+	// 2. Trusted loopback honors rightmost untrusted X-Forwarded-For and buckets IPv6 /64 together.
+	for i := range 3 {
+		rec := doJSONReq(t, h.srv.PublicHandler(), http.MethodPost, "/v1/waitlist",
+			`{"email":"v6@acme.dev","team_size":"2-5"}`, map[string]string{
+				"X-Forwarded-For": "198.51.100.9, 2001:db8:abcd:1::" + strconv.Itoa(i+1) + ", 127.0.0.1",
+			})
+		if rec.Code != http.StatusOK {
+			t.Fatalf("ipv6 /64 call %d status = %d, want 200", i+1, rec.Code)
+		}
+	}
+
+	v6Blocked := doJSONReq(t, h.srv.PublicHandler(), http.MethodPost, "/v1/waitlist",
+		`{"email":"v6@acme.dev","team_size":"2-5"}`, map[string]string{
+			"X-Forwarded-For": "198.51.100.99, 2001:db8:abcd:1::ffff",
+		})
+	if v6Blocked.Code != http.StatusTooManyRequests {
+		t.Fatalf("expected same IPv6 /64 to be throttled (429), got %d", v6Blocked.Code)
+	}
+
+	// 3. Bucket eviction removes oldest idle entries without wiping newer active/throttled IPs.
+	now := h.now
+	lim := newIPRateLimiterWithCap(10, 1, 8, func() time.Time { return now })
+	for i := range 7 {
+		_ = lim.allow("192.0.2." + strconv.Itoa(i+1))
+		now = now.Add(time.Millisecond)
+	}
+	if !lim.allow("198.0.2.99") {
+		t.Fatal("expected first call for 198.0.2.99 to succeed")
+	}
+	if lim.allow("198.0.2.99") {
+		t.Fatal("expected second call for 198.0.2.99 to be throttled")
+	}
+	// Adding a few new IPs triggers oldest-entry eviction (192.0.2.1...), while newer throttled 198.0.2.99 stays throttled.
+	for i := range 3 {
+		now = now.Add(time.Millisecond)
+		_ = lim.allow("192.0.2." + strconv.Itoa(i+50))
+	}
+	if lim.allow("198.0.2.99") {
+		t.Fatal("eviction must not wipe newer throttled IP")
+	}
+
+	// 4. Waitlist global row cap returns 503 on overflow while allowing existing email updates.
+	hCap := newTestHarness(t, func(c *Config) {
+		c.MaxWaitlistRows = 2
+	})
+	hCap.srv.waitlistLimiter = newIPRateLimiter(100, 100, hCap.srv.now)
+
+	for _, email := range []string{"u1@acme.dev", "u2@acme.dev"} {
+		rec := doJSONReq(t, hCap.srv.PublicHandler(), http.MethodPost, "/v1/waitlist",
+			`{"email":"`+email+`","team_size":"2-5"}`, nil)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("insert %s status = %d", email, rec.Code)
+		}
+	}
+
+	upd := doJSONReq(t, hCap.srv.PublicHandler(), http.MethodPost, "/v1/waitlist",
+		`{"email":"u1@acme.dev","team_size":"16+"}`, nil)
+	if upd.Code != http.StatusOK {
+		t.Fatalf("existing email update at cap status = %d, want 200", upd.Code)
+	}
+
+	fullRec := doJSONReq(t, hCap.srv.PublicHandler(), http.MethodPost, "/v1/waitlist",
+		`{"email":"u3@acme.dev","team_size":"2-5"}`, nil)
+	if fullRec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("waitlist overflow status = %d, want 503", fullRec.Code)
+	}
+
+	// 5. /healthz has rate limit.
+	hHealth := newTestHarness(t, nil)
+	hHealth.srv.healthLimiter = newIPRateLimiter(60, 2, hHealth.srv.now)
+	for range 2 {
+		if r := doJSONReq(t, hHealth.srv.PublicHandler(), http.MethodGet, "/healthz", "", nil); r.Code != http.StatusOK {
+			t.Fatalf("healthz status = %d", r.Code)
+		}
+	}
+	if r := doJSONReq(t, hHealth.srv.PublicHandler(), http.MethodGet, "/healthz", "", nil); r.Code != http.StatusTooManyRequests {
+		t.Fatalf("3rd healthz status = %d, want 429", r.Code)
+	}
+}
+
+// TEST-ONLY, NON-PRODUCTION golden constants for legacy macOS/Windows slot migration & deactivation tests.
+// Never use these test values in production builds or real user licenses.
+const (
+	goldenTestOnlyEd25519SeedB64 = "Z2l0c3BlbmQtdGVzdC1vbmx5LWdvbGRlbi1zZWVkMDE="
+
+	goldenLegacyMacID      = "7a83483e0a223c68558684cc2d7bd73b3a11def9b2a4e540219b3fb7b25945d9"
+	goldenUpgradedMacID    = "2e80984230bde05af12a37c5326650e79252b390f697b698a25c0fb81f711433"
+	goldenOtherMacID       = "4424c9daf65e15b416e536f05ea289b4ea885d043797385b7776c7314ad5af62"
+	goldenOtherLegacyMacID = "3ead51b377056f99fc04821235f9957354e3aa461d9d7f55f579d6381ab84bfe"
+	goldenLegacyWinID      = "7238102fa7049cadd5bfb2b3562d6ddffa2c064d82fd60cf027fab9187190f9c"
+	goldenUpgradedWinID    = "dcc218e1f2545bd502fe065de84996c4ccd442802becdf330000eb2a9804547e"
+
+	goldenLegacyMacToken         = "gs1.eyJsaWNlbnNlX2lkIjoibGljX21hY19sZWdhY3kiLCJ0aWVyIjoicHJvIiwiaG9sZGVyIjoibWFjQGV4YW1wbGUuY29tIiwibWFjaGluZV9pZCI6IjdhODM0ODNlMGEyMjNjNjg1NTg2ODRjYzJkN2JkNzNiM2ExMWRlZjliMmE0ZTU0MDIxOWIzZmI3YjI1OTQ1ZDkiLCJpc3N1ZWRfYXQiOiIyMDI2LTEyLTExVDEyOjAwOjAwWiJ9.smUmpX9s3IHSVzMuaKaXugPdO0jeOxu5IJ34fNZUJB1fpOdK6DMC5sdfndfZGYC6WhdKFjsPifsfkEUSHu3ICw"
+	goldenTamperedLegacyMacToken = "gs1.eyJsaWNlbnNlX2lkIjoibGljX21hY19sZWdhY3kiLCJ0aWVyIjoicHJvIiwiaG9sZGVyIjoibWFjQGV4YW1wbGUuY29tIiwibWFjaGluZV9pZCI6IjdhODM0ODNlMGEyMjNjNjg1NTg2ODRjYzJkN2JkNzNiM2ExMWRlZjliMmE0ZTU0MDIxOWIzZmI3YjI1OTQ1ZDkiLCJpc3N1ZWRfYXQiOiIyMDI2LTEyLTExVDEyOjAwOjAwWiJ9.tmUmpX9s3IHSVzMuaKaXugPdO0jeOxu5IJ34fNZUJB1fpOdK6DMC5sdfndfZGYC6WhdKFjsPifsfkEUSHu3ICw"
+)
+
+func TestLegacyMachineIDSlotMigrationAndDeactivate(t *testing.T) {
+	t.Parallel()
+
+	t.Run("activate migrates full 1/1 legacy slot in place without 409", func(t *testing.T) {
+		t.Parallel()
+
+		h := newTestHarness(t, nil)
+		h.srv.activateLimiter = newIPRateLimiter(100, 100, h.srv.now)
+
+		_, err := h.store.CreateLicense(t.Context(), License{
+			ID:              "lic_mig_1",
+			LicenseKey:      "GSP-PRO-MIG1-MIG2-MIG3",
+			HolderEmailHash: hashEmail("mac@acme.dev"),
+			HolderLabel:     "m***@acme.dev",
+			Tier:            "pro",
+			Billing:         "one_time",
+			MaxActivations:  1,
+		})
+		if err != nil {
+			t.Fatalf("CreateLicense: %v", err)
+		}
+
+		// Step 1: Pre-upgrade macOS client activates using golden legacy empty-OS-ID fingerprint (1/1 full).
+		recLegacy := doJSONReq(t, h.srv.PublicHandler(), http.MethodPost, "/v1/licenses/activate",
+			`{"license_key":"GSP-PRO-MIG1-MIG2-MIG3","machine_id":"`+goldenLegacyMacID+`","machine_label":"darwin-arm64","cli_version":"0.1.9"}`, nil)
+		if recLegacy.Code != http.StatusOK {
+			t.Fatalf("legacy activate status = %d, want 200 (%s)", recLegacy.Code, recLegacy.Body.String())
+		}
+
+		// Step 2: Different machine with non-matching legacy_machine_id still hits 409 on full 1/1 license.
+		recOther := doJSONReq(t, h.srv.PublicHandler(), http.MethodPost, "/v1/licenses/activate",
+			`{"license_key":"GSP-PRO-MIG1-MIG2-MIG3","machine_id":"`+goldenOtherMacID+`","legacy_machine_id":"`+goldenOtherLegacyMacID+`"}`, nil)
+		if recOther.Code != http.StatusConflict {
+			t.Fatalf("other machine activate status = %d, want 409 (%s)", recOther.Code, recOther.Body.String())
+		}
+
+		// Step 3: Upgraded macOS client activates with golden IOPlatformUUID ID + legacy_machine_id -> migrates in place!
+		recUpgrade := doJSONReq(t, h.srv.PublicHandler(), http.MethodPost, "/v1/licenses/activate",
+			`{"license_key":"GSP-PRO-MIG1-MIG2-MIG3","machine_id":"`+goldenUpgradedMacID+`","legacy_machine_id":"`+goldenLegacyMacID+`","machine_label":"darwin-arm64","cli_version":"0.2.0"}`, nil)
+		if recUpgrade.Code != http.StatusOK {
+			t.Fatalf("upgraded activate status = %d, want 200 (%s)", recUpgrade.Code, recUpgrade.Body.String())
+		}
+
+		var upResp struct {
+			Key             string `json:"key"`
+			ActivationsUsed int    `json:"activations_used"`
+			MaxActivations  int    `json:"max_activations"`
+		}
+		if err := json.Unmarshal(recUpgrade.Body.Bytes(), &upResp); err != nil {
+			t.Fatalf("decode upgrade resp: %v", err)
+		}
+
+		if upResp.ActivationsUsed != 1 || upResp.MaxActivations != 1 {
+			t.Fatalf("expected 1/1 after in-place migration, got %d/%d", upResp.ActivationsUsed, upResp.MaxActivations)
+		}
+
+		claims, err := license.VerifyTokenForMachine(upResp.Key, h.verifier, h.now, goldenUpgradedMacID)
+		if err != nil {
+			t.Fatalf("new token must verify strictly against upgraded machine_id: %v", err)
+		}
+
+		if claims.MachineID != goldenUpgradedMacID {
+			t.Fatalf("new token MachineID = %q, want %q", claims.MachineID, goldenUpgradedMacID)
+		}
+
+		if _, err := license.VerifyTokenForMachine(upResp.Key, h.verifier, h.now, goldenLegacyMacID); !errors.Is(err, license.ErrMachineMismatch) {
+			t.Fatalf("new token should be bound to upgraded ID, not legacy ID: err=%v", err)
+		}
+
+		stored, err := h.store.GetLicenseByID(t.Context(), "lic_mig_1")
+		if err != nil {
+			t.Fatalf("GetLicenseByID: %v", err)
+		}
+
+		if len(stored.Activations) != 1 || stored.Activations[0].MachineID != goldenUpgradedMacID || stored.Activations[0].CLIVersion != "0.2.0" {
+			t.Fatalf("expected single migrated activation row for %s, got %+v", goldenUpgradedMacID, stored.Activations)
+		}
+	})
+
+	t.Run("deactivate frees legacy slot via frozen golden legacy token and rejects tampered/wrong IDs with 403", func(t *testing.T) {
+		t.Parallel()
+
+		h := newTestHarness(t, func(cfg *Config) {
+			cfg.Ed25519SeedB64 = goldenTestOnlyEd25519SeedB64
+		})
+		h.srv.activateLimiter = newIPRateLimiter(100, 100, h.srv.now)
+
+		_, err := h.store.CreateLicense(t.Context(), License{
+			ID:              "lic_mac_legacy",
+			LicenseKey:      "GSP-PRO-DTOK-DTOK-DTOK",
+			HolderEmailHash: hashEmail("tok@acme.dev"),
+			HolderLabel:     "t***@acme.dev",
+			Tier:            "pro",
+			Billing:         "one_time",
+			MaxActivations:  2,
+		})
+		if err != nil {
+			t.Fatalf("CreateLicense: %v", err)
+		}
+
+		// Record the pre-upgrade Mac slot + a second unrelated slot to confirm only the golden token-bound slot is deleted.
+		recLegacy := doJSONReq(t, h.srv.PublicHandler(), http.MethodPost, "/v1/licenses/activate",
+			`{"license_key":"GSP-PRO-DTOK-DTOK-DTOK","machine_id":"`+goldenLegacyMacID+`"}`, nil)
+		if recLegacy.Code != http.StatusOK {
+			t.Fatalf("legacy activate status = %d", recLegacy.Code)
+		}
+
+		recSecond := doJSONReq(t, h.srv.PublicHandler(), http.MethodPost, "/v1/licenses/activate",
+			`{"license_key":"GSP-PRO-DTOK-DTOK-DTOK","machine_id":"`+goldenOtherMacID+`"}`, nil)
+		if recSecond.Code != http.StatusOK {
+			t.Fatalf("second activate status = %d", recSecond.Code)
+		}
+
+		// Tampered golden token -> 403.
+		tamperedRec := doJSONReq(t, h.srv.PublicHandler(), http.MethodPost, "/v1/licenses/deactivate",
+			`{"token":"`+goldenTamperedLegacyMacToken+`","machine_id":"`+goldenUpgradedMacID+`","legacy_machine_id":"`+goldenLegacyMacID+`"}`, nil)
+		if tamperedRec.Code != http.StatusForbidden {
+			t.Fatalf("tampered legacy deactivate status = %d, want 403 (%s)", tamperedRec.Code, tamperedRec.Body.String())
+		}
+
+		// Wrong-machine request (neither machine_id nor legacy_machine_id matches token's bound ID) -> 403.
+		wrongRec := doJSONReq(t, h.srv.PublicHandler(), http.MethodPost, "/v1/licenses/deactivate",
+			`{"token":"`+goldenLegacyMacToken+`","machine_id":"`+goldenOtherMacID+`","legacy_machine_id":"`+goldenOtherLegacyMacID+`"}`, nil)
+		if wrongRec.Code != http.StatusForbidden {
+			t.Fatalf("wrong-machine legacy deactivate status = %d, want 403 (%s)", wrongRec.Code, wrongRec.Body.String())
+		}
+
+		// Upgraded Mac sends frozen golden legacy token + new machine_id + matching legacy_machine_id -> deletes exact legacy slot.
+		okRec := doJSONReq(t, h.srv.PublicHandler(), http.MethodPost, "/v1/licenses/deactivate",
+			`{"token":"`+goldenLegacyMacToken+`","machine_id":"`+goldenUpgradedMacID+`","legacy_machine_id":"`+goldenLegacyMacID+`"}`, nil)
+		if okRec.Code != http.StatusOK {
+			t.Fatalf("legacy token deactivate status = %d, want 200 (%s)", okRec.Code, okRec.Body.String())
+		}
+
+		var deactResp struct {
+			Deactivated     bool `json:"deactivated"`
+			ActivationsUsed int  `json:"activations_used"`
+		}
+		if err := json.Unmarshal(okRec.Body.Bytes(), &deactResp); err != nil {
+			t.Fatal(err)
+		}
+
+		if !deactResp.Deactivated || deactResp.ActivationsUsed != 1 {
+			t.Fatalf("unexpected deactivate resp: %+v (want deactivated=true, activations_used=1)", deactResp)
+		}
+
+		stored, err := h.store.GetLicenseByID(t.Context(), "lic_mac_legacy")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if len(stored.Activations) != 1 || stored.Activations[0].MachineID != goldenOtherMacID {
+			t.Fatalf("expected only unrelated machine %s to remain, got %+v", goldenOtherMacID, stored.Activations)
+		}
+	})
+
+	t.Run("deactivate frees legacy slot via license_key fallback", func(t *testing.T) {
+		t.Parallel()
+
+		h := newTestHarness(t, nil)
+		h.srv.activateLimiter = newIPRateLimiter(100, 100, h.srv.now)
+
+		_, err := h.store.CreateLicense(t.Context(), License{
+			ID:              "lic_deact_key",
+			LicenseKey:      "GSP-PRO-DKEY-DKEY-DKEY",
+			HolderEmailHash: hashEmail("win@acme.dev"),
+			HolderLabel:     "w***@acme.dev",
+			Tier:            "pro",
+			Billing:         "one_time",
+			MaxActivations:  1,
+		})
+		if err != nil {
+			t.Fatalf("CreateLicense: %v", err)
+		}
+
+		recLegacy := doJSONReq(t, h.srv.PublicHandler(), http.MethodPost, "/v1/licenses/activate",
+			`{"license_key":"GSP-PRO-DKEY-DKEY-DKEY","machine_id":"`+goldenLegacyWinID+`"}`, nil)
+		if recLegacy.Code != http.StatusOK {
+			t.Fatalf("legacy win activate status = %d", recLegacy.Code)
+		}
+
+		recDeact := doJSONReq(t, h.srv.PublicHandler(), http.MethodPost, "/v1/licenses/deactivate",
+			`{"license_key":"GSP-PRO-DKEY-DKEY-DKEY","machine_id":"`+goldenUpgradedWinID+`","legacy_machine_id":"`+goldenLegacyWinID+`"}`, nil)
+		if recDeact.Code != http.StatusOK {
+			t.Fatalf("legacy key deactivate status = %d, want 200 (%s)", recDeact.Code, recDeact.Body.String())
+		}
+
+		var deactResp struct {
+			Deactivated     bool `json:"deactivated"`
+			ActivationsUsed int  `json:"activations_used"`
+		}
+		if err := json.Unmarshal(recDeact.Body.Bytes(), &deactResp); err != nil {
+			t.Fatal(err)
+		}
+
+		if !deactResp.Deactivated || deactResp.ActivationsUsed != 0 {
+			t.Fatalf("unexpected key-fallback deactivate resp: %+v", deactResp)
+		}
+
+		// Subsequent deactivate when no slot matches returns deactivated=false.
+		recAgain := doJSONReq(t, h.srv.PublicHandler(), http.MethodPost, "/v1/licenses/deactivate",
+			`{"license_key":"GSP-PRO-DKEY-DKEY-DKEY","machine_id":"`+goldenUpgradedWinID+`","legacy_machine_id":"`+goldenLegacyWinID+`"}`, nil)
+		if recAgain.Code != http.StatusOK {
+			t.Fatalf("repeat deactivate status = %d, want 200", recAgain.Code)
+		}
+
+		if err := json.Unmarshal(recAgain.Body.Bytes(), &deactResp); err != nil {
+			t.Fatal(err)
+		}
+
+		if deactResp.Deactivated || deactResp.ActivationsUsed != 0 {
+			t.Fatalf("expected deactivated=false on repeat deactivate, got %+v", deactResp)
+		}
+	})
 }

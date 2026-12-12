@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 )
@@ -122,6 +123,10 @@ func mergeJSONConfig(cfg *Config, path string, required bool) error {
 		_ = f.Close()
 	}()
 
+	if err := validateAdminConfigFile(f, clean); err != nil {
+		return err
+	}
+
 	data, err := io.ReadAll(io.LimitReader(f, maxConfigFileBytes+1))
 	if err != nil {
 		return fmt.Errorf("read config file %s: %w", clean, err)
@@ -140,6 +145,29 @@ func mergeJSONConfig(cfg *Config, path string, required bool) error {
 		return fmt.Errorf("parse config JSON %s: %w", clean, err)
 	}
 
+	applyFileConfig(cfg, fileCfg)
+
+	return nil
+}
+
+func validateAdminConfigFile(f *os.File, clean string) error {
+	info, err := f.Stat()
+	if err != nil {
+		return fmt.Errorf("stat config file %s: %w", clean, err)
+	}
+
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf("config file %s must be a regular file", clean)
+	}
+
+	if runtime.GOOS != "windows" && info.Mode().Perm()&0o077 != 0 {
+		return fmt.Errorf("config file %s has overly permissive mode %04o (run: chmod 600 %s)", clean, info.Mode().Perm(), clean)
+	}
+
+	return nil
+}
+
+func applyFileConfig(cfg *Config, fileCfg Config) {
 	if fileCfg.AdminURL != "" {
 		cfg.AdminURL = strings.TrimSpace(fileCfg.AdminURL)
 	}
@@ -167,8 +195,6 @@ func mergeJSONConfig(cfg *Config, path string, required bool) error {
 	if fileCfg.NoOpen {
 		cfg.NoOpen = true
 	}
-
-	return nil
 }
 
 func applyEnvOverrides(cfg *Config) error {
@@ -249,13 +275,8 @@ func (c Config) Validate() error {
 	}
 
 	if c.AdminURL != "" {
-		u, err := url.Parse(c.AdminURL)
-		if err != nil {
-			return fmt.Errorf("invalid admin_url: %w", err)
-		}
-
-		if (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-			return fmt.Errorf("invalid admin_url %q: must be http or https with a host", c.AdminURL)
+		if _, err := validateUpstreamURL(c.AdminURL); err != nil {
+			return err
 		}
 	}
 
@@ -272,6 +293,61 @@ func (c Config) Validate() error {
 	}
 
 	return nil
+}
+
+// redactURLForError strips credentials, query parameters, and fragments from raw
+// so error messages retain only non-secret scheme/host/path diagnostics.
+func redactURLForError(raw string) string {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Host == "" {
+		return "(malformed URL)"
+	}
+
+	var b strings.Builder
+	if u.Scheme != "" {
+		b.WriteString(u.Scheme)
+		b.WriteString("://")
+	} else {
+		b.WriteString("//")
+	}
+
+	b.WriteString(u.Host)
+	b.WriteString(u.Path)
+
+	if u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || u.RawFragment != "" {
+		b.WriteString(" [redacted]")
+	}
+
+	return b.String()
+}
+
+func validateUpstreamURL(rawURL string) (*url.URL, error) {
+	u, err := url.Parse(strings.TrimSpace(rawURL))
+	if err != nil {
+		return nil, fmt.Errorf("invalid admin_url %s", redactURLForError(rawURL))
+	}
+
+	safeURL := redactURLForError(rawURL)
+
+	if u.Host == "" || u.User != nil {
+		return nil, fmt.Errorf("invalid admin_url %q: must include host without embedded credentials", safeURL)
+	}
+
+	switch strings.ToLower(u.Scheme) {
+	case "https":
+	case "http":
+		if !isLoopbackHostName(u.Hostname()) {
+			return nil, fmt.Errorf("refusing non-TLS remote admin_url %q (use https:// or SSH tunnel)", safeURL)
+		}
+	default:
+		return nil, fmt.Errorf("invalid admin_url %q: scheme must be https (or http on loopback)", safeURL)
+	}
+
+	if u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || u.RawFragment != "" {
+		return nil, fmt.Errorf("invalid admin_url %q: must not include query parameters or fragment", safeURL)
+	}
+
+	return u, nil
 }
 
 func validateSafeSSHArg(val, field string) error {

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/voidvenom/gitspend/internal/model"
+	"github.com/voidvenom/gitspend/internal/sanitize"
 )
 
 type summaryAccumulator struct {
@@ -371,6 +372,7 @@ func FormatCostPer100LOC(v float64, loc int) string {
 }
 
 func truncate(s string, maxLen int) string {
+	s = sanitize.Terminal(s)
 	if maxLen <= 3 || len(s) <= maxLen {
 		return s
 	}
@@ -409,7 +411,7 @@ func FormatScanText(sum model.ScanSummary) string {
 
 		for _, ag := range sum.Agents {
 			fmt.Fprintf(&b, "%-11s %8d %10s %10s %12s %14s\n",
-				ag.Agent, ag.Sessions, FormatUSD(ag.CostUSD), FormatUSD(ag.EstimatedWasteUSD),
+				sanitize.Terminal(string(ag.Agent)), ag.Sessions, FormatUSD(ag.CostUSD), FormatUSD(ag.EstimatedWasteUSD),
 				FormatTokens(ag.Tokens.Total()), FormatLOC(ag.LinesAdded, ag.LinesRemoved))
 		}
 	}
@@ -424,7 +426,7 @@ func FormatScanText(sum model.ScanSummary) string {
 			rLoc := r.LinesAdded + r.LinesRemoved
 			fmt.Fprintf(&b, "%-24s %6d %10s %10s %13s %9s %9s\n",
 				truncate(r.RepoName, 24), r.Sessions, FormatUSD(r.CostUSD), FormatUSD(r.EstimatedWasteUSD),
-				FormatLOC(r.LinesAdded, r.LinesRemoved), FormatCostPer100LOC(r.CostPer100LOC, rLoc), r.TopAgent)
+				FormatLOC(r.LinesAdded, r.LinesRemoved), FormatCostPer100LOC(r.CostPer100LOC, rLoc), sanitize.Terminal(string(r.TopAgent)))
 		}
 	}
 
@@ -436,16 +438,16 @@ func FormatScanText(sum model.ScanSummary) string {
 		for _, s := range sum.TopWasteSessions[:limit] {
 			sigTitles := make([]string, 0, len(s.WasteSignals))
 			for _, sig := range s.WasteSignals {
-				sigTitles = append(sigTitles, fmt.Sprintf("[%s] %s", strings.ToUpper(sig.Severity), sig.Title))
+				sigTitles = append(sigTitles, fmt.Sprintf("[%s] %s", strings.ToUpper(sanitize.Terminal(sig.Severity)), sanitize.Terminal(sig.Title)))
 			}
 
 			fmt.Fprintf(&b, "• %s (%s / %s) — Spend %s, Est. Waste %s\n",
-				truncate(s.RepoName, 24), s.Agent, truncate(s.GitBranch, 24),
+				truncate(s.RepoName, 24), sanitize.Terminal(string(s.Agent)), truncate(s.GitBranch, 24),
 				FormatUSD(s.CostUSD), FormatUSD(s.EstimatedWasteUSD))
 			fmt.Fprintf(&b, "  Signals: %s\n", strings.Join(sigTitles, ", "))
 
 			if len(s.WasteSignals) > 0 {
-				fmt.Fprintf(&b, "  Detail:  %s\n", s.WasteSignals[0].Detail)
+				fmt.Fprintf(&b, "  Detail:  %s\n", sanitize.Terminal(s.WasteSignals[0].Detail))
 			}
 		}
 	}
@@ -453,7 +455,13 @@ func FormatScanText(sum model.ScanSummary) string {
 	if len(sum.UnpricedModels) > 0 {
 		b.WriteString("\nUnpriced Models ($0 / unknown)\n")
 		b.WriteString("------------------------------\n")
-		fmt.Fprintf(&b, "  %s\n", strings.Join(sum.UnpricedModels, ", "))
+
+		unpriced := make([]string, 0, len(sum.UnpricedModels))
+		for _, m := range sum.UnpricedModels {
+			unpriced = append(unpriced, sanitize.Terminal(m))
+		}
+
+		fmt.Fprintf(&b, "  %s\n", strings.Join(unpriced, ", "))
 		b.WriteString("  Tip: run `gitspend pricing sync` or add rates to ~/.config/gitspend/pricing.json\n")
 	}
 
@@ -461,7 +469,7 @@ func FormatScanText(sum model.ScanSummary) string {
 		b.WriteString("\nWarnings\n")
 
 		for _, w := range sum.Warnings {
-			fmt.Fprintf(&b, "  ! %s\n", w)
+			fmt.Fprintf(&b, "  ! %s\n", sanitize.Terminal(w))
 		}
 	}
 
@@ -490,7 +498,7 @@ func FormatReposText(sum model.ScanSummary) string {
 			truncate(br.RepoName, 22), truncate(br.Branch, 24),
 			br.Sessions, FormatUSD(br.CostUSD), FormatUSD(br.EstimatedWasteUSD),
 			FormatLOC(br.LinesAdded, br.LinesRemoved),
-			FormatCostPer100LOC(br.CostPer100LOC, loc), br.TopAgent)
+			FormatCostPer100LOC(br.CostPer100LOC, loc), sanitize.Terminal(string(br.TopAgent)))
 	}
 
 	return b.String()
@@ -514,15 +522,15 @@ func FormatWasteText(sum model.ScanSummary) string {
 
 	for idx, s := range sum.TopWasteSessions {
 		fmt.Fprintf(&b, "%d. %s [%s] branch=%s model=%s\n",
-			idx+1, s.RepoName, s.Agent, s.GitBranch, s.PrimaryModel)
+			idx+1, sanitize.Terminal(s.RepoName), sanitize.Terminal(string(s.Agent)), sanitize.Terminal(s.GitBranch), sanitize.Terminal(s.PrimaryModel))
 		fmt.Fprintf(&b, "   Spend: %s  |  Est. Waste: %s  |  Turns: %d  |  Lines: %s\n",
 			FormatUSD(s.CostUSD), FormatUSD(s.EstimatedWasteUSD), s.TurnCount,
 			FormatLOC(s.LinesAdded, s.LinesRemoved))
 
 		for _, sig := range s.WasteSignals {
 			fmt.Fprintf(&b, "   - [%s] %s (~%s): %s\n",
-				strings.ToUpper(sig.Severity), sig.Title, FormatUSD(sig.EstimatedWasteUSD), sig.Detail)
-			fmt.Fprintf(&b, "     Tip: %s\n", sig.Tip)
+				strings.ToUpper(sanitize.Terminal(sig.Severity)), sanitize.Terminal(sig.Title), FormatUSD(sig.EstimatedWasteUSD), sanitize.Terminal(sig.Detail))
+			fmt.Fprintf(&b, "     Tip: %s\n", sanitize.Terminal(sig.Tip))
 		}
 
 		b.WriteString("\n")
@@ -535,7 +543,8 @@ func FormatWasteText(sum model.ScanSummary) string {
 func FormatPRText(pr model.PRReport) string {
 	var b strings.Builder
 
-	fmt.Fprintf(&b, "gitspend PR Attribution — %s (%s -> %s)\n", pr.RepoName, pr.HeadBranch, pr.BaseBranch)
+	fmt.Fprintf(&b, "gitspend PR Attribution — %s (%s -> %s)\n",
+		sanitize.Terminal(pr.RepoName), sanitize.Terminal(pr.HeadBranch), sanitize.Terminal(pr.BaseBranch))
 	b.WriteString("============================================================\n")
 	fmt.Fprintf(&b, "Commits in branch: %-6d  Files changed: %d\n", pr.CommitsInPR, pr.FilesChanged)
 	fmt.Fprintf(&b, "Diff Lines:        %-14s\n", FormatLOC(pr.LinesAdded, pr.LinesRemoved))
@@ -567,7 +576,7 @@ func FormatPRText(pr model.PRReport) string {
 
 		for _, sig := range pr.WasteSignals {
 			fmt.Fprintf(&b, "  - [%s] %s (~%s): %s\n",
-				strings.ToUpper(sig.Severity), sig.Title, FormatUSD(sig.EstimatedWasteUSD), sig.Detail)
+				strings.ToUpper(sanitize.Terminal(sig.Severity)), sanitize.Terminal(sig.Title), FormatUSD(sig.EstimatedWasteUSD), sanitize.Terminal(sig.Detail))
 		}
 	}
 
@@ -579,7 +588,8 @@ func FormatPRMarkdown(pr model.PRReport) string {
 	var b strings.Builder
 
 	loc := pr.LinesAdded + pr.LinesRemoved
-	fmt.Fprintf(&b, "### `gitspend` AI Spend & Efficiency — `%s` (`%s` -> `%s`)\n\n", pr.RepoName, pr.HeadBranch, pr.BaseBranch)
+	fmt.Fprintf(&b, "### `gitspend` AI Spend & Efficiency — `%s` (`%s` -> `%s`)\n\n",
+		sanitize.MarkdownCodeSpan(pr.RepoName), sanitize.MarkdownCodeSpan(pr.HeadBranch), sanitize.MarkdownCodeSpan(pr.BaseBranch))
 	b.WriteString("| Metric | Value |\n")
 	b.WriteString("| :--- | :--- |\n")
 	fmt.Fprintf(&b, "| **AI Spend** | **%s** (Est. waste: %s) |\n", FormatUSD(pr.TotalCostUSD), FormatUSD(pr.EstimatedWasteUSD))
@@ -603,7 +613,7 @@ func FormatPRMarkdown(pr model.PRReport) string {
 		})
 
 		for _, m := range models {
-			fmt.Fprintf(&b, "- `%s`: %s (%s tokens)\n", m.Model, FormatUSD(m.CostUSD), FormatTokens(m.Tokens.Total()))
+			fmt.Fprintf(&b, "- `%s`: %s (%s tokens)\n", sanitize.MarkdownCodeSpan(m.Model), FormatUSD(m.CostUSD), FormatTokens(m.Tokens.Total()))
 		}
 	}
 
@@ -611,7 +621,8 @@ func FormatPRMarkdown(pr model.PRReport) string {
 		b.WriteString("\n> **Runaway / Waste Alerts:**\n")
 
 		for _, sig := range pr.WasteSignals {
-			fmt.Fprintf(&b, "> - **%s** (`%s`, ~%s): %s\n", sig.Title, sig.Severity, FormatUSD(sig.EstimatedWasteUSD), sig.Detail)
+			fmt.Fprintf(&b, "> - **%s** (`%s`, ~%s): %s\n",
+				sanitize.MarkdownCell(sig.Title), sanitize.MarkdownCodeSpan(sig.Severity), FormatUSD(sig.EstimatedWasteUSD), sanitize.MarkdownCell(sig.Detail))
 		}
 	}
 

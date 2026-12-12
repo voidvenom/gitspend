@@ -23,7 +23,6 @@ type claudeRecord struct {
 	Timestamp         string          `json:"timestamp"`
 	RequestID         string          `json:"requestId"`
 	UUID              string          `json:"uuid"`
-	AITitle           string          `json:"aiTitle"`
 	StartTime         int64           `json:"startTime"`
 	TotalCostUSD      float64         `json:"totalCostUSD"`
 	TotalLinesAdded   int             `json:"totalLinesAdded"`
@@ -226,10 +225,6 @@ func (st *claudeParseState) applyRecordMetadata(rec claudeRecord) {
 
 	if rec.GitBranch != "" {
 		st.sess.GitBranch = rec.GitBranch
-	}
-
-	if rec.AITitle != "" {
-		st.sess.Title = rec.AITitle
 	}
 
 	if ts := parseFlexibleTimestamp(rec.Timestamp); !ts.IsZero() {

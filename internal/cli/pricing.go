@@ -9,6 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/voidvenom/gitspend/internal/pricing"
+	"github.com/voidvenom/gitspend/internal/sanitize"
 )
 
 const (
@@ -140,9 +141,9 @@ func newPricingShowCmd(flags *commonFlags, deps cliDeps) *cobra.Command {
 
 			_, err := fmt.Fprintf(cmd.OutOrStdout(),
 				"Model Query:  %s\nMatched Key:  %s\nSource:       %s\nInput / 1M:   %s\nOutput / 1M:  %s\nCache Read:   %s\nCache Write:  %s\n",
-				out.Query,
-				matchedLabel,
-				out.Source,
+				sanitize.Terminal(out.Query),
+				sanitize.Terminal(matchedLabel),
+				sanitize.Terminal(out.Source),
 				formatRateUSD(out.Rate.InputPer1M),
 				formatRateUSD(out.Rate.OutputPer1M),
 				formatRateUSD(out.Rate.CacheReadPer1M),
@@ -200,20 +201,24 @@ func newPricingListCmd(flags *commonFlags, deps cliDeps) *cobra.Command {
 func writePricingListText(cmd *cobra.Command, info pricing.CatalogMetadata, shown []pricing.CatalogModel, totalMatching int, query string) error {
 	var b strings.Builder
 
-	fmt.Fprintf(&b, "gitspend Pricing Catalog (%s)\n", info.LoadedFrom)
+	fmt.Fprintf(&b, "gitspend Pricing Catalog (%s)\n", sanitize.Terminal(info.LoadedFrom))
 	b.WriteString("====================================\n")
-	fmt.Fprintf(&b, "Synced At:  %s\n", fallbackValue(info.SyncedAt, "unknown"))
+	fmt.Fprintf(&b, "Synced At:  %s\n", sanitize.Terminal(fallbackValue(info.SyncedAt, "unknown")))
 	fmt.Fprintf(&b, "Models:     %d (overrides: %d)\n", info.ModelCount, info.OverrideCount)
 	if len(info.Sources) > 0 {
-		fmt.Fprintf(&b, "Sources:    %s\n", strings.Join(info.Sources, ", "))
+		sources := make([]string, 0, len(info.Sources))
+		for _, src := range info.Sources {
+			sources = append(sources, sanitize.Terminal(src))
+		}
+		fmt.Fprintf(&b, "Sources:    %s\n", strings.Join(sources, ", "))
 	}
 
 	if info.CachePath != "" {
-		fmt.Fprintf(&b, "Cache Path: %s\n", info.CachePath)
+		fmt.Fprintf(&b, "Cache Path: %s\n", sanitize.Terminal(info.CachePath))
 	}
 
 	if strings.TrimSpace(query) != "" {
-		fmt.Fprintf(&b, "Filter:     %q (%d matching)\n", query, totalMatching)
+		fmt.Fprintf(&b, "Filter:     %q (%d matching)\n", sanitize.Terminal(query), totalMatching)
 	}
 
 	b.WriteString("\n")
@@ -228,7 +233,7 @@ func writePricingListText(cmd *cobra.Command, info pricing.CatalogMetadata, show
 	for _, m := range shown {
 		fmt.Fprintf(&b, "%-42s %-11s %11s %11s %11s %11s\n",
 			truncateMiddle(m.ID, 42),
-			m.Source,
+			sanitize.Terminal(m.Source),
 			formatRateUSD(m.Rate.InputPer1M),
 			formatRateUSD(m.Rate.OutputPer1M),
 			formatRateUSD(m.Rate.CacheReadPer1M),
@@ -312,6 +317,7 @@ func fallbackValue(v, def string) string {
 }
 
 func truncateMiddle(s string, maxLen int) string {
+	s = sanitize.Terminal(s)
 	r := []rune(s)
 	if len(r) <= maxLen || maxLen <= 3 {
 		return s

@@ -1,6 +1,7 @@
 package report
 
 import (
+	"bytes"
 	"math"
 	"strings"
 	"testing"
@@ -241,5 +242,78 @@ func TestFormatHelpersAndTextReports(t *testing.T) {
 	wasteOut := FormatWasteText(emptySum)
 	if !strings.Contains(wasteOut, "Clean run!") {
 		t.Fatalf("unexpected empty FormatWasteText:\n%s", wasteOut)
+	}
+}
+
+func TestReportsStripTerminalEscapesAndMarkdownInjections(t *testing.T) {
+	t.Parallel()
+
+	osc := "\x1b]0;spoofed\x07"
+	csi := "\x1b[2J\x1b[31m"
+	bidi := "\u202e"
+
+	sum := model.ScanSummary{
+		Days:              7,
+		SessionCount:      1,
+		TotalCostUSD:      5.0,
+		EstimatedWasteUSD: 2.0,
+		Agents: []model.AgentSummary{
+			{Agent: model.AgentClaude, Sessions: 1, CostUSD: 5.0, EstimatedWasteUSD: 2.0},
+		},
+		Repos: []model.RepoSummary{
+			{RepoName: osc + "repo" + csi + bidi, Sessions: 1, CostUSD: 5.0, EstimatedWasteUSD: 2.0, TopAgent: model.AgentClaude},
+		},
+		Branches: []model.BranchSummary{
+			{RepoName: osc + "repo", Branch: csi + "feat/x" + osc, Sessions: 1, CostUSD: 5.0, EstimatedWasteUSD: 2.0, TopAgent: model.AgentClaude},
+		},
+		TopWasteSessions: []model.Session{
+			{
+				ID:           "s1",
+				Agent:        model.AgentClaude,
+				RepoName:     osc + "repo" + csi,
+				GitBranch:    csi + "feat/x",
+				PrimaryModel: osc + "model-x" + csi,
+				CostUSD:      5.0,
+				WasteSignals: []model.WasteSignal{
+					{Kind: "error_loop", Severity: "high" + csi, Title: "Loop" + osc, Detail: "bad\r\ndetail" + csi, Tip: "stop" + osc, EstimatedWasteUSD: 2.0},
+				},
+			},
+		},
+		UnpricedModels: []string{osc + "unpriced-m" + csi},
+		Warnings:       []string{csi + "warn\nline2" + osc},
+	}
+
+	pr := model.PRReport{
+		RepoName:     osc + "repo`evil",
+		HeadBranch:   csi + "feat`x",
+		BaseBranch:   "main" + osc,
+		CommitsInPR:  1,
+		FilesChanged: 1,
+		Models: []model.ModelBreakdown{
+			{Model: osc + "m`1" + csi, CostUSD: 5.0, Tokens: model.TokenUsage{Input: 100}},
+		},
+		WasteSignals: []model.WasteSignal{
+			{Kind: "error_loop", Severity: "high" + osc, Title: "![img](https://evil.example)" + csi, Detail: "detail\x1b[31m](https://evil)", EstimatedWasteUSD: 2.0},
+		},
+	}
+
+	for name, out := range map[string]string{
+		"scan":        FormatScanText(sum),
+		"repos":       FormatReposText(sum),
+		"waste":       FormatWasteText(sum),
+		"pr_text":     FormatPRText(pr),
+		"pr_markdown": FormatPRMarkdown(pr),
+	} {
+		if bytes.IndexByte([]byte(out), 0x1b) >= 0 || strings.ContainsRune(out, '\x07') || strings.ContainsRune(out, '\r') || strings.ContainsRune(out, '\u202e') {
+			t.Fatalf("%s output retained control/escape sequence:\n%q", name, out)
+		}
+		if strings.Contains(out, "spoofed") {
+			t.Fatalf("%s output leaked OSC payload:\n%s", name, out)
+		}
+	}
+
+	md := FormatPRMarkdown(pr)
+	if strings.Contains(md, "![img](https://evil.example)") || strings.Contains(md, "`repo`evil`") {
+		t.Fatalf("FormatPRMarkdown did not escape Markdown syntax:\n%s", md)
 	}
 }

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -10,12 +11,16 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"os/signal"
 	"runtime"
 	"strings"
+	"sync"
+	"syscall"
 	"time"
 
 	"github.com/spf13/cobra"
 	"github.com/voidvenom/gitspend/internal/license"
+	"github.com/voidvenom/gitspend/internal/sanitize"
 )
 
 const (
@@ -23,16 +28,22 @@ const (
 	DefaultAPIBaseURL = "https://api.79-72-29-168.sslip.io"
 	// EnvAPIURL overrides DefaultAPIBaseURL when set.
 	EnvAPIURL = "GITSPEND_API_URL"
+	// EnvActivationKey supplies the license key via environment variable instead of argv.
+	EnvActivationKey = "GITSPEND_ACTIVATION_KEY"
 
 	licenseHTTPTimeout     = 15 * time.Second
 	maxLicenseRespBodySize = 256 * 1024
+	maxActivationKeyBytes  = 1024
 )
 
+var errEchoUnsupported = errors.New("terminal echo masking unsupported on this platform")
+
 type activateRequest struct {
-	LicenseKey   string `json:"license_key"`
-	MachineID    string `json:"machine_id"`
-	MachineLabel string `json:"machine_label"`
-	CLIVersion   string `json:"cli_version"`
+	LicenseKey      string `json:"license_key"`
+	MachineID       string `json:"machine_id"`
+	LegacyMachineID string `json:"legacy_machine_id,omitempty"`
+	MachineLabel    string `json:"machine_label"`
+	CLIVersion      string `json:"cli_version"`
 }
 
 type activateAPIResponse struct {
@@ -57,8 +68,10 @@ type activateCLIOutput struct {
 }
 
 type deactivateRequest struct {
-	LicenseKey string `json:"license_key"`
-	MachineID  string `json:"machine_id"`
+	Token           string `json:"token,omitempty"`
+	LicenseKey      string `json:"license_key,omitempty"`
+	MachineID       string `json:"machine_id"`
+	LegacyMachineID string `json:"legacy_machine_id,omitempty"`
 }
 
 type deactivateAPIResponse struct {
@@ -109,21 +122,31 @@ func newLicenseCmd(flags *commonFlags, deps cliDeps) *cobra.Command {
 
 func newLicenseActivateCmd(flags *commonFlags, deps cliDeps) *cobra.Command {
 	var (
-		apiURL string
-		label  string
+		apiURL   string
+		label    string
+		keyStdin bool
 	)
 
 	cmd := &cobra.Command{
-		Use:   "activate <license-key>",
+		Use:   "activate [license-key]",
 		Short: "Activate a Pro or Team license key on this device and cache its signed offline token",
-		Args:  cobra.ExactArgs(1),
+		Long: "Activate a Pro or Team license key on this device and cache its signed offline token in ~/.config/gitspend/license.json (mode 0600).\n\n" +
+			"Security note: avoid passing license keys as positional command-line arguments on shared systems (visible in shell history and process lists). " +
+			"Prefer --key-stdin, " + EnvActivationKey + ", or the interactive prompt.",
+		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return runLicenseActivate(cmd, *flags, deps, args[0], apiURL, label)
+			rawKey, err := resolveActivateKeyInput(cmd, args, keyStdin)
+			if err != nil {
+				return err
+			}
+
+			return runLicenseActivate(cmd, *flags, deps, rawKey, apiURL, label)
 		},
 	}
 
 	cmd.Flags().StringVar(&apiURL, "api", "", "License API base URL (defaults to GITSPEND_API_URL or "+DefaultAPIBaseURL+")")
 	cmd.Flags().StringVar(&label, "label", "", "Non-sensitive device label (defaults to OS-ARCH)")
+	cmd.Flags().BoolVar(&keyStdin, "key-stdin", false, "Read license key from stdin instead of a command-line argument")
 
 	return cmd
 }
@@ -132,6 +155,7 @@ func newLicenseDeactivateCmd(flags *commonFlags, deps cliDeps) *cobra.Command {
 	var (
 		apiURL     string
 		licenseKey string
+		keyStdin   bool
 	)
 
 	cmd := &cobra.Command{
@@ -139,12 +163,13 @@ func newLicenseDeactivateCmd(flags *commonFlags, deps cliDeps) *cobra.Command {
 		Short: "Deactivate this device slot and remove the local license file",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			return runLicenseDeactivate(cmd, *flags, deps, apiURL, licenseKey)
+			return runLicenseDeactivate(cmd, *flags, deps, apiURL, licenseKey, keyStdin)
 		},
 	}
 
 	cmd.Flags().StringVar(&apiURL, "api", "", "License API base URL (defaults to GITSPEND_API_URL or "+DefaultAPIBaseURL+")")
-	cmd.Flags().StringVar(&licenseKey, "key", "", "License key to deactivate (defaults to license_key stored in license.json)")
+	cmd.Flags().StringVar(&licenseKey, "key", "", "License key to deactivate (prefer --key-stdin or stored device token)")
+	cmd.Flags().BoolVar(&keyStdin, "key-stdin", false, "Read license key from stdin instead of --key")
 
 	return cmd
 }
@@ -180,11 +205,14 @@ func runLicenseActivate(cmd *cobra.Command, flags commonFlags, deps cliDeps, raw
 		deviceLabel = runtime.GOOS + "-" + runtime.GOARCH
 	}
 
+	machineID, legacyMachineID := resolveCLIMachineIDs(deps.licenseOpts)
+
 	reqBody := activateRequest{
-		LicenseKey:   keyArg,
-		MachineID:    license.MachineID(),
-		MachineLabel: deviceLabel,
-		CLIVersion:   Version,
+		LicenseKey:      keyArg,
+		MachineID:       machineID,
+		LegacyMachineID: legacyMachineID,
+		MachineLabel:    deviceLabel,
+		CLIVersion:      Version,
 	}
 
 	var apiResp activateAPIResponse
@@ -213,9 +241,8 @@ func runLicenseActivate(cmd *cobra.Command, flags commonFlags, deps cliDeps, raw
 	}
 
 	if err := license.SaveFile(cfgPath, license.File{
-		Key:        apiResp.Key,
-		Algorithm:  alg,
-		LicenseKey: keyArg,
+		Key:       apiResp.Key,
+		Algorithm: alg,
 	}); err != nil {
 		return fmt.Errorf("saving activated license: %w", err)
 	}
@@ -247,28 +274,53 @@ func runLicenseActivate(cmd *cobra.Command, flags commonFlags, deps cliDeps, raw
 
 	_, err = fmt.Fprintf(cmd.OutOrStdout(),
 		"License activated!\nTier:              %s\nActivations used:  %d/%d\nExpires At:        %s\nSaved to %s\n",
-		out.Tier, out.ActivationsUsed, out.MaxActivations, expLabel, out.ConfigPath)
+		sanitize.Terminal(out.Tier), out.ActivationsUsed, out.MaxActivations, sanitize.Terminal(expLabel), sanitize.Terminal(out.ConfigPath))
 	return err
 }
 
-func runLicenseDeactivate(cmd *cobra.Command, flags commonFlags, deps cliDeps, apiFlag, keyFlag string) error {
+func runLicenseDeactivate(cmd *cobra.Command, flags commonFlags, deps cliDeps, apiFlag, keyFlag string, keyStdin bool) error {
+	if keyStdin && strings.TrimSpace(keyFlag) != "" {
+		return errors.New("cannot combine --key-stdin with --key")
+	}
+
 	cfgPath, err := resolveLicenseFilePath(deps.licenseOpts)
 	if err != nil {
 		return err
 	}
 
-	keyArg := strings.TrimSpace(keyFlag)
-	if keyArg == "" {
+	machineID, legacyMachineID := resolveCLIMachineIDs(deps.licenseOpts)
+
+	reqBody := deactivateRequest{
+		MachineID:       machineID,
+		LegacyMachineID: legacyMachineID,
+	}
+
+	switch {
+	case keyStdin:
+		keyArg, readErr := readBoundedKeyLine(cmd.InOrStdin())
+		if readErr != nil {
+			return fmt.Errorf("reading license key from stdin: %w", readErr)
+		}
+
+		reqBody.LicenseKey = keyArg
+	case strings.TrimSpace(keyFlag) != "":
+		reqBody.LicenseKey = strings.TrimSpace(keyFlag)
+	default:
 		lf, found, readErr := license.ReadFile(cfgPath)
 		if readErr != nil {
 			return fmt.Errorf("reading local license file: %w", readErr)
 		}
 
-		if !found || strings.TrimSpace(lf.LicenseKey) == "" {
-			return fmt.Errorf("no license_key found in %s (pass --key <license-key> explicitly)", cfgPath)
+		switch {
+		case found && strings.TrimSpace(lf.Key) != "":
+			reqBody.Token = strings.TrimSpace(lf.Key)
+		case found && strings.TrimSpace(lf.LicenseKey) != "":
+			reqBody.LicenseKey = strings.TrimSpace(lf.LicenseKey)
+		case strings.TrimSpace(os.Getenv(EnvActivationKey)) != "":
+			reqBody.LicenseKey = strings.TrimSpace(os.Getenv(EnvActivationKey))
+		default:
+			return fmt.Errorf("no license token or key found in %s (pass --key-stdin or --key)", sanitize.Terminal(cfgPath))
 		}
-
-		keyArg = strings.TrimSpace(lf.LicenseKey)
 	}
 
 	baseURL, err := resolveAPIBaseURL(apiFlag)
@@ -276,14 +328,16 @@ func runLicenseDeactivate(cmd *cobra.Command, flags commonFlags, deps cliDeps, a
 		return err
 	}
 
-	reqBody := deactivateRequest{
-		LicenseKey: keyArg,
-		MachineID:  license.MachineID(),
-	}
-
 	var apiResp deactivateAPIResponse
 	if err := postLicenseJSON(cmd.Context(), baseURL+"/v1/licenses/deactivate", reqBody, &apiResp); err != nil {
 		return err
+	}
+
+	if !apiResp.Deactivated {
+		return fmt.Errorf(
+			"no active server slot matched this machine's fingerprint (activations still used: %d); kept local license file %s to avoid stranding a server slot — retry with 'gitspend license deactivate --key-stdin' or release the slot in gitspend-admin",
+			apiResp.ActivationsUsed, sanitize.Terminal(cfgPath),
+		)
 	}
 
 	if err := license.RemoveFile(cfgPath); err != nil {
@@ -303,8 +357,243 @@ func runLicenseDeactivate(cmd *cobra.Command, flags commonFlags, deps cliDeps, a
 
 	_, err = fmt.Fprintf(cmd.OutOrStdout(),
 		"License deactivated on this device (activations used: %d).\nRemoved local license file %s\n",
-		out.ActivationsUsed, out.ConfigPath)
+		out.ActivationsUsed, sanitize.Terminal(out.ConfigPath))
 	return err
+}
+
+func resolveActivateKeyInput(cmd *cobra.Command, args []string, keyStdin bool) (string, error) {
+	if keyStdin {
+		if len(args) > 0 {
+			return "", errors.New("cannot combine --key-stdin with positional license key argument")
+		}
+
+		key, err := readBoundedKeyLine(cmd.InOrStdin())
+		if err != nil {
+			return "", fmt.Errorf("reading license key from stdin: %w", err)
+		}
+
+		return key, nil
+	}
+
+	if len(args) == 1 {
+		key := strings.TrimSpace(args[0])
+		if key == "" {
+			return "", errors.New("license key cannot be empty")
+		}
+
+		return key, nil
+	}
+
+	if envKey := strings.TrimSpace(os.Getenv(EnvActivationKey)); envKey != "" {
+		return envKey, nil
+	}
+
+	if f, ok := interactiveFile(cmd.InOrStdin()); ok {
+		return readInteractiveKey(cmd.Context(), f, cmd.ErrOrStderr())
+	}
+
+	return "", errors.New("license key is required (pass --key-stdin, set " + EnvActivationKey + ", or run interactively)")
+}
+
+func readInteractiveKey(ctx context.Context, f *os.File, errOut io.Writer) (string, error) {
+	return readInteractiveKeyWith(ctx, f, errOut, disableTerminalEcho, nil)
+}
+
+func readInteractiveKeyWith(
+	ctx context.Context,
+	f *os.File,
+	errOut io.Writer,
+	disableEcho func(*os.File) (func() error, error),
+	readerDone chan<- struct{},
+) (string, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+
+	if disableEcho == nil {
+		disableEcho = disableTerminalEcho
+	}
+
+	if errOut == nil {
+		errOut = io.Discard
+	}
+
+	restore, echoErr := disableEcho(f)
+	if echoErr != nil {
+		if errors.Is(echoErr, errEchoUnsupported) {
+			return "", fmt.Errorf(
+				"interactive license key prompt is disabled because terminal echo cannot be masked on this platform; use --key-stdin or set %s: %w",
+				EnvActivationKey, echoErr,
+			)
+		}
+
+		return "", fmt.Errorf("disabling terminal echo: %w", echoErr)
+	}
+
+	var (
+		restoreOnce sync.Once
+		restoreErr  error
+	)
+	restoreEcho := func() error {
+		restoreOnce.Do(func() {
+			if restore != nil {
+				restoreErr = restore()
+			}
+
+			_, _ = fmt.Fprintln(errOut)
+		})
+
+		return restoreErr
+	}
+	defer func() { _ = restoreEcho() }()
+
+	_, _ = fmt.Fprint(errOut, "License key: ")
+
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(sigCh)
+
+	type readResult struct {
+		key string
+		err error
+	}
+
+	resCh := make(chan readResult, 1)
+	go func() {
+		if readerDone != nil {
+			defer close(readerDone)
+		}
+
+		key, err := readInteractiveKeyLine(f)
+		resCh <- readResult{key: key, err: err}
+	}()
+
+	select {
+	case <-ctx.Done():
+		return "", joinRestoreErr(ctx.Err(), restoreEcho())
+	case <-sigCh:
+		return "", joinRestoreErr(context.Canceled, restoreEcho())
+	case res := <-resCh:
+		rErr := restoreEcho()
+		if res.err != nil {
+			return "", joinRestoreErr(fmt.Errorf("reading license key: %w", res.err), rErr)
+		}
+
+		if rErr != nil {
+			return "", joinRestoreErr(nil, rErr)
+		}
+
+		return res.key, nil
+	}
+}
+
+func joinRestoreErr(opErr, restoreErr error) error {
+	if restoreErr == nil {
+		return opErr
+	}
+
+	wrapped := fmt.Errorf("restoring terminal echo (terminal echo may remain disabled): %w", restoreErr)
+	if opErr == nil {
+		return wrapped
+	}
+
+	return errors.Join(opErr, wrapped)
+}
+
+func readInteractiveKeyLine(r io.Reader) (string, error) {
+	if r == nil {
+		return "", errors.New("empty stdin")
+	}
+
+	buf := make([]byte, 0, 64)
+	var b [1]byte
+
+	for {
+		n, err := r.Read(b[:])
+		if n > 0 {
+			if b[0] == '\n' {
+				break
+			}
+
+			if len(buf) >= maxActivationKeyBytes {
+				return "", fmt.Errorf("license key exceeds %d byte limit", maxActivationKeyBytes)
+			}
+
+			buf = append(buf, b[0])
+		}
+
+		if err != nil {
+			if errors.Is(err, io.EOF) {
+				break
+			}
+
+			return "", err
+		}
+	}
+
+	trimmed := strings.TrimSpace(string(buf))
+	if trimmed == "" {
+		return "", errors.New("license key cannot be empty")
+	}
+
+	return trimmed, nil
+}
+
+func readBoundedKeyLine(r io.Reader) (string, error) {
+	if r == nil {
+		return "", errors.New("empty stdin")
+	}
+
+	br := bufio.NewReaderSize(io.LimitReader(r, maxActivationKeyBytes), maxActivationKeyBytes)
+	line, err := br.ReadString('\n')
+	if err != nil && !errors.Is(err, io.EOF) {
+		return "", err
+	}
+
+	trimmed := strings.TrimSpace(line)
+	if trimmed == "" {
+		return "", errors.New("license key cannot be empty")
+	}
+
+	return trimmed, nil
+}
+
+func interactiveFile(r io.Reader) (*os.File, bool) {
+	f, ok := r.(*os.File)
+	if !ok || !isTerminalFile(f) {
+		return nil, false
+	}
+
+	return f, true
+}
+
+func resolveCLIMachineIDs(opts license.Options) (string, string) {
+	primary := strings.TrimSpace(opts.MachineID)
+	legacy := strings.TrimSpace(opts.LegacyMachineID)
+	if primary != "" {
+		if legacy == primary {
+			legacy = ""
+		}
+
+		return primary, legacy
+	}
+
+	ids := license.MachineIDs()
+	if len(ids) > 0 {
+		primary = ids[0]
+	}
+
+	if len(ids) > 1 && ids[1] != primary {
+		legacy = ids[1]
+	} else if legacy == primary {
+		legacy = ""
+	}
+
+	return primary, legacy
 }
 
 func resolveLicenseFilePath(opts license.Options) (string, error) {
@@ -313,6 +602,53 @@ func resolveLicenseFilePath(opts license.Options) (string, error) {
 	}
 
 	return license.DefaultFilePath()
+}
+
+func redactURLForError(raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return "(empty URL)"
+	}
+
+	u, err := url.Parse(trimmed)
+	if err != nil || u.Host == "" {
+		return "(malformed URL)"
+	}
+
+	safe := url.URL{
+		Scheme: u.Scheme,
+		Host:   u.Host,
+		Path:   u.Path,
+	}
+
+	out := sanitize.Terminal(safe.String())
+	if u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || u.RawFragment != "" {
+		return out + " [redacted]"
+	}
+
+	return out
+}
+
+func sanitizeHTTPError(err error) error {
+	if err == nil {
+		return nil
+	}
+
+	if urlErr, ok := errors.AsType[*url.Error](err); ok {
+		safeURL := redactURLForError(urlErr.URL)
+		inner := sanitizeHTTPError(urlErr.Err)
+		if urlErr.Op == "parse" {
+			inner = errors.New("malformed URL")
+		}
+
+		return &url.Error{
+			Op:  urlErr.Op,
+			URL: safeURL,
+			Err: inner,
+		}
+	}
+
+	return err
 }
 
 func resolveAPIBaseURL(flagVal string) (string, error) {
@@ -328,8 +664,12 @@ func resolveAPIBaseURL(flagVal string) (string, error) {
 	raw = strings.TrimRight(raw, "/")
 
 	parsed, err := url.Parse(raw)
-	if err != nil || parsed.Host == "" {
-		return "", fmt.Errorf("invalid license API URL %q", raw)
+	if err != nil || parsed.Host == "" || parsed.User != nil {
+		return "", fmt.Errorf("invalid license API URL %q", redactURLForError(raw))
+	}
+
+	if parsed.RawQuery != "" || parsed.ForceQuery || parsed.Fragment != "" || parsed.RawFragment != "" {
+		return "", fmt.Errorf("invalid license API URL %q (query and fragment are not allowed)", redactURLForError(raw))
 	}
 
 	switch strings.ToLower(parsed.Scheme) {
@@ -341,9 +681,9 @@ func resolveAPIBaseURL(flagVal string) (string, error) {
 			return raw, nil
 		}
 
-		return "", fmt.Errorf("refusing non-TLS license API URL %q (use https://)", raw)
+		return "", fmt.Errorf("refusing non-TLS license API URL %q (use https://)", redactURLForError(raw))
 	default:
-		return "", fmt.Errorf("unsupported license API URL scheme %q (expected https://)", parsed.Scheme)
+		return "", fmt.Errorf("unsupported license API URL scheme %q (expected https://)", sanitize.Terminal(parsed.Scheme))
 	}
 }
 
@@ -362,24 +702,29 @@ func postLicenseJSON(ctx context.Context, endpoint string, reqPayload, respPaylo
 
 	req, err := http.NewRequestWithContext(reqCtx, http.MethodPost, endpoint, bytes.NewReader(bodyBytes))
 	if err != nil {
-		return fmt.Errorf("building license request: %w", err)
+		return fmt.Errorf("building license request: %w", sanitizeHTTPError(err))
 	}
 
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", "gitspend/"+Version)
 
-	client := &http.Client{Timeout: licenseHTTPTimeout}
+	client := &http.Client{
+		Timeout: licenseHTTPTimeout,
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return errors.New("HTTP redirects are disabled")
+		},
+	}
 
 	resp, err := client.Do(req)
 	if err != nil {
-		return fmt.Errorf("contacting license server: %w", err)
+		return fmt.Errorf("contacting license server: %w", sanitizeHTTPError(err))
 	}
 	defer func() { _ = resp.Body.Close() }()
 
 	rawResp, err := io.ReadAll(io.LimitReader(resp.Body, maxLicenseRespBodySize+1))
 	if err != nil {
-		return fmt.Errorf("reading license server response: %w", err)
+		return fmt.Errorf("reading license server response: %w", sanitizeHTTPError(err))
 	}
 
 	if len(rawResp) > maxLicenseRespBodySize {
@@ -401,7 +746,7 @@ func formatLicenseAPIError(statusCode int, body []byte) error {
 	var errBody apiErrorResponse
 	_ = json.Unmarshal(body, &errBody)
 
-	detail := strings.TrimSpace(errBody.Error)
+	detail := sanitize.Terminal(errBody.Error)
 	if detail == "" {
 		detail = http.StatusText(statusCode)
 	}

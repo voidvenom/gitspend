@@ -229,7 +229,6 @@
         s.repo_name,
         s.git_branch,
         s.primary_model,
-        s.title,
         s.agent,
         ...(s.waste_signals || []).map((sig) => `${sig.title} ${sig.severity} ${sig.detail}`),
       ].join(' ').toLowerCase();
@@ -1042,10 +1041,6 @@
 
     const body = els.dialogBody;
     body.replaceChildren();
-
-    if (s.title) {
-      body.appendChild(el('div', { className: 'panel-note', textContent: s.title }));
-    }
 
     const t = s.tokens || {};
     const cacheDenom = (t.input || 0) + (t.cache_read || 0) + (t.cache_write || 0);

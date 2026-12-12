@@ -6,7 +6,10 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"os"
 	"os/exec"
+	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -21,19 +24,21 @@ const (
 	maxStderrCapture   = 2048
 )
 
-// Tunnel manages an ssh -L localhost port forward to the remote admin API listener.
+// Tunnel manages an ssh -L forward (Unix socket on POSIX, loopback TCP on Windows) to the remote admin API.
 type Tunnel struct {
-	localAddr string
-	cancel    context.CancelFunc
-	cmd       *exec.Cmd
-	waitCh    chan error
-	stderr    *limitedBuffer
-	mu        sync.Mutex
-	closed    bool
-	exited    atomic.Bool
+	localAddr  string
+	socketDir  string
+	socketPath string
+	cancel     context.CancelFunc
+	cmd        *exec.Cmd
+	waitCh     chan error
+	stderr     *limitedBuffer
+	mu         sync.Mutex
+	closed     bool
+	exited     atomic.Bool
 }
 
-// StartTunnel allocates a free local 127.0.0.1 port, launches ssh -L, and waits until it accepts TCP connections.
+// StartTunnel creates an isolated SSH -L forward and waits until it is ready while ssh remains alive.
 func StartTunnel(ctx context.Context, cfg Config) (*Tunnel, error) {
 	if err := validateSafeSSHArg(cfg.SSHHost, "ssh_host"); err != nil {
 		return nil, err
@@ -49,16 +54,35 @@ func StartTunnel(ctx context.Context, cfg Config) (*Tunnel, error) {
 		return nil, fmt.Errorf("invalid ssh_remote_port %d", cfg.SSHRemotePort)
 	}
 
-	localPort, err := allocFreeLocalPort(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	localAddr := net.JoinHostPort("127.0.0.1", strconv.Itoa(localPort))
-	args := buildSSHArgs(localPort, cfg)
-
 	if ctx == nil {
 		ctx = context.Background()
+	}
+
+	var (
+		localAddr  string
+		socketDir  string
+		socketPath string
+		args       []string
+	)
+
+	if runtime.GOOS != "windows" {
+		dir, sock, err := createPrivateSocketPath()
+		if err != nil {
+			return nil, err
+		}
+
+		socketDir = dir
+		socketPath = sock
+		forward := fmt.Sprintf("%s:127.0.0.1:%d", sock, cfg.SSHRemotePort)
+		args = buildSSHArgsForForward(forward, cfg)
+	} else {
+		localPort, err := allocFreeLocalPort(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		localAddr = net.JoinHostPort("127.0.0.1", strconv.Itoa(localPort))
+		args = buildSSHArgs(localPort, cfg)
 	}
 
 	cmdCtx, cancel := context.WithCancel(ctx)
@@ -69,15 +93,21 @@ func StartTunnel(ctx context.Context, cfg Config) (*Tunnel, error) {
 
 	if err := cmd.Start(); err != nil {
 		cancel()
+		if socketDir != "" {
+			_ = os.RemoveAll(socketDir)
+		}
+
 		return nil, fmt.Errorf("start ssh tunnel: %w", err)
 	}
 
 	t := &Tunnel{
-		localAddr: localAddr,
-		cancel:    cancel,
-		cmd:       cmd,
-		waitCh:    make(chan error, 1),
-		stderr:    stderrBuf,
+		localAddr:  localAddr,
+		socketDir:  socketDir,
+		socketPath: socketPath,
+		cancel:     cancel,
+		cmd:        cmd,
+		waitCh:     make(chan error, 1),
+		stderr:     stderrBuf,
 	}
 
 	go func() {
@@ -94,13 +124,32 @@ func StartTunnel(ctx context.Context, cfg Config) (*Tunnel, error) {
 	return t, nil
 }
 
+func createPrivateSocketPath() (string, string, error) {
+	dir, err := os.MkdirTemp("", "gs-*")
+	if err != nil {
+		return "", "", fmt.Errorf("create ssh socket directory: %w", err)
+	}
+
+	info, err := os.Stat(dir)
+	if err != nil || !info.IsDir() || info.Mode().Perm()&0o077 != 0 {
+		_ = os.RemoveAll(dir)
+		return "", "", fmt.Errorf("unexpected ssh socket directory permissions on %s", dir)
+	}
+
+	return dir, filepath.Join(dir, "a.sock"), nil
+}
+
 func buildSSHArgs(localPort int, cfg Config) []string {
+	forward := fmt.Sprintf("127.0.0.1:%d:127.0.0.1:%d", localPort, cfg.SSHRemotePort)
+	return buildSSHArgsForForward(forward, cfg)
+}
+
+func buildSSHArgsForForward(forward string, cfg Config) []string {
 	args := make([]string, 0, 16)
 	if cfg.SSHKey != "" {
 		args = append(args, "-i", cfg.SSHKey)
 	}
 
-	forward := fmt.Sprintf("127.0.0.1:%d:127.0.0.1:%d", localPort, cfg.SSHRemotePort)
 	args = append(args,
 		"-N",
 		"-o", "BatchMode=yes",
@@ -147,29 +196,29 @@ func (t *Tunnel) waitUntilReady(ctx context.Context) error {
 	defer ticker.Stop()
 
 	dialer := net.Dialer{Timeout: tunnelDialTimeout}
+	network, targetAddr := t.dialTarget()
 
 	for {
-		conn, err := dialer.DialContext(ctx, "tcp", t.localAddr)
+		if err := t.checkEarlyExit(); err != nil {
+			return err
+		}
+
+		conn, err := dialer.DialContext(ctx, network, targetAddr)
 		if err == nil {
 			_ = conn.Close()
+			if exitErr := t.checkEarlyExit(); exitErr != nil {
+				return exitErr
+			}
+
 			return nil
 		}
 
 		select {
 		case waitErr := <-t.waitCh:
-			t.mu.Lock()
-			t.closed = true
-			t.mu.Unlock()
-
-			snippet := strings.TrimSpace(t.stderr.String())
-			if snippet != "" {
-				return fmt.Errorf("ssh tunnel exited prematurely (%w): %s", waitErr, snippet)
-			}
-
-			return fmt.Errorf("ssh tunnel exited prematurely: %w", waitErr)
+			return t.prematureExitError(waitErr)
 		case <-deadline.C:
 			return fmt.Errorf("timed out after %s waiting for ssh tunnel on %s (%s)",
-				tunnelReadyTimeout, t.localAddr, strings.TrimSpace(t.stderr.String()))
+				tunnelReadyTimeout, targetAddr, strings.TrimSpace(t.stderr.String()))
 		case <-ctx.Done():
 			return fmt.Errorf("canceled waiting for ssh tunnel: %w", ctx.Err())
 		case <-ticker.C:
@@ -177,9 +226,56 @@ func (t *Tunnel) waitUntilReady(ctx context.Context) error {
 	}
 }
 
-// LocalBaseURL returns the local http://127.0.0.1:<port> URL backed by the SSH tunnel.
+func (t *Tunnel) dialTarget() (string, string) {
+	if t.socketPath != "" {
+		return "unix", t.socketPath
+	}
+
+	return "tcp", t.localAddr
+}
+
+func (t *Tunnel) checkEarlyExit() error {
+	select {
+	case waitErr := <-t.waitCh:
+		return t.prematureExitError(waitErr)
+	default:
+		if t.exited.Load() {
+			return errors.New("ssh tunnel exited prematurely")
+		}
+
+		return nil
+	}
+}
+
+func (t *Tunnel) prematureExitError(waitErr error) error {
+	t.mu.Lock()
+	t.closed = true
+	t.mu.Unlock()
+
+	snippet := strings.TrimSpace(t.stderr.String())
+	if snippet != "" {
+		return fmt.Errorf("ssh tunnel exited prematurely (%w): %s", waitErr, snippet)
+	}
+
+	return fmt.Errorf("ssh tunnel exited prematurely: %w", waitErr)
+}
+
+// LocalBaseURL returns the local URL backed by the SSH tunnel.
 func (t *Tunnel) LocalBaseURL() string {
+	if t != nil && t.socketPath != "" {
+		return "http://127.0.0.1"
+	}
+
 	return "http://" + t.localAddr
+}
+
+// UnixSocketPath returns the private local Unix socket path when Unix-socket forwarding is active.
+func (t *Tunnel) UnixSocketPath() string {
+	if t == nil {
+		return ""
+	}
+
+	return t.socketPath
 }
 
 // Alive reports whether the underlying SSH child process has not exited.
@@ -191,16 +287,28 @@ func (t *Tunnel) Alive() bool {
 	return !closed && !t.exited.Load()
 }
 
-// Close terminates the SSH tunnel child process cleanly.
+// Close terminates the SSH tunnel child process cleanly and removes any private socket directory.
 func (t *Tunnel) Close() error {
 	t.mu.Lock()
 	if t.closed {
+		sockDir := t.socketDir
 		t.mu.Unlock()
+		if sockDir != "" {
+			_ = os.RemoveAll(sockDir)
+		}
+
 		return nil
 	}
 
 	t.closed = true
+	sockDir := t.socketDir
 	t.mu.Unlock()
+
+	if sockDir != "" {
+		defer func() {
+			_ = os.RemoveAll(sockDir)
+		}()
+	}
 
 	t.cancel()
 

@@ -1242,10 +1242,6 @@ func (m uiModel) renderSessionInspector(s model.Session, w, maxH int) string {
 
 	lines = append(lines, t.accent.Render(truncWidth(title, textW, t.ascii)))
 
-	if s.Title != "" {
-		lines = append(lines, t.muted.Render(truncWidth(s.Title, textW, t.ascii)))
-	}
-
 	metaParts := []string{string(s.Agent)}
 	if s.PrimaryModel != "" {
 		metaParts = append(metaParts, s.PrimaryModel)

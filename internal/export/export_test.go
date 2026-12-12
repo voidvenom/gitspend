@@ -22,7 +22,6 @@ func sampleFixture() (model.ScanSummary, []model.Session) {
 			RepoRoot:          "/home/secret-user/private/client-app",
 			RepoName:          "client-app",
 			GitBranch:         "feat/checkout",
-			Title:             "SUPER_SECRET_PROMPT_DO_NOT_EXPORT",
 			StartTime:         ts.Add(-20 * time.Minute),
 			EndTime:           ts,
 			DurationMs:        1200_000,
