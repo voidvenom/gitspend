@@ -7,8 +7,11 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"errors"
+	"io"
+	"log/slog"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -42,7 +45,7 @@ func TestRunVersionAndConfigValidation(t *testing.T) {
 		t.Fatalf("expected ErrWeakAdminToken, got %v", err)
 	}
 
-	// Clean dual-listener startup and immediate graceful cancellation.
+	// Clean dual-listener startup and deterministic graceful cancellation.
 	validCfg := apiserver.Config{
 		PublicAddr:     "127.0.0.1:0",
 		AdminAddr:      "127.0.0.1:0",
@@ -51,10 +54,66 @@ func TestRunVersionAndConfigValidation(t *testing.T) {
 		AdminToken:     "0123456789abcdef0123456789abcdef",
 	}
 
-	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
 
-	if err := run(ctx, nil, validCfg, &out, nil); err != nil {
+	ready := make(chan struct{})
+	logger := slog.New(&notifyHandler{
+		inner:  slog.DiscardHandler,
+		target: "gitspend-api listening",
+		ready:  ready,
+	})
+
+	errCh := make(chan error, 1)
+
+	go func() {
+		errCh <- run(ctx, nil, validCfg, io.Discard, logger)
+	}()
+
+	var timedOut bool
+
+	select {
+	case <-ready:
+	case err := <-errCh:
+		t.Fatalf("run exited before listening: %v", err)
+	case <-ctx.Done():
+		timedOut = true
+	}
+
+	cancel()
+
+	if err := <-errCh; timedOut {
+		t.Fatalf("timed out waiting for gitspend-api listening (run err: %v)", err)
+	} else if err != nil {
 		t.Fatalf("run dual listeners graceful shutdown failed: %v", err)
 	}
+}
+
+type notifyHandler struct {
+	inner  slog.Handler
+	target string
+	once   sync.Once
+	ready  chan struct{}
+}
+
+func (h *notifyHandler) Enabled(context.Context, slog.Level) bool {
+	return true
+}
+
+func (h *notifyHandler) Handle(ctx context.Context, rec slog.Record) error {
+	if rec.Message == h.target {
+		h.once.Do(func() {
+			close(h.ready)
+		})
+	}
+
+	return h.inner.Handle(ctx, rec)
+}
+
+func (h *notifyHandler) WithAttrs([]slog.Attr) slog.Handler {
+	return h
+}
+
+func (h *notifyHandler) WithGroup(string) slog.Handler {
+	return h
 }

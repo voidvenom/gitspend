@@ -6,9 +6,40 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
+
+type syncBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *syncBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	return b.buf.Write(p)
+}
+
+func (b *syncBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	return b.buf.String()
+}
+
+func isolateAdminEnv(t *testing.T) {
+	t.Helper()
+
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("GITSPEND_ADMIN_TOKEN", "")
+	t.Setenv("GITSPEND_ADMIN_URL", "")
+	t.Setenv("GITSPEND_SSH_HOST", "")
+	t.Setenv("GITSPEND_SSH_KEY", "")
+	t.Setenv("GITSPEND_SSH_REMOTE_PORT", "")
+}
 
 func TestVersionFlag(t *testing.T) {
 	var out, errOut bytes.Buffer
@@ -23,9 +54,7 @@ func TestVersionFlag(t *testing.T) {
 }
 
 func TestMissingConfigReturnsError(t *testing.T) {
-	t.Setenv("GITSPEND_ADMIN_TOKEN", "")
-	t.Setenv("GITSPEND_ADMIN_URL", "")
-	t.Setenv("GITSPEND_SSH_HOST", "")
+	isolateAdminEnv(t)
 
 	var out, errOut bytes.Buffer
 	code := run(t.Context(), []string{"--no-open"}, &out, &errOut)
@@ -39,6 +68,8 @@ func TestMissingConfigReturnsError(t *testing.T) {
 }
 
 func TestDirectModeStartupAndGracefulShutdown(t *testing.T) {
+	isolateAdminEnv(t)
+
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`{"active_licenses":1}`))
@@ -51,14 +82,27 @@ func TestDirectModeStartupAndGracefulShutdown(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 
-	var out, errOut bytes.Buffer
+	var out, errOut syncBuffer
 	done := make(chan int, 1)
 
 	go func() {
 		done <- run(ctx, []string{"--port", "0", "--no-open"}, &out, &errOut)
 	}()
 
-	time.Sleep(80 * time.Millisecond)
+	deadline := time.NewTimer(3 * time.Second)
+	defer deadline.Stop()
+
+	for !strings.Contains(out.String(), "gitspend-admin listening on http://127.0.0.1:") {
+		select {
+		case code := <-done:
+			t.Fatalf("run exited early with code %d: out=%q err=%q", code, out.String(), errOut.String())
+		case <-deadline.C:
+			cancel()
+			t.Fatalf("timed out waiting for listening banner; out=%q err=%q", out.String(), errOut.String())
+		case <-time.After(10 * time.Millisecond):
+		}
+	}
+
 	cancel()
 
 	select {
@@ -68,9 +112,5 @@ func TestDirectModeStartupAndGracefulShutdown(t *testing.T) {
 		}
 	case <-time.After(3 * time.Second):
 		t.Fatal("gitspend-admin did not shut down cleanly")
-	}
-
-	if !strings.Contains(out.String(), "gitspend-admin listening on http://127.0.0.1:") {
-		t.Fatalf("expected listening banner, got %q", out.String())
 	}
 }

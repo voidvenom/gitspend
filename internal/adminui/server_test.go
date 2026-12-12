@@ -32,6 +32,8 @@ func TestConfigPrecedenceAndValidation(t *testing.T) {
 
 	t.Setenv("GITSPEND_ADMIN_URL", "http://127.0.0.1:9002")
 	t.Setenv("GITSPEND_ADMIN_TOKEN", "env-token-abcdefghijklmnopqrstuvwxyz")
+	t.Setenv("GITSPEND_SSH_HOST", "")
+	t.Setenv("GITSPEND_SSH_KEY", "")
 	t.Setenv("GITSPEND_SSH_REMOTE_PORT", "8899")
 
 	cfg, err := LoadConfig(CLIOverrides{
