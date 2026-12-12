@@ -38,3 +38,6 @@ skills-lock.json
 # Local config overrides
 .env
 pricing.local.json
+
+# Security scan outputs (may include host metadata)
+/.security-reports/

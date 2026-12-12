@@ -16,15 +16,22 @@ import (
 	"time"
 )
 
-const keyAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+const (
+	keyAlphabet            = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+	billingManual          = "manual"
+	errMsgInvalidLicenseID = "invalid license id"
+	errMsgLicenseNotFound  = "license not found"
+)
 
 func (s *Server) buildAdminHandler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/admin/overview", s.handleAdminOverview)
 	mux.HandleFunc("GET /v1/admin/licenses", s.handleAdminListLicenses)
 	mux.HandleFunc("POST /v1/admin/licenses", s.handleAdminCreateLicense)
+	mux.HandleFunc("DELETE /v1/admin/licenses/{id}", s.handleAdminDeleteLicense)
 	mux.HandleFunc("POST /v1/admin/licenses/{id}/revoke", s.handleAdminRevokeLicense)
 	mux.HandleFunc("POST /v1/admin/licenses/{id}/unrevoke", s.handleAdminUnrevokeLicense)
+	mux.HandleFunc("POST /v1/admin/licenses/{id}/rotate", s.handleAdminRotateLicense)
 	mux.HandleFunc("DELETE /v1/admin/licenses/{id}/activations/{machine_id}", s.handleAdminDeleteActivation)
 	mux.HandleFunc("GET /v1/admin/events", s.handleAdminEvents)
 	mux.HandleFunc("GET /v1/admin/waitlist", s.handleAdminWaitlist)
@@ -119,11 +126,14 @@ func (s *Server) handleAdminCreateLicense(w http.ResponseWriter, r *http.Request
 	}
 
 	billing := strings.ToLower(strings.TrimSpace(req.Billing))
-	if billing == "" {
+	switch billing {
+	case "":
 		billing = billingOneTime
+	case "comp":
+		billing = billingManual
 	}
 
-	if billing != billingOneTime && billing != billingMonthly && billing != "manual" {
+	if billing != billingOneTime && billing != billingMonthly && billing != billingManual {
 		writeErrorJSON(w, http.StatusBadRequest, "billing must be one_time, monthly, or manual")
 		return
 	}
@@ -211,34 +221,61 @@ type adminRevokeReq struct {
 	Reason string `json:"reason"`
 }
 
-func (s *Server) handleAdminRevokeLicense(w http.ResponseWriter, r *http.Request) {
+type adminRotateReq struct {
+	ResetActivations *bool `json:"reset_activations,omitempty"`
+	Unrevoke         bool  `json:"unrevoke"`
+}
+
+func readLicensePathID(w http.ResponseWriter, r *http.Request) (string, bool) {
 	id := strings.TrimSpace(r.PathValue("id"))
 	if id == "" || len(id) > maxIDLen {
-		writeErrorJSON(w, http.StatusBadRequest, "invalid license id")
-		return
+		writeErrorJSON(w, http.StatusBadRequest, errMsgInvalidLicenseID)
+		return "", false
 	}
 
-	reason := "admin_revoked"
+	return id, true
+}
 
+func readOptionalJSON(w http.ResponseWriter, r *http.Request, dst any) (bool, bool) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxActivateBodyBytes)
 	raw, err := io.ReadAll(r.Body)
 	if err != nil {
 		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 			writeErrorJSON(w, http.StatusRequestEntityTooLarge, "request body too large")
-			return
+			return false, false
 		}
 
 		writeErrorJSON(w, http.StatusBadRequest, "failed to read request body")
 
+		return false, false
+	}
+
+	if len(strings.TrimSpace(string(raw))) == 0 {
+		return false, true
+	}
+
+	if !decodeJSONBytes(w, raw, dst) {
+		return false, false
+	}
+
+	return true, true
+}
+
+func (s *Server) handleAdminRevokeLicense(w http.ResponseWriter, r *http.Request) {
+	id, ok := readLicensePathID(w, r)
+	if !ok {
 		return
 	}
 
-	if len(strings.TrimSpace(string(raw))) > 0 {
-		var req adminRevokeReq
-		if !decodeJSONBytes(w, raw, &req) {
-			return
-		}
+	reason := "admin_revoked"
 
+	var req adminRevokeReq
+	hasBody, ok := readOptionalJSON(w, r, &req)
+	if !ok {
+		return
+	}
+
+	if hasBody {
 		if cleaned := cleanShortField(req.Reason, 128); cleaned != "" {
 			reason = cleaned
 		}
@@ -247,7 +284,7 @@ func (s *Server) handleAdminRevokeLicense(w http.ResponseWriter, r *http.Request
 	lic, err := s.store.RevokeLicense(r.Context(), id, reason, s.now())
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
-			writeErrorJSON(w, http.StatusNotFound, "license not found")
+			writeErrorJSON(w, http.StatusNotFound, errMsgLicenseNotFound)
 			return
 		}
 
@@ -262,16 +299,15 @@ func (s *Server) handleAdminRevokeLicense(w http.ResponseWriter, r *http.Request
 }
 
 func (s *Server) handleAdminUnrevokeLicense(w http.ResponseWriter, r *http.Request) {
-	id := strings.TrimSpace(r.PathValue("id"))
-	if id == "" || len(id) > maxIDLen {
-		writeErrorJSON(w, http.StatusBadRequest, "invalid license id")
+	id, ok := readLicensePathID(w, r)
+	if !ok {
 		return
 	}
 
 	lic, err := s.store.UnrevokeLicense(r.Context(), id, s.now())
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
-			writeErrorJSON(w, http.StatusNotFound, "license not found")
+			writeErrorJSON(w, http.StatusNotFound, errMsgLicenseNotFound)
 			return
 		}
 
@@ -283,6 +319,95 @@ func (s *Server) handleAdminUnrevokeLicense(w http.ResponseWriter, r *http.Reque
 
 	s.logger.Info("unrevoked license", slog.String("license_id", id))
 	writeJSON(w, http.StatusOK, lic)
+}
+
+func (s *Server) handleAdminDeleteLicense(w http.ResponseWriter, r *http.Request) {
+	id, ok := readLicensePathID(w, r)
+	if !ok {
+		return
+	}
+
+	if err := s.store.DeleteLicense(r.Context(), id); err != nil {
+		if errors.Is(err, ErrNotFound) {
+			writeErrorJSON(w, http.StatusNotFound, errMsgLicenseNotFound)
+			return
+		}
+
+		s.logger.Error("delete license failed", slog.String("license_id", id), slog.String("err", err.Error()))
+		writeErrorJSON(w, http.StatusInternalServerError, "failed to delete license")
+
+		return
+	}
+
+	s.logger.Info("deleted license", slog.String("license_id", id))
+	writeJSON(w, http.StatusOK, map[string]any{
+		jsonKeyStatus: "ok",
+		"deleted":     true,
+		"id":          id,
+	})
+}
+
+func (s *Server) handleAdminRotateLicense(w http.ResponseWriter, r *http.Request) {
+	id, ok := readLicensePathID(w, r)
+	if !ok {
+		return
+	}
+
+	var req adminRotateReq
+	hasBody, ok := readOptionalJSON(w, r, &req)
+	if !ok {
+		return
+	}
+
+	resetActivations := true
+	if hasBody && req.ResetActivations != nil {
+		resetActivations = *req.ResetActivations
+	}
+
+	existing, err := s.store.GetLicenseByID(r.Context(), id)
+	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			writeErrorJSON(w, http.StatusNotFound, errMsgLicenseNotFound)
+			return
+		}
+
+		s.logger.Error("load license for rotate failed", slog.String("license_id", id), slog.String("err", err.Error()))
+		writeErrorJSON(w, http.StatusInternalServerError, "failed to load license")
+
+		return
+	}
+
+	newKey, err := generateLicenseKey(existing.Tier)
+	if err != nil {
+		s.logger.Error("generate rotated license key failed", slog.String("license_id", id), slog.String("err", err.Error()))
+		writeErrorJSON(w, http.StatusInternalServerError, "failed to generate replacement license key")
+
+		return
+	}
+
+	updated, prevKey, err := s.store.RotateLicenseKey(r.Context(), id, newKey, resetActivations, req.Unrevoke, s.now())
+	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			writeErrorJSON(w, http.StatusNotFound, errMsgLicenseNotFound)
+			return
+		}
+
+		s.logger.Error("rotate license key failed", slog.String("license_id", id), slog.String("err", err.Error()))
+		writeErrorJSON(w, http.StatusInternalServerError, "failed to rotate license key")
+
+		return
+	}
+
+	s.logger.Info("rotated license key",
+		slog.String("license_id", id),
+		slog.Bool("reset_activations", resetActivations),
+		slog.Bool("unrevoke", req.Unrevoke),
+	)
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"license":      updated,
+		"previous_key": prevKey,
+	})
 }
 
 func (s *Server) handleAdminDeleteActivation(w http.ResponseWriter, r *http.Request) {

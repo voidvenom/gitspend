@@ -7,7 +7,8 @@
     licenseFilterStatus: 'all',
     licenseQuery: '',
     expandedLicenseID: '',
-    revokingLicenseID: '',
+    actionMode: '',
+    actionLicenseID: '',
     pubKey: '',
     eventsLimit: '100',
   };
@@ -52,10 +53,12 @@
     issueUnbound: document.getElementById('issue-unbound'),
     issuedResult: document.getElementById('issued-result'),
     issuedKeyVal: document.getElementById('issued-key-val'),
+    issuedCmdVal: document.getElementById('issued-cmd-val'),
     issuedActivationNote: document.getElementById('issued-activation-note'),
     issuedTokenRow: document.getElementById('issued-token-row'),
     issuedTokenVal: document.getElementById('issued-token-val'),
     copyIssuedKeyBtn: document.getElementById('copy-issued-key-btn'),
+    copyIssuedCmdBtn: document.getElementById('copy-issued-cmd-btn'),
     copyIssuedTokenBtn: document.getElementById('copy-issued-token-btn'),
     licensesCount: document.getElementById('licenses-count'),
     licensesBody: document.getElementById('licenses-body'),
@@ -270,6 +273,200 @@
     renderEventRows(els.overviewEventsBody, events);
   }
 
+  const REVOKE_REASONS = [
+    { value: 'test_key', label: 'Test / Demo Key' },
+    { value: 'refund', label: 'Refund' },
+    { value: 'chargeback', label: 'Chargeback / Fraud' },
+    { value: 'key_leaked', label: 'Key Leaked / Abuse' },
+    { value: 'subscription_canceled', label: 'Subscription Canceled' },
+    { value: 'manual_revoke', label: 'Manual Revoke' },
+    { value: 'custom', label: 'Other (Custom reason...)' },
+  ];
+
+  function toggleRowAction(mode, licID) {
+    if (state.actionMode === mode && state.actionLicenseID === licID) {
+      state.actionMode = '';
+      state.actionLicenseID = '';
+    } else {
+      state.actionMode = mode;
+      state.actionLicenseID = licID;
+      state.expandedLicenseID = licID;
+    }
+    loadLicenses().catch((e) => showError(e.message));
+  }
+
+  function showIssuedKeyBanner(lic, offlineToken, customNote) {
+    const key = (lic && lic.license_key) || '-';
+    const maxSlots = (lic && lic.max_activations) || 5;
+    els.issuedKeyVal.textContent = key;
+    els.issuedCmdVal.textContent = key !== '-' ? `gitspend license activate ${key}` : '-';
+    if (offlineToken) {
+      els.issuedTokenVal.textContent = offlineToken;
+      els.issuedTokenRow.classList.remove('hidden');
+      els.issuedActivationNote.textContent = customNote || 'Portable CI token minted. Treat as secret — skips machine-ID binding and device slot limits.';
+    } else {
+      els.issuedTokenVal.textContent = '';
+      els.issuedTokenRow.classList.add('hidden');
+      els.issuedActivationNote.textContent = customNote || `Device-bound mode: run the command above on up to ${maxSlots} machines (without angle brackets).`;
+    }
+    els.issuePanel.classList.remove('hidden');
+    els.issuedResult.classList.remove('hidden');
+  }
+
+  function renderRevokeBar(lic) {
+    const select = el('select', { className: 'input' }, REVOKE_REASONS.map((r) => el('option', { value: r.value, textContent: r.label })));
+    const customInput = el('input', {
+      type: 'text',
+      className: 'input hidden',
+      placeholder: 'Enter custom revoke reason...',
+    });
+
+    select.addEventListener('change', () => {
+      const isCustom = select.value === 'custom';
+      customInput.classList.toggle('hidden', !isCustom);
+      if (isCustom) customInput.focus();
+    });
+
+    return el('div', { className: 'revoke-bar' }, [
+      el('strong', { textContent: `Revoke ${lic.license_key}:` }),
+      select,
+      customInput,
+      el('button', {
+        type: 'button',
+        className: 'btn btn-danger btn-sm',
+        textContent: 'Confirm Revoke',
+        onClick: async () => {
+          const reason = select.value === 'custom'
+            ? (customInput.value.trim() || 'manual_revoke')
+            : select.value;
+          try {
+            clearError();
+            await apiFetch(`/api/licenses/${encodeURIComponent(lic.id)}/revoke`, {
+              method: 'POST',
+              body: JSON.stringify({ reason }),
+            });
+            state.actionMode = '';
+            state.actionLicenseID = '';
+            await refreshActiveAndOverview();
+          } catch (e) {
+            showError(e.message);
+          }
+        },
+      }),
+      el('button', {
+        type: 'button',
+        className: 'btn btn-secondary btn-sm',
+        textContent: 'Cancel',
+        onClick: () => {
+          state.actionMode = '';
+          state.actionLicenseID = '';
+          loadLicenses().catch((e) => showError(e.message));
+        },
+      }),
+    ]);
+  }
+
+  function renderRotateBar(lic) {
+    const resetCheck = el('input', { type: 'checkbox' });
+    resetCheck.checked = true;
+
+    const isRevoked = Boolean(lic.revoked_at);
+    const unrevokeCheck = el('input', { type: 'checkbox' });
+    unrevokeCheck.checked = true;
+
+    const controls = [
+      el('strong', { textContent: `Regenerate key for ${lic.license_key}:` }),
+      el('span', { className: 'action-note', textContent: 'Old key stops activating new machines immediately.' }),
+      el('label', { className: 'action-check' }, [resetCheck, 'Clear bound devices (0 slots)']),
+    ];
+
+    if (isRevoked) {
+      controls.push(el('label', { className: 'action-check' }, [unrevokeCheck, 'Reactivate license']));
+    }
+
+    controls.push(
+      el('button', {
+        type: 'button',
+        className: 'btn btn-primary btn-sm',
+        textContent: 'Confirm Regenerate',
+        onClick: async () => {
+          try {
+            clearError();
+            const res = await apiFetch(`/api/licenses/${encodeURIComponent(lic.id)}/rotate`, {
+              method: 'POST',
+              body: JSON.stringify({
+                reset_activations: resetCheck.checked,
+                unrevoke: isRevoked ? unrevokeCheck.checked : false,
+              }),
+            });
+            state.actionMode = '';
+            state.actionLicenseID = '';
+            const updated = res && res.license ? res.license : lic;
+            const prevKey = (res && res.previous_key) || lic.license_key;
+            showIssuedKeyBanner(updated, '', `Rotated from ${prevKey}. Run the new activation command above on up to ${updated.max_activations || 5} machines.`);
+            await refreshActiveAndOverview();
+          } catch (e) {
+            showError(e.message);
+          }
+        },
+      }),
+      el('button', {
+        type: 'button',
+        className: 'btn btn-secondary btn-sm',
+        textContent: 'Cancel',
+        onClick: () => {
+          state.actionMode = '';
+          state.actionLicenseID = '';
+          loadLicenses().catch((e) => showError(e.message));
+        },
+      }),
+    );
+
+    return el('div', { className: 'rotate-bar' }, controls);
+  }
+
+  function renderDeleteBar(lic, activationsCount) {
+    const polarNote = lic.polar_order_id
+      ? ' Removes local DB record only (does not cancel Polar order).'
+      : '';
+
+    return el('div', { className: 'delete-bar' }, [
+      el('strong', { textContent: `Delete ${lic.license_key} permanently?` }),
+      el('span', { className: 'action-note', textContent: `Removes license and ${activationsCount} bound device(s). Cannot be undone.${polarNote}` }),
+      el('button', {
+        type: 'button',
+        className: 'btn btn-danger btn-sm',
+        textContent: 'Confirm Delete',
+        onClick: async () => {
+          try {
+            clearError();
+            await apiFetch(`/api/licenses/${encodeURIComponent(lic.id)}`, {
+              method: 'DELETE',
+            });
+            state.actionMode = '';
+            state.actionLicenseID = '';
+            if (state.expandedLicenseID === lic.id) {
+              state.expandedLicenseID = '';
+            }
+            await refreshActiveAndOverview();
+          } catch (e) {
+            showError(e.message);
+          }
+        },
+      }),
+      el('button', {
+        type: 'button',
+        className: 'btn btn-secondary btn-sm',
+        textContent: 'Cancel',
+        onClick: () => {
+          state.actionMode = '';
+          state.actionLicenseID = '';
+          loadLicenses().catch((e) => showError(e.message));
+        },
+      }),
+    ]);
+  }
+
   async function loadLicenses() {
     const params = new URLSearchParams();
     if (state.licenseQuery) params.set('q', state.licenseQuery);
@@ -296,10 +493,27 @@
       const slotsText = `${activations.length}/${lic.max_activations ?? 5}`;
       const expText = lic.expires_at ? fmtTime(lic.expires_at) : 'Never';
       const isExpanded = state.expandedLicenseID === lic.id;
-      const isRevoking = state.revokingLicenseID === lic.id;
+      const activeMode = state.actionLicenseID === lic.id ? state.actionMode : '';
+      const isRevoking = activeMode === 'revoke';
+      const isRotating = activeMode === 'rotate';
+      const isDeleting = activeMode === 'delete';
+
+      const copyKeyBtn = el('button', {
+        type: 'button',
+        className: 'btn btn-secondary btn-xs',
+        textContent: 'Copy',
+        onClick: () => {
+          copyValue(lic.license_key || '', copyKeyBtn, 'Copy');
+        },
+      });
 
       const tr = el('tr', null, [
-        el('td', { className: 'mono', textContent: lic.license_key || '-' }),
+        el('td', null, [
+          el('div', { className: 'key-cell' }, [
+            el('span', { className: 'mono', textContent: lic.license_key || '-' }),
+            lic.license_key ? copyKeyBtn : null,
+          ]),
+        ]),
         el('td', null, [
           el('div', { textContent: lic.holder_label || '-' }),
           lic.polar_order_id ? el('div', { className: 'meta-time', textContent: `Order ${lic.polar_order_id}` }) : null,
@@ -319,9 +533,23 @@
               className: 'btn btn-secondary btn-sm',
               textContent: isExpanded ? 'Hide Devices' : `Devices (${activations.length})`,
               onClick: () => {
-                state.expandedLicenseID = isExpanded ? '' : lic.id;
+                if (isExpanded) {
+                  state.expandedLicenseID = '';
+                  if (state.actionLicenseID === lic.id) {
+                    state.actionMode = '';
+                    state.actionLicenseID = '';
+                  }
+                } else {
+                  state.expandedLicenseID = lic.id;
+                }
                 loadLicenses().catch((e) => showError(e.message));
               },
+            }),
+            el('button', {
+              type: 'button',
+              className: 'btn btn-secondary btn-sm',
+              textContent: isRotating ? 'Cancel' : 'Regenerate',
+              onClick: () => toggleRowAction('rotate', lic.id),
             }),
             isRevoked
               ? el('button', {
@@ -342,58 +570,24 @@
                 type: 'button',
                 className: 'btn btn-danger btn-sm',
                 textContent: isRevoking ? 'Cancel' : 'Revoke',
-                onClick: () => {
-                  state.revokingLicenseID = isRevoking ? '' : lic.id;
-                  state.expandedLicenseID = lic.id;
-                  loadLicenses().catch((e) => showError(e.message));
-                },
+                onClick: () => toggleRowAction('revoke', lic.id),
               }),
+            el('button', {
+              type: 'button',
+              className: 'btn btn-danger btn-sm',
+              textContent: isDeleting ? 'Cancel' : 'Delete',
+              onClick: () => toggleRowAction('delete', lic.id),
+            }),
           ]),
         ]),
       ]);
       els.licensesBody.appendChild(tr);
 
-      if (isExpanded || isRevoking) {
+      if (isExpanded || activeMode !== '') {
         const drawerParts = [];
-        if (isRevoking) {
-          const reasonInput = el('input', {
-            type: 'text',
-            className: 'input',
-            placeholder: 'Revoke reason (e.g. refund, chargeback, manual)',
-            value: 'manual_revoke',
-          });
-          drawerParts.push(el('div', { className: 'revoke-bar' }, [
-            el('strong', { textContent: `Confirm revoke ${lic.license_key}:` }),
-            reasonInput,
-            el('button', {
-              type: 'button',
-              className: 'btn btn-danger btn-sm',
-              textContent: 'Confirm Revoke',
-              onClick: async () => {
-                try {
-                  clearError();
-                  await apiFetch(`/api/licenses/${encodeURIComponent(lic.id)}/revoke`, {
-                    method: 'POST',
-                    body: JSON.stringify({ reason: reasonInput.value.trim() || 'manual_revoke' }),
-                  });
-                  state.revokingLicenseID = '';
-                  await refreshActiveAndOverview();
-                } catch (e) {
-                  showError(e.message);
-                }
-              },
-            }),
-            el('button', {
-              type: 'button',
-              className: 'btn btn-secondary btn-sm',
-              textContent: 'Cancel',
-              onClick: () => {
-                state.revokingLicenseID = '';
-                loadLicenses().catch((e) => showError(e.message));
-              },
-            }),
-          ]));
-        }
+        if (isRevoking) drawerParts.push(renderRevokeBar(lic));
+        if (isRotating) drawerParts.push(renderRotateBar(lic));
+        if (isDeleting) drawerParts.push(renderDeleteBar(lic, activations.length));
 
         if (activations.length === 0) {
           drawerParts.push(el('div', { className: 'meta-time', textContent: 'No activated machines bound to this license.' }));
@@ -553,19 +747,7 @@
           }),
         });
         const lic = res && res.license ? res.license : {};
-        els.issuedKeyVal.textContent = lic.license_key || '-';
-        if (res && res.offline_token) {
-          els.issuedTokenVal.textContent = res.offline_token;
-          els.issuedTokenRow.classList.remove('hidden');
-          els.issuedActivationNote.textContent = 'Portable CI token minted. Treat as secret — skips machine-ID binding and device slot limits.';
-        } else {
-          els.issuedTokenVal.textContent = '';
-          els.issuedTokenRow.classList.add('hidden');
-          const key = lic.license_key || '<LICENSE_KEY>';
-          const maxSlots = lic.max_activations || 5;
-          els.issuedActivationNote.textContent = `Device-bound mode: run "gitspend license activate ${key}" on up to ${maxSlots} machines.`;
-        }
-        els.issuedResult.classList.remove('hidden');
+        showIssuedKeyBanner(lic, res && res.offline_token ? res.offline_token : '', '');
         els.issueForm.reset();
         els.issueMaxAct.value = '5';
         els.issueExpires.value = '0';
@@ -580,6 +762,10 @@
 
     els.copyIssuedKeyBtn.addEventListener('click', () => {
       copyValue(els.issuedKeyVal.textContent, els.copyIssuedKeyBtn, 'Copy Key');
+    });
+
+    els.copyIssuedCmdBtn.addEventListener('click', () => {
+      copyValue(els.issuedCmdVal.textContent, els.copyIssuedCmdBtn, 'Copy Command');
     });
 
     els.copyIssuedTokenBtn.addEventListener('click', () => {

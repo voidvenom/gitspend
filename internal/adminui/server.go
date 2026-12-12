@@ -265,7 +265,17 @@ func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleLicenseSubroute(w http.ResponseWriter, r *http.Request, rest string) {
 	parts := strings.Split(rest, "/")
 	switch {
-	case len(parts) == 2 && r.Method == http.MethodPost && (parts[1] == "revoke" || parts[1] == "unrevoke"):
+	case len(parts) == 1 && r.Method == http.MethodDelete:
+		id, ok := cleanPathSegment(parts[0])
+		if !ok {
+			writeAdminError(w, http.StatusBadRequest, "invalid license id")
+			return
+		}
+
+		targetPath := "/v1/admin/licenses/" + url.PathEscape(id)
+		s.proxyUpstream(w, r, http.MethodDelete, targetPath, nil, false)
+
+	case len(parts) == 2 && r.Method == http.MethodPost && (parts[1] == "revoke" || parts[1] == "unrevoke" || parts[1] == "rotate"):
 		id, ok := cleanPathSegment(parts[0])
 		if !ok {
 			writeAdminError(w, http.StatusBadRequest, "invalid license id")

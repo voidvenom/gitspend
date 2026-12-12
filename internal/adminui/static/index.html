@@ -172,7 +172,7 @@
             <select id="issue-billing" class="input">
               <option value="one_time">One-Time</option>
               <option value="monthly">Monthly</option>
-              <option value="comp">Complimentary</option>
+              <option value="manual">Manual / Complimentary</option>
             </select>
           </div>
           <div class="field">
@@ -197,10 +197,17 @@
         <div class="issued-result hidden" id="issued-result">
           <div class="issued-row">
             <div>
-              <div class="issued-label">Activation Key (for gitspend license activate)</div>
+              <div class="issued-label">Activation Key</div>
               <code class="issued-code" id="issued-key-val"></code>
             </div>
             <button type="button" class="btn btn-secondary btn-sm" id="copy-issued-key-btn">Copy Key</button>
+          </div>
+          <div class="issued-row">
+            <div>
+              <div class="issued-label">CLI Activation Command (run as-is in bash / fish / zsh)</div>
+              <code class="issued-code" id="issued-cmd-val"></code>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="copy-issued-cmd-btn">Copy Command</button>
           </div>
           <div class="issued-note" id="issued-activation-note"></div>
           <div class="issued-row hidden" id="issued-token-row">

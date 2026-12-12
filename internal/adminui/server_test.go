@@ -243,6 +243,8 @@ func TestAdminServerStaticAndProxyAndCSRF(t *testing.T) {
 	for _, badReq := range []*http.Request{
 		httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/licenses", strings.NewReader(`{}`)),
 		httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/licenses/lic-1/revoke", strings.NewReader(`{"reason":"test"}`)),
+		httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/licenses/lic-1/rotate", strings.NewReader(`{"reset_activations":true}`)),
+		httptest.NewRequestWithContext(t.Context(), http.MethodDelete, "/api/licenses/lic-1", nil),
 		httptest.NewRequestWithContext(t.Context(), http.MethodDelete, "/api/licenses/lic-1/activations/mach-1", nil),
 	} {
 		rec := httptest.NewRecorder()
@@ -298,6 +300,38 @@ func TestAdminServerStaticAndProxyAndCSRF(t *testing.T) {
 	if recDel.Code != http.StatusOK {
 		t.Fatalf("expected 200 on DELETE activation, got %d", recDel.Code)
 	}
+
+	// 10. Valid POST rotate route forwards payload upstream.
+	goodRotate := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/licenses/lic-1/rotate", strings.NewReader(`{"reset_activations":true,"unrevoke":true}`))
+	goodRotate.Header.Set("X-Gitspend-Admin", "1")
+	goodRotate.Header.Set("Origin", "http://localhost:8787")
+	recRotate := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(recRotate, goodRotate)
+	if recRotate.Code != http.StatusOK {
+		t.Fatalf("expected 200 on POST rotate, got %d (%s)", recRotate.Code, recRotate.Body.String())
+	}
+
+	mu.Lock()
+	if seenMethod != http.MethodPost || seenPath != "/v1/admin/licenses/lic-1/rotate" || !strings.Contains(seenReqBody, `"reset_activations":true`) {
+		t.Fatalf("unexpected upstream rotate payload: %s %s %s", seenMethod, seenPath, seenReqBody)
+	}
+	mu.Unlock()
+
+	// 11. Valid DELETE license route forwards upstream.
+	goodLicDel := httptest.NewRequestWithContext(t.Context(), http.MethodDelete, "/api/licenses/lic-1", nil)
+	goodLicDel.Header.Set("X-Gitspend-Admin", "1")
+	goodLicDel.Header.Set("Origin", "http://127.0.0.1:8787")
+	recLicDel := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(recLicDel, goodLicDel)
+	if recLicDel.Code != http.StatusOK {
+		t.Fatalf("expected 200 on DELETE license, got %d (%s)", recLicDel.Code, recLicDel.Body.String())
+	}
+
+	mu.Lock()
+	if seenMethod != http.MethodDelete || seenPath != "/v1/admin/licenses/lic-1" {
+		t.Fatalf("unexpected upstream delete license request: %s %s", seenMethod, seenPath)
+	}
+	mu.Unlock()
 }
 
 func TestAdminServerServeGracefulShutdown(t *testing.T) {

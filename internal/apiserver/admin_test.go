@@ -165,3 +165,97 @@ func TestAdminAuthAndEndpoints(t *testing.T) {
 		t.Fatalf("CSV formula injection not neutralized: %+v", rows[1])
 	}
 }
+
+func TestAdminRotateDeleteAndBillingNorm(t *testing.T) {
+	t.Parallel()
+
+	h := newTestHarness(t, nil)
+	authHdr := map[string]string{"Authorization": "Bearer " + testAdminToken}
+
+	// 1. Legacy "comp" billing normalizes to "manual" cleanly.
+	compRec := doJSONReq(t, h.srv.AdminHandler(), http.MethodPost, "/v1/admin/licenses",
+		`{"holder_label":"Comp User","tier":"pro","billing":"comp","max_activations":2}`, authHdr)
+	if compRec.Code != http.StatusCreated {
+		t.Fatalf("comp create status = %d, want 201 (%s)", compRec.Code, compRec.Body.String())
+	}
+
+	var compResp struct {
+		License License `json:"license"`
+	}
+	if err := json.Unmarshal(compRec.Body.Bytes(), &compResp); err != nil {
+		t.Fatalf("decode comp license: %v", err)
+	}
+
+	if compResp.License.Billing != billingManual {
+		t.Fatalf("billing = %q, want %q", compResp.License.Billing, billingManual)
+	}
+
+	// 2. Activate a machine, revoke the license, then rotate with reset_activations + unrevoke.
+	actRec := doJSONReq(t, h.srv.PublicHandler(), http.MethodPost, "/v1/licenses/activate",
+		`{"license_key":"`+compResp.License.LicenseKey+`","machine_id":"mach-rotate-1"}`, nil)
+	if actRec.Code != http.StatusOK {
+		t.Fatalf("activate before rotate status = %d (%s)", actRec.Code, actRec.Body.String())
+	}
+
+	revRec := doJSONReq(t, h.srv.AdminHandler(), http.MethodPost, "/v1/admin/licenses/"+compResp.License.ID+"/revoke",
+		`{"reason":"test_key"}`, authHdr)
+	if revRec.Code != http.StatusOK {
+		t.Fatalf("revoke status = %d (%s)", revRec.Code, revRec.Body.String())
+	}
+
+	rotRec := doJSONReq(t, h.srv.AdminHandler(), http.MethodPost, "/v1/admin/licenses/"+compResp.License.ID+"/rotate",
+		`{"reset_activations":true,"unrevoke":true}`, authHdr)
+	if rotRec.Code != http.StatusOK {
+		t.Fatalf("rotate status = %d, want 200 (%s)", rotRec.Code, rotRec.Body.String())
+	}
+
+	var rotResp struct {
+		License     License `json:"license"`
+		PreviousKey string  `json:"previous_key"`
+	}
+	if err := json.Unmarshal(rotRec.Body.Bytes(), &rotResp); err != nil {
+		t.Fatalf("decode rotate resp: %v", err)
+	}
+
+	if rotResp.PreviousKey != compResp.License.LicenseKey {
+		t.Fatalf("previous_key = %q, want %q", rotResp.PreviousKey, compResp.License.LicenseKey)
+	}
+
+	if rotResp.License.LicenseKey == rotResp.PreviousKey || !strings.HasPrefix(rotResp.License.LicenseKey, "GSP-PRO-") {
+		t.Fatalf("unexpected rotated key: %q (prev=%q)", rotResp.License.LicenseKey, rotResp.PreviousKey)
+	}
+
+	if rotResp.License.RevokedAt != "" || len(rotResp.License.Activations) != 0 {
+		t.Fatalf("expected unrevoked license with cleared activations, got: %+v", rotResp.License)
+	}
+
+	// Old key stops working while new key activates cleanly.
+	oldAct := doJSONReq(t, h.srv.PublicHandler(), http.MethodPost, "/v1/licenses/activate",
+		`{"license_key":"`+rotResp.PreviousKey+`","machine_id":"mach-rotate-2"}`, nil)
+	if oldAct.Code != http.StatusNotFound {
+		t.Fatalf("old key activate status = %d, want 404", oldAct.Code)
+	}
+
+	newAct := doJSONReq(t, h.srv.PublicHandler(), http.MethodPost, "/v1/licenses/activate",
+		`{"license_key":"`+rotResp.License.LicenseKey+`","machine_id":"mach-rotate-2"}`, nil)
+	if newAct.Code != http.StatusOK {
+		t.Fatalf("new key activate status = %d, want 200 (%s)", newAct.Code, newAct.Body.String())
+	}
+
+	// 3. Permanent DELETE removes license + activations, leaving 404 thereafter.
+	delRec := doJSONReq(t, h.srv.AdminHandler(), http.MethodDelete, "/v1/admin/licenses/"+compResp.License.ID, "", authHdr)
+	if delRec.Code != http.StatusOK || !strings.Contains(delRec.Body.String(), `"deleted":true`) {
+		t.Fatalf("delete license status = %d (%s)", delRec.Code, delRec.Body.String())
+	}
+
+	delAgain := doJSONReq(t, h.srv.AdminHandler(), http.MethodDelete, "/v1/admin/licenses/"+compResp.License.ID, "", authHdr)
+	if delAgain.Code != http.StatusNotFound {
+		t.Fatalf("second delete status = %d, want 404", delAgain.Code)
+	}
+
+	goneAct := doJSONReq(t, h.srv.PublicHandler(), http.MethodPost, "/v1/licenses/activate",
+		`{"license_key":"`+rotResp.License.LicenseKey+`","machine_id":"mach-rotate-3"}`, nil)
+	if goneAct.Code != http.StatusNotFound {
+		t.Fatalf("activate deleted key status = %d, want 404", goneAct.Code)
+	}
+}

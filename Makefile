@@ -13,7 +13,7 @@ API_LDFLAGS := -s -w -X main.Version=$(VERSION) -X main.Commit=$(COMMIT) -X main
 GOLANGCI_LINT ?= $(shell command -v golangci-lint 2>/dev/null || echo golangci-lint)
 GOPLS ?= $(shell command -v gopls 2>/dev/null || echo gopls)
 
-.PHONY: all build build-api build-admin build-api-linux-amd64 test run check lint lint-fix fmt gopls-check sync-pricing verify tidy clean
+.PHONY: all build build-api build-admin build-api-linux-amd64 test run check lint lint-fix fmt gopls-check sync-pricing security-trivy verify tidy clean
 
 all: build
 
@@ -54,6 +54,11 @@ gopls-check:
 
 sync-pricing:
 	go run ./cmd/gitspend pricing sync --out internal/pricing/catalog.json
+
+security-trivy:
+	mkdir -p .security-reports
+	trivy fs --scanners vuln,secret,misconfig --skip-dirs .git,.planning,.security-reports --format json --output .security-reports/trivy-gitspend.json .
+	trivy fs --scanners vuln,secret,misconfig --skip-dirs .git,.planning,.security-reports --format table .
 
 verify: check lint gopls-check build
 

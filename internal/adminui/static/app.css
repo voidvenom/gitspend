@@ -212,6 +212,18 @@ a:focus-visible {
   border-radius: 6px;
 }
 
+.btn-xs {
+  padding: 2px 7px;
+  font-size: 11px;
+  border-radius: 5px;
+}
+
+.key-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .btn-ico {
   width: 14px;
   height: 14px;
@@ -615,7 +627,8 @@ a:focus-visible {
   padding: 12px 14px;
 }
 
-.revoke-bar {
+.revoke-bar,
+.delete-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -625,6 +638,37 @@ a:focus-visible {
   border-radius: 8px;
   border: 1px solid var(--red-border);
   background: var(--red-bg);
+}
+
+.rotate-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--amber-border);
+  background: var(--amber-bg);
+}
+
+.action-note {
+  font-size: 12px;
+  color: var(--fg-2);
+}
+
+.action-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.action-check input[type="checkbox"] {
+  accent-color: var(--emerald);
+  margin: 0;
 }
 
 .machines-list {

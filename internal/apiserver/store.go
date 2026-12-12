@@ -509,6 +509,95 @@ func (s *Store) UnrevokeLicense(ctx context.Context, licenseID string, now time.
 	return s.GetLicenseByID(ctx, licenseID)
 }
 
+// DeleteLicense permanently removes a license and all of its machine activations.
+func (s *Store) DeleteLicense(ctx context.Context, licenseID string) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin delete tx: %w", err)
+	}
+
+	defer func() { _ = tx.Rollback() }()
+
+	if _, err := tx.ExecContext(ctx, `DELETE FROM activations WHERE license_id = ?`, licenseID); err != nil {
+		return fmt.Errorf("delete activations: %w", err)
+	}
+
+	res, err := tx.ExecContext(ctx, `DELETE FROM licenses WHERE id = ?`, licenseID)
+	if err != nil {
+		return fmt.Errorf("delete license: %w", err)
+	}
+
+	if affected, _ := res.RowsAffected(); affected == 0 {
+		return ErrNotFound
+	}
+
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit delete: %w", err)
+	}
+
+	return nil
+}
+
+// RotateLicenseKey replaces a license's public activation key and optionally resets slots or revocation state.
+func (s *Store) RotateLicenseKey(
+	ctx context.Context,
+	licenseID, newKey string,
+	resetActivations, unrevoke bool,
+	now time.Time,
+) (License, string, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return License{}, "", fmt.Errorf("begin rotate tx: %w", err)
+	}
+
+	defer func() { _ = tx.Rollback() }()
+
+	var prevKey string
+	if err := tx.QueryRowContext(ctx, `SELECT license_key FROM licenses WHERE id = ?`, licenseID).Scan(&prevKey); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return License{}, "", ErrNotFound
+		}
+
+		return License{}, "", fmt.Errorf("lookup license for rotate: %w", err)
+	}
+
+	nowStr := now.UTC().Format(time.RFC3339)
+	if unrevoke {
+		_, err = tx.ExecContext(ctx, `
+			UPDATE licenses SET license_key = ?, revoked_at = '', revoke_reason = '', updated_at = ?
+			WHERE id = ?`,
+			newKey, nowStr, licenseID,
+		)
+	} else {
+		_, err = tx.ExecContext(ctx, `
+			UPDATE licenses SET license_key = ?, updated_at = ?
+			WHERE id = ?`,
+			newKey, nowStr, licenseID,
+		)
+	}
+
+	if err != nil {
+		return License{}, "", fmt.Errorf("update rotated license key: %w", err)
+	}
+
+	if resetActivations {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM activations WHERE license_id = ?`, licenseID); err != nil {
+			return License{}, "", fmt.Errorf("clear activations on rotate: %w", err)
+		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return License{}, "", fmt.Errorf("commit rotate: %w", err)
+	}
+
+	updated, err := s.GetLicenseByID(ctx, licenseID)
+	if err != nil {
+		return License{}, "", err
+	}
+
+	return updated, prevKey, nil
+}
+
 // ListLicenses searches licenses by substring query and status ("all", "active", "revoked"), hydrating activations.
 func (s *Store) ListLicenses(ctx context.Context, query, status string) ([]License, error) {
 	nowStr := time.Now().UTC().Format(time.RFC3339)
