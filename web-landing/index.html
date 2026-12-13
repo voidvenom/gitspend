@@ -51,12 +51,12 @@
         "name": "gitspend",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Linux, macOS, Windows",
-        "softwareVersion": "0.2.0",
+        "softwareVersion": "0.3.0",
         "license": "https://opensource.org/licenses/MIT",
         "url": "https://gitspend.dev/",
         "image": "https://gitspend.dev/og-image.png",
         "sameAs": "https://github.com/voidvenom/gitspend",
-        "downloadUrl": "https://github.com/voidvenom/gitspend/releases",
+        "downloadUrl": "https://github.com/voidvenom/gitspend/releases/tag/v0.3.0",
         "description": "A local CLI that estimates AI coding costs by Git repository, branch and pull request using Claude Code, Codex CLI, OpenCode and Gemini CLI logs.",
         "offers": [
           {
@@ -107,7 +107,7 @@
             "name": "How is gitspend different from ccusage or provider billing pages?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Token counters report total daily spend across one tool. gitspend ties sessions across Claude Code, Codex CLI, OpenCode, and Gemini CLI to specific Git repositories, branches, and PR diffs ($/100 LOC), and flags zero-diff spins, tool error loops, cache-miss tax, and compaction churn."
+              "text": "Token counters report daily spend totals for one agent. gitspend covers Claude Code, Codex CLI, OpenCode, and Gemini CLI together, ties spend directly to Git branches and PR diffs ($/100 LOC), and isolates money burned in zero-diff spins and tool error loops."
             }
           },
           {
@@ -115,7 +115,7 @@
             "name": "Does gitspend upload my prompts, source code, or API keys?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. Parsers extract only structural metadata: timestamps, paths, branch names, model IDs, numeric token counts, diff line counts, and tool-error streaks. Prompt bodies and source files are discarded on read, OpenCode SQLite opens read-only, and gitspend serve binds strictly to 127.0.0.1."
+              "text": "No. Parsers extract only structural metadata (timestamps, paths, branch names, model IDs, numeric token counters, diff line counts, and error counts). Raw prompts and file contents are discarded while reading, OpenCode SQLite opens read-only, and gitspend serve binds exclusively to 127.0.0.1."
             }
           },
           {
@@ -123,7 +123,7 @@
             "name": "What if I pay for a flat Claude Max or ChatGPT Pro subscription?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. gitspend tracks API-equivalent spend, cache hit rate, and runaway loops per repo and branch so you can see which tasks burn through your quota, compare Claude against Codex or Gemini, and export client AI spend statements."
+              "text": "gitspend calculates API-equivalent cost, prompt-cache efficiency, and runaway-loop waste per repository. You still see which tasks burn through your rate-limit budget and what each project costs if billed to a client or run on API keys."
             }
           },
           {
@@ -131,7 +131,7 @@
             "name": "How does it avoid double-counting Claude streams or Codex cached tokens?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "For Claude Code, gitspend prefers authoritative cost-state snapshots (plus any incremental post-cost-state assistant usage on resumed sessions) and otherwise deduplicates streaming assistant entries by message.id. For Codex CLI, it takes the maximum of cumulative total_token_usage snapshots and subtracts cached_input_tokens from input_tokens before applying input rates."
+              "text": "For Claude Code, gitspend prefers authoritative cost-state snapshots (plus any incremental post-cost-state assistant usage on resumed sessions) and otherwise deduplicates streaming assistant rows by message.id. For Codex CLI, it reads the maximum of cumulative total_token_usage and subtracts cached_input_tokens from input_tokens before applying input pricing."
             }
           },
           {
@@ -139,7 +139,7 @@
             "name": "What is included in Core (MIT) vs the $29 Pro license?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Core includes local scanning, Git and PR cost attribution, waste detection, the terminal dashboard and the local web UI. Pro covers client spend reports and CI budget checks on up to five machines for $29 once or $9 per month. You can try those features without a key during the preview."
+              "text": "Core includes local scanning, Git and PR cost attribution, waste detection and both dashboards. You can preview watermarked HTML reports and run budget checks in dry-run mode for free. Pro adds final exports, enforced CI checks and Claude Code budget hooks on up to five machines for $29 once or $9 per month."
             }
           },
           {
@@ -147,7 +147,7 @@
             "name": "How does offline Pro license verification work?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Polar issues your key after payment. Use the email from checkout to sign in to the Polar customer portal. Follow the activation steps on each machine. The CLI saves a signed certificate in ~/.config/gitspend/license.json and verifies it offline. On a monthly plan, run gitspend license activate again to refresh an expired certificate after renewal."
+              "text": "Polar issues your key after payment. Use the email from checkout to sign in to the Polar customer portal. Follow the activation steps on each machine. The CLI saves a signed certificate in ~/.config/gitspend/license.json and verifies it offline. After a monthly renewal, run gitspend license activate again on the same device to refresh the certificate without using another slot."
             }
           },
           {
@@ -163,7 +163,7 @@
             "name": "Why is the license activate command missing?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "The v0.2.0 release only shows license status. Use the Pro installation command to install a build with activation support. If you still see the old version, check that your terminal finds the new binary on your PATH."
+              "text": "Run gitspend version. If your CLI predates v0.3.0, install v0.3.0 or later. Check that your terminal finds the new binary on your PATH, then run gitspend license activate."
             }
           }
         ]
@@ -1584,7 +1584,7 @@ Peaks:     Session $24.60  |  Daily $18.40  |  Errors 9
 $ echo $?
 <span class="term-red">2</span>
 
-<span class="term-dim"># In CI, exit 2 flags a budget breach. Exit 1 indicates a runtime error.</span></pre>
+<span class="term-dim"># Pro guard exits 2 for a breach, 3 for a license error and 1 for a runtime error.</span></pre>
           </div>
         </div>
 
@@ -1774,12 +1774,12 @@ $ echo $?
                 <span>Localhost zero-CDN web dashboard</span>
               </div>
               <div class="cli-pill">
-                <code>gitspend export --format html</code>
-                <span>Client spend statements in print-ready HTML, CSV or Markdown</span>
+                <code>gitspend export --format html --preview</code>
+                <span>Preview a watermarked report for free</span>
               </div>
               <div class="cli-pill">
-                <code>gitspend guard --max-daily 25</code>
-                <span>Exit code 2 when daily spend exceeds $25</span>
+                <code>gitspend guard --max-daily 25 --dry-run</code>
+                <span>See when daily spend exceeds $25 without failing CI</span>
               </div>
             </div>
           </div>
@@ -1793,7 +1793,7 @@ $ echo $?
           <div>
             <h2>Track costs for free. Get Pro for client reports and CI.</h2>
             <p class="section-sub">
-              Core is free under MIT. During the preview you can try exports and budget checks without a key.
+              Core is free under MIT. Try a watermarked HTML report or a budget dry run without a key.
             </p>
           </div>
           <div class="billing-switch" role="group" aria-label="Pro billing preference">
@@ -1848,13 +1848,13 @@ $ echo $?
                 </li>
                 <li>
                   <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  <span>Check daily spend, session costs and waste in CI. <code>gitspend guard</code> returns exit code <code>2</code> when a limit is exceeded.</span>
+                  <span>Enforce budgets in CI with <code>gitspend guard</code> or set limits in Claude Code with a pre-tool hook.</span>
                 </li>
               </ul>
             </div>
             <div>
               <a class="btn-primary" style="width:100%;" id="pro-cta-btn" href="https://buy.polar.sh/polar_cl_loBOe0jA5p0WKVvJAb2B9kO05VNxizkWzHuTD0TwkuX" target="_blank" rel="noopener noreferrer">Buy Pro · $29 one-time</a>
-              <p class="microcopy" id="pro-cta-note">Activation currently requires Go 1.27.5 or newer. Polar handles USD checkout and applicable taxes. Sales are final once your key is issued. <a href="#checkout-pro">See activation steps</a>.</p>
+              <p class="microcopy" id="pro-cta-note">Polar handles USD checkout and applicable taxes. Sales are final once your key is issued. <a href="#checkout-pro">See activation steps</a>.</p>
             </div>
           </article>
 
@@ -1918,14 +1918,14 @@ $ echo $?
 
           <div class="install-chip">
             <div class="install-chip-label">
-              <span>1. Install the activation build</span>
-              <span class="tabular">Go 1.27.5+</span>
+              <span>1. Install gitspend v0.3.0</span>
+              <span class="tabular">Go 1.27.5+ for source</span>
             </div>
             <div class="copy-row">
-              <code id="install-pro-cmd">go install github.com/voidvenom/gitspend/cmd/gitspend@3069724196e1</code>
+              <code id="install-pro-cmd">go install github.com/voidvenom/gitspend/cmd/gitspend@v0.3.0</code>
               <button class="copy-btn" type="button" data-copy="install-pro-cmd" aria-label="Copy Pro installation command">Copy</button>
             </div>
-            <p class="microcopy">The v0.2.0 download only shows license status. Use this build for activation.</p>
+            <p class="microcopy">Or <a href="https://github.com/voidvenom/gitspend/releases/tag/v0.3.0" target="_blank" rel="noopener noreferrer">download a binary for Linux, macOS or Windows</a>. No Go installation required.</p>
             <div class="install-chip-label" style="margin-top:16px;">
               <span>2. Activate online on each machine</span>
             </div>
@@ -1972,7 +1972,7 @@ $ echo $?
             <details class="faq-item">
               <summary>What is included in Core (MIT) vs the $29 Pro license?</summary>
               <p>
-                Core includes local scanning, Git and PR cost attribution, waste detection, the terminal dashboard and the local web UI. Pro covers client spend reports and CI budget checks on up to five machines for $29 once or $9 per month. You can try those features without a key during the preview.
+                Core includes local scanning, Git and PR cost attribution, waste detection and both dashboards. You can preview watermarked HTML reports and run budget checks in dry-run mode for free. Pro adds final exports, enforced CI checks and Claude Code budget hooks on up to five machines for $29 once or $9 per month.
               </p>
             </details>
 
@@ -2002,14 +2002,14 @@ $ echo $?
             <details class="faq-item">
               <summary>How does offline Pro license verification work?</summary>
               <p>
-                Polar issues your key after payment. Use the email from checkout to sign in to the <a href="https://polar.sh/voidvenom/portal" target="_blank" rel="noopener noreferrer">Polar customer portal</a>. Follow the <a href="#checkout-pro">activation steps</a> on each machine. The CLI saves a signed certificate in <code>~/.config/gitspend/license.json</code> and verifies it offline. On a monthly plan, run <code>gitspend license activate</code> again to refresh an expired certificate after renewal.
+                Polar issues your key after payment. Use the email from checkout to sign in to the <a href="https://polar.sh/voidvenom/portal" target="_blank" rel="noopener noreferrer">Polar customer portal</a>. Follow the <a href="#checkout-pro">activation steps</a> on each machine. The CLI saves a signed certificate in <code>~/.config/gitspend/license.json</code> and verifies it offline. After a monthly renewal, run <code>gitspend license activate</code> again on the same device to refresh the certificate without using another slot.
               </p>
             </details>
 
             <details class="faq-item">
               <summary>Why is the license activate command missing?</summary>
               <p>
-                The v0.2.0 release only shows license status. Use the <a href="#checkout-pro">Pro installation command</a> to install a build with activation support. If you still see the old version, check that your terminal finds the new binary on your <code>PATH</code>.
+                Run <code>gitspend version</code>. If your CLI predates v0.3.0, <a href="#checkout-pro">install v0.3.0 or later</a>. Check that your terminal finds the new binary on your <code>PATH</code>, then run <code>gitspend license activate</code>.
               </p>
             </details>
           </div>
@@ -2029,7 +2029,7 @@ $ echo $?
               <a class="btn-primary" href="https://github.com/voidvenom/gitspend/releases/latest" rel="noopener noreferrer">Download Prebuilt Binaries</a>
               <a class="btn-secondary" href="https://github.com/voidvenom/gitspend" rel="noopener noreferrer">View Source on GitHub</a>
             </div>
-            <p class="microcopy">Already have a Pro key? <a href="#checkout-pro">Install the build with license activation</a>.</p>
+            <p class="microcopy">Already have a Pro key? <a href="#checkout-pro">Activate it on this machine</a>.</p>
           </div>
 
           <div class="install-chip">
