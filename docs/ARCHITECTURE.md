@@ -23,5 +23,9 @@ internal/
   report/                  # Summary aggregation + terminal & Markdown formatters
   tui/                     # Bubble Tea interactive 4-tab terminal dashboard
   web/                     # Localhost-only (127.0.0.1) HTTP JSON API + go:embed static UI
-  cli/                     # Cobra commands (scan, repos, waste, pr, tui, serve, version)
+  export/                  # Metadata-only CSV, Markdown and HTML reports
+  guard/                   # Spend, waste and error threshold checks
+  hook/                    # Claude Code budget hooks and settings management
+  license/                 # Device-bound certificate verification and feature entitlements
+  cli/                     # Cobra commands, online activation and deactivation
 ```

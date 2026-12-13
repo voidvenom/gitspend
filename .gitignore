@@ -24,7 +24,7 @@ Thumbs.db
 *.swo
 *~
 
-# Local workbench configs & runtime agent state (keep AGENTS.md, CLAUDE.md, .agents/product-marketing.md trackable)
+# Local workbench configs & runtime agent state (keep AGENTS.md and CLAUDE.md trackable)
 .mcp.json
 opencode.json
 .codex/
@@ -33,11 +33,34 @@ opencode.json
 .serena/
 .agents/bin/
 .agents/skills/
+/.agents/product-marketing.md
+/.planning/
+/.omx/
+/.wrangler/
 skills-lock.json
 
 # Local config overrides
 .env
+.env.*
+*.pem
+*.key
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
 pricing.local.json
 
 # Security scan outputs (may include host metadata)
 /.security-reports/
+
+# Private services and operator files belong in the separate local project.
+/cmd/gitspend-admin/
+/cmd/gitspend-api/
+/internal/adminui/
+/internal/apiserver/
+/deploy/oracle-vps/
+/scripts/security/
+/docs/DEPLOY_PAGES.md
+/docs/LAUNCH.md
+/docs/ROADMAP.md
+/docs/PRICING.md
