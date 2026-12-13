@@ -3,28 +3,30 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>gitspend: Git-Aware AI Coding Spend &amp; Loop-Waste CLI</title>
-  <meta name="description" content="Attribute Claude Code, Codex CLI, OpenCode, and Gemini CLI spend to Git branches ($/100 LOC) and catch zero-diff waste loops in one local Go binary." />
-  <meta name="robots" content="index, follow" />
-  <link rel="canonical" href="https://gitspend.atakankaracad.workers.dev/" />
+  <title>Claude Code &amp; Codex Cost Tracker by Git Branch | gitspend</title>
+  <meta name="description" content="Estimate AI costs per pull request and spot expensive retries. Run gitspend for free on local logs from Claude Code, Codex CLI, OpenCode and Gemini CLI." />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="https://gitspend.dev/" />
 
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="gitspend" />
-  <meta property="og:title" content="gitspend: Git-Aware AI Coding Spend &amp; Loop-Waste CLI" />
-  <meta property="og:description" content="See which Git branch burned your AI spend ($/100 LOC) and catch zero-diff spins and tool error loops locally in one pure-Go binary." />
-  <meta property="og:url" content="https://gitspend.atakankaracad.workers.dev/" />
-  <meta property="og:image" content="https://gitspend.atakankaracad.workers.dev/og-image.png" />
+  <meta property="og:title" content="Track AI coding costs by Git branch | gitspend" />
+  <meta property="og:description" content="See what a pull request cost in Claude Code, Codex CLI, OpenCode and Gemini CLI. Find repeated errors and sessions with no Git changes." />
+  <meta property="og:url" content="https://gitspend.dev/" />
+  <meta property="og:image" content="https://gitspend.dev/og-image.png" />
+  <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="gitspend CLI report showing $355.78 spend, $95.81 loop waste, and $/100 LOC across coding agents" />
+  <meta property="og:image:alt" content="gitspend report for 147 sessions showing $355.78 in spend, $95.81 in estimated waste and $0.62 per 100 changed lines." />
 
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="gitspend: Git-Aware AI Coding Spend &amp; Loop-Waste CLI" />
-  <meta name="twitter:description" content="Local metadata-only analyzer for Claude Code, Codex CLI, OpenCode, and Gemini CLI. Attributes spend to PR diffs and catches runaway loops." />
-  <meta name="twitter:image" content="https://gitspend.atakankaracad.workers.dev/og-image.png" />
+  <meta name="twitter:title" content="Track AI coding costs by Git branch | gitspend" />
+  <meta name="twitter:description" content="See what a pull request cost in Claude Code, Codex CLI, OpenCode and Gemini CLI. Find repeated errors and sessions with no Git changes." />
+  <meta name="twitter:image" content="https://gitspend.dev/og-image.png" />
+  <meta name="twitter:image:alt" content="gitspend report for 147 sessions showing $355.78 in spend, $95.81 in estimated waste and $0.62 per 100 changed lines." />
 
-  <link rel="icon" href="/favicon.ico" sizes="any" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230B0D10' stroke='%2334D399' stroke-width='2'/%3E%3Cpath d='M9 12h6M12 9v6M9 21h14' stroke='%2334D399' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M19 10v8M16.8 11.8c0-1 1-1.6 2.2-1.6 1.2 0 2.1.6 2.1 1.5 0 1-1 1.4-2.1 1.7-1.2.3-2.2.7-2.2 1.8 0 1 1 1.6 2.2 1.6 1.3 0 2.2-.6 2.2-1.6' stroke='%23F2F4F7' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32" />
+  <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -36,29 +38,40 @@
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "WebSite",
+        "@id": "https://gitspend.dev/#website",
+        "url": "https://gitspend.dev/",
+        "name": "gitspend",
+        "inLanguage": "en",
+        "about": { "@id": "https://gitspend.dev/#software" }
+      },
+      {
         "@type": "SoftwareApplication",
+        "@id": "https://gitspend.dev/#software",
         "name": "gitspend",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Linux, macOS, Windows",
         "softwareVersion": "0.2.0",
         "license": "https://opensource.org/licenses/MIT",
-        "url": "https://gitspend.atakankaracad.workers.dev/",
+        "url": "https://gitspend.dev/",
+        "image": "https://gitspend.dev/og-image.png",
+        "sameAs": "https://github.com/voidvenom/gitspend",
         "downloadUrl": "https://github.com/voidvenom/gitspend/releases",
-        "description": "Pure-Go (CGO_ENABLED=0), metadata-only Git-aware AI coding agent cost, PR diff attribution ($/100 LOC), and runaway-loop waste analyzer for Claude Code, Codex CLI, OpenCode, and Gemini CLI.",
+        "description": "A local CLI that estimates AI coding costs by Git repository, branch and pull request using Claude Code, Codex CLI, OpenCode and Gemini CLI logs.",
         "offers": [
           {
             "@type": "Offer",
             "name": "Core (MIT)",
             "price": "0",
             "priceCurrency": "USD",
-            "description": "Free MIT open-source CLI, Bubble Tea TUI, localhost web UI, 4-agent log parsing, Git/PR $/100 LOC attribution, and runaway-loop detection."
+            "description": "Free local CLI for Claude Code, Codex CLI, OpenCode and Gemini CLI. See cost per 100 changed lines and detect wasted spend."
           },
           {
             "@type": "Offer",
             "name": "Pro (One-Time License)",
             "price": "29",
             "priceCurrency": "USD",
-            "description": "One-time Pro license with offline Ed25519 key for up to 5 machines, branded CSV/Markdown/HTML->PDF client invoice exports with markup, and automated budget guard hooks."
+            "description": "One-time license for up to five machines with client spend statements, CI budget checks and offline verification after activation."
           },
           {
             "@type": "Offer",
@@ -71,39 +84,24 @@
               "priceCurrency": "USD",
               "unitCode": "MON"
             },
-            "description": "Monthly Pro billing option for commercial exports and automated budget guard hooks."
-          },
-          {
-            "@type": "Offer",
-            "name": "Team Sync (Up to 5 seats)",
-            "price": "29",
-            "priceCurrency": "USD",
-            "priceSpecification": {
-              "@type": "UnitPriceSpecification",
-              "price": "29",
-              "priceCurrency": "USD",
-              "unitCode": "MON"
-            },
-            "description": "Encrypted numeric-only team telemetry sync, central repo dashboard, and Slack/Telegram runaway-loop alerts for up to 5 seats."
-          },
-          {
-            "@type": "Offer",
-            "name": "Team Sync (Up to 15 seats)",
-            "price": "49",
-            "priceCurrency": "USD",
-            "priceSpecification": {
-              "@type": "UnitPriceSpecification",
-              "price": "49",
-              "priceCurrency": "USD",
-              "unitCode": "MON"
-            },
-            "description": "Encrypted numeric-only team telemetry sync, central repo dashboard, and Slack/Telegram runaway-loop alerts for up to 15 seats."
+            "description": "Monthly license for up to five machines with client spend statements, CI budget checks and offline verification between renewals."
           }
         ]
       },
       {
         "@type": "FAQPage",
+        "@id": "https://gitspend.dev/#faq",
+        "isPartOf": { "@id": "https://gitspend.dev/#website" },
+        "about": { "@id": "https://gitspend.dev/#software" },
         "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How do I estimate the AI cost of a pull request?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Check out the feature branch and run gitspend pr --base main --markdown. Replace main with your target branch. In the example report, four sessions cost $14.80 across 418 additions and 92 deletions. That works out to $2.90 per 100 changed lines."
+            }
+          },
           {
             "@type": "Question",
             "name": "How is gitspend different from ccusage or provider billing pages?",
@@ -122,26 +120,26 @@
           },
           {
             "@type": "Question",
-            "name": "Does gitspend still work on a flat Claude Max or ChatGPT Pro subscription?",
+            "name": "What if I pay for a flat Claude Max or ChatGPT Pro subscription?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. gitspend tracks API-equivalent spend, cache hit rate, and runaway loops per repo and branch so you can see which tasks burn through your quota, compare Claude against Codex or Gemini, and export client billing summaries."
+              "text": "Yes. gitspend tracks API-equivalent spend, cache hit rate, and runaway loops per repo and branch so you can see which tasks burn through your quota, compare Claude against Codex or Gemini, and export client AI spend statements."
             }
           },
           {
             "@type": "Question",
-            "name": "How does gitspend avoid double-counting Claude streaming logs or Codex cached tokens?",
+            "name": "How does it avoid double-counting Claude streams or Codex cached tokens?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "For Claude Code, gitspend prefers authoritative cost-state snapshots and otherwise deduplicates streaming assistant entries by message.id. For Codex CLI, it takes the maximum of cumulative total_token_usage snapshots and subtracts cached_input_tokens from input_tokens before applying input rates."
+              "text": "For Claude Code, gitspend prefers authoritative cost-state snapshots (plus any incremental post-cost-state assistant usage on resumed sessions) and otherwise deduplicates streaming assistant entries by message.id. For Codex CLI, it takes the maximum of cumulative total_token_usage snapshots and subtracts cached_input_tokens from input_tokens before applying input rates."
             }
           },
           {
             "@type": "Question",
-            "name": "What is included in the MIT free core vs the $29 Pro license?",
+            "name": "What is included in Core (MIT) vs the $29 Pro license?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "All local log parsing, Git repo and PR attribution, waste detection, Bubble Tea TUI, and the localhost web dashboard are MIT-licensed and free forever. Pro ($29 one-time or $9/mo) unlocks branded client invoice exports (HTML to PDF, CSV, Markdown with client name and markup) and commercial budget guard automation."
+              "text": "Core includes local scanning, Git and PR cost attribution, waste detection, the terminal dashboard and the local web UI. Pro covers client spend reports and CI budget checks on up to five machines for $29 once or $9 per month. You can try those features without a key during the preview."
             }
           },
           {
@@ -149,7 +147,7 @@
             "name": "How does offline Pro license verification work?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "After checkout via Merchant of Record, you receive a signed offline Ed25519 token stored in ~/.config/gitspend/license.json or GITSPEND_LICENSE_KEY. The binary verifies the signature locally with zero network calls required on CLI runs."
+              "text": "Polar issues your key after payment. Use the email from checkout to sign in to the Polar customer portal. Follow the activation steps on each machine. The CLI saves a signed certificate in ~/.config/gitspend/license.json and verifies it offline. On a monthly plan, run gitspend license activate again to refresh an expired certificate after renewal."
             }
           },
           {
@@ -157,7 +155,15 @@
             "name": "What is your refund policy for Pro licenses?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Because gitspend is a local binary using offline Ed25519 license keys, all Pro license sales are final once a key is issued. You can run the full MIT Core (scan, repos, waste, pr, tui, serve) on your own local logs for free before deciding. Duplicate charges or verified billing errors are resolved via support."
+              "text": "Pro sales are final once a key is issued. Try the free Core tools on your own logs before buying. Contact support about duplicate charges or verified billing errors."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why is the license activate command missing?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The v0.2.0 release only shows license status. Use the Pro installation command to install a build with activation support. If you still see the old version, check that your terminal finds the new binary on your PATH."
             }
           }
         ]
@@ -567,9 +573,7 @@
       font-family: var(--font-mono);
       font-size: 0.71rem;
       color: var(--text);
-      overflow-x: auto;
-      white-space: nowrap;
-      scrollbar-width: none;
+      overflow-wrap: anywhere;
       min-width: 0;
       flex: 1 1 auto;
     }
@@ -780,15 +784,20 @@
     }
 
     .proof-lead {
-      font-size: 1.05rem;
-      color: var(--text);
-      margin: 0 0 8px;
-      line-height: 1.5;
+      font-size: clamp(1.25rem, 2vw, 1.5rem);
+      line-height: 1.2;
     }
     .proof-note {
-      font-size: 0.88rem;
-      color: var(--muted);
+      font-size: 0.94rem;
+      color: var(--text-2);
       margin: 0;
+    }
+    .proof-note + .proof-note {
+      margin-top: 10px;
+    }
+    .proof-note code {
+      display: inline-block;
+      max-width: 100%;
     }
 
     .stack-meter {
@@ -1425,7 +1434,7 @@
     <a href="#pricing">Pricing</a>
     <a href="#faq">FAQ</a>
     <a href="#install">Install</a>
-    <a href="#checkout-pro">Pro</a>
+    <a href="#checkout-pro">Activate Pro</a>
   </nav>
 
   <main id="main" tabindex="-1">
@@ -1433,9 +1442,9 @@
       <div class="container">
         <div class="hero-top">
           <div>
-            <h1>See which Git branch burned your AI spend.</h1>
+            <h1>Track AI coding costs by Git branch.</h1>
             <p class="lead">
-              gitspend parses local logs from Claude Code, Codex CLI, OpenCode, and Gemini CLI in one pure-Go binary. It attributes spend to shipped Git diffs (<code>$/100 LOC</code>) and flags zero-diff spins and tool error loops before your bill spikes.
+              gitspend reads your local Claude Code, Codex CLI, OpenCode and Gemini CLI logs. Estimate the cost per 100 changed lines in a pull request and spot repeated tool errors.
             </p>
             <div class="hero-actions">
               <a class="btn-primary" href="#pricing">Get Pro ($29 one-time)</a>
@@ -1451,7 +1460,7 @@
 
           <div class="install-chip">
             <div class="install-chip-label">
-              <span>Run locally in under 3 seconds (CGO_ENABLED=0)</span>
+              <span>Install gitspend with Go</span>
               <span class="tabular">MIT Core</span>
             </div>
             <div class="copy-row">
@@ -1575,22 +1584,23 @@ Peaks:     Session $24.60  |  Daily $18.40  |  Errors 9
 $ echo $?
 <span class="term-red">2</span>
 
-<span class="term-dim"># Wire into Claude Code / Codex hooks or GitHub Actions to stop silent burn automatically.</span></pre>
+<span class="term-dim"># In CI, exit 2 flags a budget breach. Exit 1 indicates a runtime error.</span></pre>
           </div>
         </div>
 
-        <div class="proof-band" aria-label="Empirical benchmark summary">
+        <section class="proof-band" id="benchmark" aria-labelledby="benchmark-title">
           <div class="proof-grid">
             <div>
-              <p class="proof-lead">
-                <strong>26.9% of coding-agent spend ($95.81 of $355.78) went to zero-diff spins and loops</strong> across 147 real local sessions.
+              <h2 class="proof-lead" id="benchmark-title">AI coding costs across 147 sessions</h2>
+              <p class="proof-note">
+                In a 30-day scan of 38 repositories and 81 branches, gitspend flagged <strong>$95.81 of $355.78 (26.9%)</strong> in API-equivalent spend as potential waste. Seven sessions with no recorded Git changes accounted for $69.60 of that estimate.
               </p>
               <p class="proof-note">
-                Across 38 repos and 81 branches (priced with 1,541 verified LiteLLM and OpenRouter models, zero guessed rates), prompt caching averaged 97.1%. Almost three-quarters of waste ($69.60 of $95.81) came from 7 sessions running 8+ turns with zero shipped diff lines.
+                The <a href="#how-it-works">zero-diff rule</a> estimates 70% of a session’s cost as waste if it spans at least eight turns, costs $1.50 or more and changes no lines. Reviews and research can also qualify. Inspect your sessions with <code>gitspend waste --days 30</code>.
               </p>
             </div>
             <div>
-              <div class="stack-meter" role="img" aria-label="Spend composition: 73.1% productive spend, 19.6% zero-diff spins, 3.7% compaction churn, 3.6% tool error loops">
+              <div class="stack-meter" role="img" aria-label="Spend composition: 73.1% unflagged, 19.6% zero-diff spins, 3.7% compaction churn, 3.6% tool error loops">
                 <div class="seg-productive"></div>
                 <div class="seg-zerodiff"></div>
                 <div class="seg-compaction"></div>
@@ -1598,7 +1608,7 @@ $ echo $?
               </div>
               <div class="meter-legend">
                 <div class="legend-item">
-                  <span class="legend-name"><i class="swatch" style="background:var(--emerald)"></i>Productive spend</span>
+                  <span class="legend-name"><i class="swatch" style="background:var(--emerald)"></i>Unflagged spend</span>
                   <span class="tabular">$259.97</span>
                 </div>
                 <div class="legend-item">
@@ -1616,7 +1626,7 @@ $ echo $?
               </div>
             </div>
           </div>
-        </div>
+        </section>
       </div>
     </section>
 
@@ -1671,10 +1681,10 @@ $ echo $?
                 <td class="col-gitspend status-yes">Single static Go binary (<code>CGO_ENABLED=0</code>)</td>
               </tr>
               <tr>
-                <td><strong>Client invoice export &amp; exit-code guard</strong></td>
+                <td><strong>Client spend statements &amp; guard enforcement</strong></td>
                 <td class="status-no">None</td>
                 <td class="status-partial">Enterprise tier dashboards</td>
-                <td class="col-gitspend status-yes">Pro HTML-&gt;PDF/CSV invoices + exit-code <code>2</code> guard</td>
+                <td class="col-gitspend status-yes">Pro CSV/MD/print-ready HTML statements + exit-code <code>2</code> CI guard</td>
               </tr>
             </tbody>
           </table>
@@ -1685,9 +1695,9 @@ $ echo $?
     <section class="section" id="how-it-works">
       <div class="container">
         <div class="section-head">
-          <h2>Built for messy real-world logs and strict local privacy</h2>
+          <h2>How gitspend estimates AI coding costs</h2>
           <p class="section-sub">
-            Parsing coding-agent logs accurately takes more than summing JSON fields. Streaming chunks repeat usage, cached reads get double-billed, and large tool outputs overflow standard line scanners.
+            gitspend matches local sessions to Git branches using branch names, commits and timestamps. It uses recorded costs when available and model prices to estimate the cost of token usage.
           </p>
         </div>
 
@@ -1738,7 +1748,7 @@ $ echo $?
             <h3>Accurate parsers and metadata-only guarantee</h3>
             <ul class="privacy-list">
               <li>
-                <strong>Claude Code deduplication:</strong> Uses authoritative <code>cost-state</code> snapshots when present, or deduplicates streaming <code>assistant</code> entries by <code>message.id</code>.
+                <strong>Claude Code deduplication:</strong> Uses authoritative <code>cost-state</code> snapshots (plus incremental post-<code>cost-state</code> assistant usage on resumed sessions), or deduplicates streaming <code>assistant</code> entries by <code>message.id</code>.
               </li>
               <li>
                 <strong>Codex CLI cumulative math:</strong> Takes the <code>max</code> of cumulative <code>total_token_usage</code> and subtracts <code>cached_input_tokens</code> from <code>input_tokens</code> so cached reads are never billed twice.
@@ -1765,11 +1775,11 @@ $ echo $?
               </div>
               <div class="cli-pill">
                 <code>gitspend export --format html</code>
-                <span>Print/PDF &amp; CSV client billing sheets</span>
+                <span>Client spend statements in print-ready HTML, CSV or Markdown</span>
               </div>
               <div class="cli-pill">
                 <code>gitspend guard --max-daily 25</code>
-                <span>Exit code 2 hook for CI &amp; local agents</span>
+                <span>Exit code 2 when daily spend exceeds $25</span>
               </div>
             </div>
           </div>
@@ -1781,9 +1791,9 @@ $ echo $?
       <div class="container">
         <div class="pricing-controls">
           <div>
-            <h2>Keep local visibility free. Pay only for client billing or CI guards.</h2>
+            <h2>Track costs for free. Get Pro for client reports and CI.</h2>
             <p class="section-sub">
-              Every diagnostic command stays MIT-licensed forever. Upgrade only when you invoice clients or enforce automated budget stops.
+              Core is free under MIT. During the preview you can try exports and budget checks without a key.
             </p>
           </div>
           <div class="billing-switch" role="group" aria-label="Pro billing preference">
@@ -1808,11 +1818,11 @@ $ echo $?
                 </li>
                 <li>
                   <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  <span>Git repo, branch, and PR attribution (<code>gitspend pr --markdown</code>, <code>$/100 LOC</code>)</span>
+                  <span>Git repo, branch, and PR attribution (<code>gitspend pr --markdown</code>, <code>$/100 LOC</code>), 4-rule waste detector, Bubble Tea TUI, and localhost web UI</span>
                 </li>
                 <li>
                   <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  <span>4-rule waste detector, Bubble Tea TUI, localhost web UI, and custom <code>pricing.json</code></span>
+                  <span>Local price overrides and JSON output for your own reports</span>
                 </li>
               </ul>
             </div>
@@ -1826,26 +1836,25 @@ $ echo $?
                 <span class="tier-badge">Recommended</span>
               </div>
               <div class="tier-price tabular" id="pro-price-display">$29 <small id="pro-price-sub">one-time (or $9/mo)</small></div>
-              <p class="tier-for">For freelancers, agencies billing clients, and developers gating runaway loops in hooks/CI.</p>
+              <p class="tier-for">For freelancers and teams who report AI costs to clients or check budgets in CI.</p>
               <ul class="tier-list">
                 <li>
                   <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  <span>Everything in Core, plus offline Ed25519 key for up to 5 machines &amp; 12 months of v1.x updates</span>
+                  <span>Everything in Core, plus a license for up to 5 machines with offline verification</span>
                 </li>
                 <li>
                   <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  <span>Client &amp; invoice reports (<code>gitspend export</code> to CSV, Markdown, print/PDF-ready HTML with <code>--client</code> &amp; <code>--markup</code>)</span>
+                  <span>Export CSV, Markdown or print-ready HTML with a client name and markup. Save a PDF from the browser print dialog.</span>
                 </li>
                 <li>
                   <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  <span>Commercial <code>gitspend guard</code> budget hooks, GitHub Action PR checks, and per-repo model efficiency breakdown</span>
+                  <span>Check daily spend, session costs and waste in CI. <code>gitspend guard</code> returns exit code <code>2</code> when a limit is exceeded.</span>
                 </li>
               </ul>
             </div>
             <div>
-              <!-- Live Polar.sh checkout links (update Success/Return URLs in Polar dashboard on custom domain cutover) -->
               <a class="btn-primary" style="width:100%;" id="pro-cta-btn" href="https://buy.polar.sh/polar_cl_loBOe0jA5p0WKVvJAb2B9kO05VNxizkWzHuTD0TwkuX" target="_blank" rel="noopener noreferrer">Buy Pro · $29 one-time</a>
-              <p class="microcopy" id="pro-cta-note">Checkout in USD via Polar.sh (MoR VAT/tax invoicing). Instant GSP-PRO key delivery; test MIT Core free first (keys are final once issued).</p>
+              <p class="microcopy" id="pro-cta-note">Activation currently requires Go 1.27.5 or newer. Polar handles USD checkout and applicable taxes. Sales are final once your key is issued. <a href="#checkout-pro">See activation steps</a>.</p>
             </div>
           </article>
 
@@ -1856,7 +1865,7 @@ $ echo $?
                 <span class="tier-badge tier-badge-muted">Early Access</span>
               </div>
               <div class="tier-price tabular">$29–$49 <small>/ mo per team</small></div>
-              <p class="tier-for">$29/mo for up to 5 seats · $49/mo for up to 15 seats (+$5/seat above 15). Zero prompt or source sync.</p>
+              <p class="tier-for">Planned Phase 2 (not yet live). $29/mo for up to 5 seats · $49/mo for up to 15 seats (+$5/seat above 15). Zero prompt or source sync.</p>
               <ul class="tier-list">
                 <li>
                   <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -1893,6 +1902,44 @@ $ echo $?
       </div>
     </section>
 
+    <section class="section" aria-labelledby="activate-pro-heading">
+      <div class="container">
+        <div class="close-box" id="checkout-pro">
+          <div>
+            <h2 id="activate-pro-heading">Activate gitspend Pro</h2>
+            <p class="section-sub" style="margin-bottom:18px;">
+              After payment, Polar automatically issues one <code>GSP-PRO</code> key and sends a confirmation email. Sign in to the Polar customer portal with the email you used at checkout to find your key.
+            </p>
+            <div class="hero-actions" style="margin-top:0;">
+              <a class="btn-primary" href="https://polar.sh/voidvenom/portal" target="_blank" rel="noopener noreferrer">Open Polar customer portal</a>
+            </div>
+            <p class="microcopy">If your purchase is still syncing, wait a few seconds and retry. You can use the same key on up to five machines.</p>
+          </div>
+
+          <div class="install-chip">
+            <div class="install-chip-label">
+              <span>1. Install the activation build</span>
+              <span class="tabular">Go 1.27.5+</span>
+            </div>
+            <div class="copy-row">
+              <code id="install-pro-cmd">go install github.com/voidvenom/gitspend/cmd/gitspend@3069724196e1</code>
+              <button class="copy-btn" type="button" data-copy="install-pro-cmd" aria-label="Copy Pro installation command">Copy</button>
+            </div>
+            <p class="microcopy">The v0.2.0 download only shows license status. Use this build for activation.</p>
+            <div class="install-chip-label" style="margin-top:16px;">
+              <span>2. Activate online on each machine</span>
+            </div>
+            <div class="copy-row">
+              <code id="activate-pro-cmd">gitspend license activate</code>
+              <button class="copy-btn" type="button" data-copy="activate-pro-cmd" aria-label="Copy activation command">Copy</button>
+            </div>
+            <p class="microcopy">Paste your key at the hidden prompt and press Enter. Check activation with <code>gitspend license status</code>.</p>
+            <p class="microcopy">For automation, pipe your key as one line from a secret manager to <code>gitspend license activate --key-stdin</code>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="section" id="faq">
       <div class="container">
         <div class="section-head">
@@ -1901,6 +1948,13 @@ $ echo $?
 
         <div class="faq-grid">
           <div class="faq-col">
+            <details class="faq-item">
+              <summary>How do I estimate the AI cost of a pull request?</summary>
+              <p>
+                Check out the feature branch and run <code>gitspend pr --base main --markdown</code>. Replace <code>main</code> with your target branch. In the example report, four sessions cost $14.80 across 418 additions and 92 deletions. That works out to <strong>$2.90 per 100 changed lines</strong>.
+              </p>
+            </details>
+
             <details class="faq-item" open>
               <summary>How is gitspend different from ccusage or provider billing pages?</summary>
               <p>
@@ -1918,14 +1972,14 @@ $ echo $?
             <details class="faq-item">
               <summary>What is included in Core (MIT) vs the $29 Pro license?</summary>
               <p>
-                Local scanning, Git/PR attribution, waste detection, TUI, and the localhost web UI are free forever under MIT. Pro ($29 one-time or $9/mo) unlocks commercial client billing exports (<code>gitspend export</code> with <code>--client</code> and <code>--markup</code> to CSV/Markdown/HTML-&gt;PDF) and automated budget guard hooks.
+                Core includes local scanning, Git and PR cost attribution, waste detection, the terminal dashboard and the local web UI. Pro covers client spend reports and CI budget checks on up to five machines for $29 once or $9 per month. You can try those features without a key during the preview.
               </p>
             </details>
 
             <details class="faq-item">
               <summary>What is your refund policy for Pro licenses?</summary>
               <p>
-                Because <code>gitspend</code> is a local binary with an offline Ed25519 license key, all Pro license sales are final once issued. Test the full MIT Core (<code>scan</code>, <code>repos</code>, <code>waste</code>, <code>pr</code>, <code>tui</code>, <code>serve</code>) on your own local logs for free before buying. Duplicate charges or verified billing errors are resolved via support.
+                Pro sales are final once a key is issued. Try the free Core tools on your own logs before buying. Contact support about duplicate charges or verified billing errors.
               </p>
             </details>
           </div>
@@ -1941,14 +1995,21 @@ $ echo $?
             <details class="faq-item">
               <summary>How does it avoid double-counting Claude streams or Codex cached tokens?</summary>
               <p>
-                For Claude Code, <code>gitspend</code> prefers authoritative <code>cost-state</code> snapshots and otherwise deduplicates streaming <code>assistant</code> rows by <code>message.id</code>. For Codex CLI, it reads the maximum of cumulative <code>total_token_usage</code> and subtracts <code>cached_input_tokens</code> from <code>input_tokens</code> before applying input pricing.
+                For Claude Code, <code>gitspend</code> prefers authoritative <code>cost-state</code> snapshots (plus any incremental post-<code>cost-state</code> assistant usage on resumed sessions) and otherwise deduplicates streaming <code>assistant</code> rows by <code>message.id</code>. For Codex CLI, it reads the maximum of cumulative <code>total_token_usage</code> and subtracts <code>cached_input_tokens</code> from <code>input_tokens</code> before applying input pricing.
               </p>
             </details>
 
             <details class="faq-item">
               <summary>How does offline Pro license verification work?</summary>
               <p>
-                After checkout via Merchant of Record, you receive a signed offline Ed25519 key (<code>gs1.&lt;payload&gt;.&lt;sig&gt;</code>) saved in <code>~/.config/gitspend/license.json</code> or passed via <code>GITSPEND_LICENSE_KEY</code>. The CLI verifies the signature locally with zero network requests.
+                Polar issues your key after payment. Use the email from checkout to sign in to the <a href="https://polar.sh/voidvenom/portal" target="_blank" rel="noopener noreferrer">Polar customer portal</a>. Follow the <a href="#checkout-pro">activation steps</a> on each machine. The CLI saves a signed certificate in <code>~/.config/gitspend/license.json</code> and verifies it offline. On a monthly plan, run <code>gitspend license activate</code> again to refresh an expired certificate after renewal.
+              </p>
+            </details>
+
+            <details class="faq-item">
+              <summary>Why is the license activate command missing?</summary>
+              <p>
+                The v0.2.0 release only shows license status. Use the <a href="#checkout-pro">Pro installation command</a> to install a build with activation support. If you still see the old version, check that your terminal finds the new binary on your <code>PATH</code>.
               </p>
             </details>
           </div>
@@ -1960,20 +2021,21 @@ $ echo $?
       <div class="container">
         <div class="close-box">
           <div>
-            <h2>Install gitspend (MIT Core) in 3 seconds.</h2>
+            <h2>Install the free gitspend CLI</h2>
             <p class="section-sub" style="margin-bottom:18px;">
               Single static pure-Go binary (<code>CGO_ENABLED=0</code>). Parse local Claude Code, Codex CLI, OpenCode, and Gemini CLI sessions with zero cloud uploads.
             </p>
             <div class="hero-actions" style="margin-top:0;">
-              <a class="btn-primary" href="https://github.com/voidvenom/gitspend/releases/tag/v0.2.0" rel="noopener noreferrer">Download v0.2.0 Binaries</a>
+              <a class="btn-primary" href="https://github.com/voidvenom/gitspend/releases/latest" rel="noopener noreferrer">Download Prebuilt Binaries</a>
               <a class="btn-secondary" href="https://github.com/voidvenom/gitspend" rel="noopener noreferrer">View Source on GitHub</a>
             </div>
+            <p class="microcopy">Already have a Pro key? <a href="#checkout-pro">Install the build with license activation</a>.</p>
           </div>
 
           <div class="install-chip">
             <div class="install-chip-label">
               <span>Install MIT Core via Go or prebuilt release</span>
-              <span class="tabular">v0.2.0</span>
+              <span class="tabular">Pure Go</span>
             </div>
             <div class="copy-row">
               <code id="install-cmd-section">go install github.com/voidvenom/gitspend/cmd/gitspend@latest</code>
@@ -1988,37 +2050,6 @@ $ echo $?
         </div>
       </div>
     </section>
-
-    <section class="section" aria-label="Pro license checkout and CLI activation">
-      <div class="container">
-        <div class="close-box" id="checkout-pro">
-          <div>
-            <h2>Already picked up a Pro key? Activate in 2 commands (<span class="tabular" id="checkout-pro-badge">$29 one-time</span>)</h2>
-            <p class="section-sub" id="checkout-pro-plan-note" style="margin-bottom:18px;">
-              Selected plan: $29 one-time license via Polar.sh (or switch to $9/month above). After checkout, activate your <code>GSP-PRO-...</code> key once to save an offline Ed25519 certificate to <code>~/.config/gitspend/license.json</code> for up to 5 machines.
-            </p>
-            <div class="hero-actions" style="margin-top:0;">
-              <a class="btn-primary" id="checkout-pro-cta" href="https://buy.polar.sh/polar_cl_loBOe0jA5p0WKVvJAb2B9kO05VNxizkWzHuTD0TwkuX" target="_blank" rel="noopener noreferrer">Buy Pro · $29 one-time</a>
-              <a class="btn-secondary" href="#pricing">Compare Core vs Pro</a>
-            </div>
-          </div>
-
-          <div class="install-chip">
-            <div class="install-chip-label">
-              <span>Pro activation &amp; verification</span>
-              <span class="tabular">v0.2.0</span>
-            </div>
-            <pre class="term-pre" style="font-size:0.78rem;line-height:1.65;"># 1. Activate your Polar GSP-PRO key locally
-gitspend license activate GSP-PRO-XXXX-XXXX-XXXX
-gitspend license status
-
-# 2. Or use offline Ed25519 token in CI
-export GITSPEND_LICENSE_KEY="gs1.&lt;payload&gt;.&lt;sig&gt;"
-gitspend export --format html --client "Acme" -o invoice.html</pre>
-          </div>
-        </div>
-      </div>
-    </section>
   </main>
 
   <footer>
@@ -2029,7 +2060,7 @@ gitspend export --format html --client "Acme" -o invoice.html</pre>
       <div class="footer-links">
         <a href="https://github.com/voidvenom/gitspend" rel="noopener noreferrer">GitHub</a>
         <a href="https://github.com/voidvenom/gitspend/releases" rel="noopener noreferrer">Releases</a>
-        <a href="https://github.com/voidvenom/gitspend/blob/main/docs/PRICING.md" rel="noopener noreferrer">Pricing Spec</a>
+        <a href="#checkout-pro">Activate Pro</a>
         <a href="https://github.com/voidvenom/gitspend/blob/main/LICENSE" rel="noopener noreferrer">MIT License</a>
       </div>
     </div>
@@ -2037,222 +2068,6 @@ gitspend export --format html --client "Acme" -o invoice.html</pre>
 
   <div class="sr-only" aria-live="polite" id="live-announcer"></div>
 
-  <script>
-    (function () {
-      const fontPreload = document.getElementById('google-fonts-preload');
-      if (fontPreload) {
-        const fontLink = document.createElement('link');
-        fontLink.rel = 'stylesheet';
-        fontLink.href = fontPreload.href;
-        document.head.appendChild(fontLink);
-      }
-
-      const skipLink = document.querySelector('.skip-link');
-      const mainEl = document.getElementById('main');
-      if (skipLink && mainEl) {
-        skipLink.addEventListener('click', (e) => {
-          e.preventDefault();
-          mainEl.scrollIntoView({ block: 'start' });
-          mainEl.focus({ preventScroll: true });
-        });
-      }
-
-      const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
-      const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
-      const announcer = document.getElementById('live-announcer');
-
-      function activateTab(tab) {
-        tabs.forEach((t) => {
-          const selected = t === tab;
-          t.setAttribute('aria-selected', selected ? 'true' : 'false');
-          t.tabIndex = selected ? 0 : -1;
-        });
-        panels.forEach((p) => {
-          p.hidden = p.id !== tab.getAttribute('aria-controls');
-        });
-      }
-
-      tabs.forEach((tab, idx) => {
-        tab.tabIndex = idx === 0 ? 0 : -1;
-        tab.addEventListener('click', () => activateTab(tab));
-        tab.addEventListener('keydown', (e) => {
-          let nextIdx = -1;
-          if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
-          if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
-          if (nextIdx >= 0) {
-            e.preventDefault();
-            tabs[nextIdx].focus();
-            activateTab(tabs[nextIdx]);
-          }
-        });
-      });
-
-      const prToggle = document.getElementById('pr-view-toggle');
-      const prRendered = document.getElementById('pr-rendered');
-      const prRaw = document.getElementById('pr-raw');
-      if (prToggle && prRendered && prRaw) {
-        prToggle.addEventListener('click', () => {
-          const showRaw = prRaw.hidden;
-          prRaw.hidden = !showRaw;
-          prRendered.hidden = showRaw;
-          prToggle.setAttribute('aria-pressed', showRaw ? 'true' : 'false');
-          prToggle.textContent = showRaw ? 'Show rendered card' : 'Show raw Markdown';
-        });
-      }
-
-      document.querySelectorAll('[data-copy]').forEach((btn) => {
-        const origLabel = btn.textContent.trim();
-        let resetTimer = null;
-        btn.addEventListener('click', async () => {
-          const target = document.getElementById(btn.getAttribute('data-copy'));
-          if (!target) return;
-          const text = target.textContent.trim();
-          if (resetTimer) {
-            clearTimeout(resetTimer);
-            resetTimer = null;
-          }
-          try {
-            await navigator.clipboard.writeText(text);
-            btn.textContent = 'Copied';
-            announcer.textContent = 'Copied command to clipboard';
-            resetTimer = setTimeout(() => {
-              btn.textContent = origLabel;
-              resetTimer = null;
-            }, 1600);
-          } catch (_) {
-            btn.textContent = 'Select & copy';
-            resetTimer = setTimeout(() => {
-              btn.textContent = origLabel;
-              resetTimer = null;
-            }, 1600);
-          }
-        });
-      });
-
-      const POLAR_ONETIME_URL = 'https://buy.polar.sh/polar_cl_loBOe0jA5p0WKVvJAb2B9kO05VNxizkWzHuTD0TwkuX';
-      const POLAR_MONTHLY_URL = 'https://buy.polar.sh/polar_cl_pWlwtFMljhXp2zMaIP3uxV96C0rRCalQzcZkU0DiY0p';
-      const btnOneTime = document.getElementById('bill-onetime');
-      const btnMonthly = document.getElementById('bill-monthly');
-      const proPrice = document.getElementById('pro-price-display');
-      const proCta = document.getElementById('pro-cta-btn');
-      const checkoutProCta = document.getElementById('checkout-pro-cta');
-      const checkoutProBadge = document.getElementById('checkout-pro-badge');
-      const checkoutProPlanNote = document.getElementById('checkout-pro-plan-note');
-      if (btnOneTime && btnMonthly && proPrice && proCta) {
-        function setProMode(mode) {
-          const isOneTime = mode === 'onetime';
-          btnOneTime.setAttribute('aria-pressed', isOneTime ? 'true' : 'false');
-          btnMonthly.setAttribute('aria-pressed', isOneTime ? 'false' : 'true');
-          if (isOneTime) {
-            proPrice.innerHTML = '$29 <small id="pro-price-sub">one-time (or $9/mo)</small>';
-            proCta.textContent = 'Buy Pro · $29 one-time';
-            proCta.href = POLAR_ONETIME_URL;
-            if (checkoutProCta) {
-              checkoutProCta.textContent = 'Buy Pro · $29 one-time';
-              checkoutProCta.href = POLAR_ONETIME_URL;
-            }
-            if (checkoutProBadge) checkoutProBadge.textContent = '$29 one-time';
-            if (checkoutProPlanNote) {
-              checkoutProPlanNote.innerHTML = 'Selected plan: $29 one-time license via Polar.sh (or switch to $9/month above). After checkout, activate your <code>GSP-PRO-...</code> key once to save an offline Ed25519 certificate to <code>~/.config/gitspend/license.json</code> for up to 5 machines.';
-            }
-          } else {
-            proPrice.innerHTML = '$9 <small id="pro-price-sub">/ month (or $29 one-time)</small>';
-            proCta.textContent = 'Start Pro · $9/month';
-            proCta.href = POLAR_MONTHLY_URL;
-            if (checkoutProCta) {
-              checkoutProCta.textContent = 'Start Pro · $9/month';
-              checkoutProCta.href = POLAR_MONTHLY_URL;
-            }
-            if (checkoutProBadge) checkoutProBadge.textContent = '$9/month';
-            if (checkoutProPlanNote) {
-              checkoutProPlanNote.innerHTML = 'Selected plan: $9/month subscription via Polar.sh (or switch to $29 one-time above). After checkout, activate your <code>GSP-PRO-...</code> key once to save an offline Ed25519 certificate to <code>~/.config/gitspend/license.json</code> for up to 5 machines.';
-            }
-          }
-        }
-        btnOneTime.addEventListener('click', () => setProMode('onetime'));
-        btnMonthly.addEventListener('click', () => setProMode('monthly'));
-      }
-
-      const waitlistForm = document.getElementById('team-waitlist-form');
-      const waitlistEmail = document.getElementById('waitlist-email');
-      const waitlistSize = document.getElementById('waitlist-size');
-      const waitlistWebsite = document.getElementById('waitlist-website');
-      const waitlistStatus = document.getElementById('waitlist-status');
-      const waitlistDisclosure = document.getElementById('waitlist-disclosure');
-      if (waitlistForm && waitlistEmail && waitlistSize && waitlistStatus) {
-        const endpointConfigured = (waitlistForm.getAttribute('data-api-endpoint') || '').trim();
-        if (waitlistDisclosure) {
-          waitlistDisclosure.hidden = Boolean(endpointConfigured);
-        }
-
-        function clearWaitlistStatus() {
-          waitlistStatus.hidden = true;
-          waitlistStatus.replaceChildren();
-          waitlistStatus.classList.remove('is-error');
-        }
-
-        waitlistEmail.addEventListener('input', clearWaitlistStatus);
-        waitlistEmail.addEventListener('change', clearWaitlistStatus);
-        waitlistSize.addEventListener('input', clearWaitlistStatus);
-        waitlistSize.addEventListener('change', clearWaitlistStatus);
-
-        waitlistForm.addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const email = waitlistEmail.value.trim();
-          const teamSize = waitlistSize.value;
-          const website = waitlistWebsite ? waitlistWebsite.value.trim() : '';
-          if (!email || !waitlistEmail.checkValidity()) {
-            waitlistStatus.classList.add('is-error');
-            waitlistStatus.textContent = 'Please enter a valid work email address.';
-            waitlistStatus.hidden = false;
-            waitlistEmail.focus();
-            return;
-          }
-
-          waitlistStatus.classList.remove('is-error');
-          const endpoint = (waitlistForm.getAttribute('data-api-endpoint') || '').trim();
-          if (endpoint) {
-            try {
-              const res = await fetch(endpoint, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email, team_size: teamSize, website })
-              });
-              if (!res.ok) throw new Error('HTTP ' + res.status);
-              waitlistStatus.textContent = 'Added to the Team Sync early access list (' + teamSize + ' seats). We will notify ' + email + '.';
-              waitlistStatus.hidden = false;
-              announcer.textContent = 'Team Sync waitlist request submitted';
-              waitlistForm.reset();
-              return;
-            } catch (_) {
-              waitlistStatus.classList.add('is-error');
-              waitlistStatus.textContent = 'Could not reach the waitlist endpoint right now. Please try again or open a GitHub issue.';
-              waitlistStatus.hidden = false;
-              return;
-            }
-          }
-
-          const bodyText = 'Team size: ' + teamSize + '\n\nInterested in Team Sync early access.';
-          const issueUrl = 'https://github.com/voidvenom/gitspend/issues/new?title=' +
-            encodeURIComponent('Team Sync Waitlist (' + teamSize + ' seats)') +
-            '&body=' + encodeURIComponent(bodyText);
-
-          waitlistStatus.replaceChildren();
-          const msg = document.createElement('span');
-          msg.textContent = 'Private waitlist API is coming online soon. Prepared a public GitHub issue draft for ' + teamSize + ' seats (your email stayed local and was excluded from the link): ';
-          const link = document.createElement('a');
-          link.href = issueUrl;
-          link.target = '_blank';
-          link.rel = 'noopener noreferrer';
-          link.textContent = 'open a pre-filled GitHub issue';
-          const tail = document.createElement('span');
-          tail.textContent = ' to reserve a slot now.';
-          waitlistStatus.append(msg, link, tail);
-          waitlistStatus.hidden = false;
-          announcer.textContent = 'Team Sync waitlist draft ready';
-        });
-      }
-    })();
-  </script>
+  <script src="/site.js"></script>
 </body>
 </html>
