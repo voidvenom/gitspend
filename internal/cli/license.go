@@ -25,7 +25,7 @@ import (
 
 const (
 	// DefaultAPIBaseURL is the default gitspend license activation API endpoint.
-	DefaultAPIBaseURL = "https://api.79-72-29-168.sslip.io"
+	DefaultAPIBaseURL = "https://api.gitspend.dev"
 	// EnvAPIURL overrides DefaultAPIBaseURL when set.
 	EnvAPIURL = "GITSPEND_API_URL"
 	// EnvActivationKey supplies the license key via environment variable instead of argv.

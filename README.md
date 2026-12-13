@@ -259,6 +259,8 @@ In CI, set `GITSPEND_LICENSE_KEY` to the signed offline token for that machine.
 
 Before retiring a device, run `gitspend license deactivate` to release its activation slot.
 
+For billing or activation help, email [support@gitspend.dev](mailto:support@gitspend.dev).
+
 ```bash
 # Generate shell completions
 gitspend completion zsh > "${fpath[1]}/_gitspend"
@@ -306,6 +308,7 @@ Create `~/.config/gitspend/pricing.json` to add unpriced models or override buil
 - [Architecture & Package Layout](docs/ARCHITECTURE.md)
 - [GitHub Actions budget check](examples/github-actions/gitspend-guard.yml)
 - [License and installation FAQ](https://gitspend.dev/#faq)
+- Support (billing or activation): [support@gitspend.dev](mailto:support@gitspend.dev)
 
 ## Development
 
