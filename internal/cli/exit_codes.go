@@ -1,6 +1,22 @@
 package cli
 
-import "errors"
+import (
+	"errors"
+
+	"github.com/voidvenom/gitspend/internal/guard"
+	"github.com/voidvenom/gitspend/internal/license"
+)
+
+const (
+	// ExitSuccess indicates successful completion (including guard pass and guard --dry-run preview).
+	ExitSuccess = 0
+	// ExitOperationalError indicates a runtime, configuration, flag-validation, or log-parsing failure.
+	ExitOperationalError = 1
+	// ExitPolicyViolation indicates a budget, waste, or tool-error policy limit was breached.
+	ExitPolicyViolation = guard.ExitViolation
+	// ExitLicenseRequired indicates a Pro/Team capability was invoked without an active valid license.
+	ExitLicenseRequired = 3
+)
 
 // ExitError wraps an error with a deterministic process exit code.
 type ExitError struct {
@@ -29,21 +45,29 @@ func (e *ExitError) Unwrap() error {
 // ExitCode returns the process exit code associated with this error.
 func (e *ExitError) ExitCode() int {
 	if e == nil {
-		return 0
+		return ExitSuccess
 	}
 
 	return e.Code
 }
 
-// ExitCode extracts the process exit code for err (0 for nil, custom code for ExitError, else 1).
+// ExitCode extracts the process exit code for err:
+//   - 0 (ExitSuccess) for nil
+//   - custom Code for *ExitError
+//   - 3 (ExitLicenseRequired) for license.ErrProRequired
+//   - 1 (ExitOperationalError) for all other errors.
 func ExitCode(err error) int {
 	if err == nil {
-		return 0
+		return ExitSuccess
 	}
 
 	if exitErr, ok := errors.AsType[*ExitError](err); ok {
 		return exitErr.Code
 	}
 
-	return 1
+	if errors.Is(err, license.ErrProRequired) {
+		return ExitLicenseRequired
+	}
+
+	return ExitOperationalError
 }

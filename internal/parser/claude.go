@@ -1,9 +1,12 @@
 package parser
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"sort"
@@ -13,6 +16,16 @@ import (
 	"github.com/voidvenom/gitspend/internal/model"
 	"github.com/voidvenom/gitspend/internal/pricing"
 )
+
+const (
+	maxClaudeFileBytes  = 256 * 1024 * 1024 // 256 MiB bounded total transcript size
+	costSourceEstimated = "estimated"
+)
+
+// ErrCorruptClaudeLog indicates a non-empty Claude JSONL transcript contained no valid JSON records.
+var ErrCorruptClaudeLog = errors.New("corrupt claude transcript log")
+
+var utf8BOM = []byte{0xef, 0xbb, 0xbf}
 
 type claudeRecord struct {
 	Type              string          `json:"type"`
@@ -41,10 +54,13 @@ type claudeModelUsageEntry struct {
 	CostUSD                  float64 `json:"costUSD"`
 }
 
-type claudeMessage struct {
-	ID      string          `json:"id"`
-	Model   string          `json:"model"`
-	Usage   *claudeMsgUsage `json:"usage"`
+type claudeAssistantMessage struct {
+	ID    string          `json:"id"`
+	Model string          `json:"model"`
+	Usage *claudeMsgUsage `json:"usage"`
+}
+
+type claudeUserMessage struct {
 	Content json.RawMessage `json:"content"`
 }
 
@@ -66,14 +82,124 @@ type claudeDedupMsg struct {
 }
 
 type claudeParseState struct {
-	sess             model.Session
-	dedup            map[string]claudeDedupMsg
-	dedupOrder       []string
-	hasCostState     bool
-	latestCostState  claudeRecord
-	latestModelUsage map[string]claudeModelUsageEntry
-	curErrStreak     int
-	lineNum          int
+	sess              model.Session
+	dedup             map[string]claudeDedupMsg
+	dedupOrder        []string
+	hasCostState      bool
+	latestCostState   claudeRecord
+	latestModelUsage  map[string]claudeModelUsageEntry
+	costStateMsgCount int
+	curErrStreak      int
+	lineNum           int
+	validLines        int
+	malformedLines    int
+}
+
+// ParseClaudeFile parses a single Claude Code JSONL transcript directly with bounded I/O.
+// It avoids scanning unrelated agent stores or historical sessions, making it suitable for hook hot paths.
+func ParseClaudeFile(ctx context.Context, path string, calc *pricing.Calculator) (model.Session, string, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+
+	if err := ctx.Err(); err != nil {
+		return model.Session{}, "", fmt.Errorf("claude parse canceled: %w", err)
+	}
+
+	if strings.TrimSpace(path) == "" {
+		return model.Session{}, "claude transcript path is empty", errors.New("claude transcript path is empty")
+	}
+
+	if calc == nil {
+		calc = pricing.NewDefault()
+	}
+
+	return parseClaudeFile(ctx, path, calc)
+}
+
+// ParseClaudeDirSince scans only Claude Code JSONL transcripts under claudeDir whose modification
+// time and session timestamp are at or after since, sorted newest-first.
+// It never touches Codex, OpenCode, or Gemini log stores.
+func ParseClaudeDirSince(ctx context.Context, claudeDir string, since time.Time, calc *pricing.Calculator) ([]model.Session, []string) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+
+	if ctx.Err() != nil {
+		return nil, nil
+	}
+
+	if strings.TrimSpace(claudeDir) == "" {
+		claudeDir = DefaultOptions().ClaudeDir
+	}
+
+	if calc == nil {
+		calc = pricing.NewDefault()
+	}
+
+	sessions, warnings := parseClaudeDir(ctx, claudeDir, since, calc)
+	sessions = filterSessionsSince(sessions, since)
+
+	sort.Slice(sessions, func(i, j int) bool {
+		ti := sessionSortTime(sessions[i])
+		tj := sessionSortTime(sessions[j])
+		if !ti.Equal(tj) {
+			return ti.After(tj)
+		}
+
+		return sessions[i].CostUSD > sessions[j].CostUSD
+	})
+
+	return sessions, warnings
+}
+
+// FindClaudeTranscript locates a Claude Code transcript file by sessionID under claudeDir
+// using directory-entry stat lookups without reading unrelated session logs.
+func FindClaudeTranscript(claudeDir, sessionID string) (string, error) {
+	sid := strings.TrimSpace(sessionID)
+	if sid == "" || sid == "." || sid == ".." || strings.ContainsAny(sid, "/\\\x00") || filepath.Base(sid) != sid {
+		return "", fmt.Errorf("invalid claude session id %q", sessionID)
+	}
+
+	if strings.TrimSpace(claudeDir) == "" {
+		claudeDir = DefaultOptions().ClaudeDir
+	}
+
+	cleanDir := filepath.Clean(claudeDir)
+	entries, err := os.ReadDir(cleanDir)
+	if err != nil {
+		return "", fmt.Errorf("read claude projects dir: %w", err)
+	}
+
+	targetName := sid + ".jsonl"
+
+	var (
+		bestPath string
+		bestMod  time.Time
+	)
+
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+
+		candidate := filepath.Join(cleanDir, entry.Name(), targetName)
+		info, statErr := os.Stat(candidate)
+		if statErr != nil || !info.Mode().IsRegular() {
+			continue
+		}
+
+		if bestPath == "" || info.ModTime().After(bestMod) {
+			bestPath = candidate
+			bestMod = info.ModTime()
+		}
+	}
+
+	if bestPath == "" {
+		return "", fmt.Errorf("claude transcript for session %q: %w", sid, os.ErrNotExist)
+	}
+
+	return bestPath, nil
 }
 
 func parseClaudeDir(ctx context.Context, claudeDir string, since time.Time, calc *pricing.Calculator) ([]model.Session, []string) {
@@ -134,6 +260,23 @@ func parseClaudeFile(ctx context.Context, path string, calc *pricing.Calculator)
 		_ = f.Close()
 	}()
 
+	info, statErr := f.Stat()
+	if statErr != nil {
+		return model.Session{}, fmt.Sprintf("claude stat %s: %v", filepath.Base(cleanPath), statErr), fmt.Errorf("claude stat %s: %w", filepath.Base(cleanPath), statErr)
+	}
+
+	if !info.Mode().IsRegular() {
+		return model.Session{},
+			fmt.Sprintf("claude transcript %s is not a regular file", filepath.Base(cleanPath)),
+			fmt.Errorf("claude transcript %s is not a regular file", filepath.Base(cleanPath))
+	}
+
+	if info.Size() > maxClaudeFileBytes {
+		return model.Session{},
+			fmt.Sprintf("claude transcript %s exceeds %d byte limit", filepath.Base(cleanPath), maxClaudeFileBytes),
+			fmt.Errorf("claude transcript %s exceeds %d byte limit", filepath.Base(cleanPath), maxClaudeFileBytes)
+	}
+
 	state := &claudeParseState{
 		sess: model.Session{
 			ID:         strings.TrimSuffix(filepath.Base(cleanPath), ".jsonl"),
@@ -144,7 +287,9 @@ func parseClaudeFile(ctx context.Context, path string, calc *pricing.Calculator)
 		dedupOrder: make([]string, 0, 32),
 	}
 
-	readErr := readLines(f, func(raw []byte) error {
+	limited := &io.LimitedReader{R: f, N: maxClaudeFileBytes + 1}
+
+	readErr := readLines(limited, func(raw []byte) error {
 		if cErr := ctx.Err(); cErr != nil {
 			return fmt.Errorf("claude parse canceled: %w", cErr)
 		}
@@ -157,18 +302,26 @@ func parseClaudeFile(ctx context.Context, path string, calc *pricing.Calculator)
 		return model.Session{}, fmt.Sprintf("claude read %s: %v", filepath.Base(cleanPath), readErr), fmt.Errorf("claude read %s: %w", filepath.Base(cleanPath), readErr)
 	}
 
+	if limited.N == 0 {
+		return model.Session{},
+			fmt.Sprintf("claude transcript %s exceeds %d byte limit", filepath.Base(cleanPath), maxClaudeFileBytes),
+			fmt.Errorf("claude transcript %s exceeds %d byte limit", filepath.Base(cleanPath), maxClaudeFileBytes)
+	}
+
+	if state.validLines == 0 && state.malformedLines > 0 {
+		return model.Session{},
+			fmt.Sprintf("claude corrupt %s: %d malformed line(s)", filepath.Base(cleanPath), state.malformedLines),
+			fmt.Errorf("claude parse %s: %w (%d malformed line(s))", filepath.Base(cleanPath), ErrCorruptClaudeLog, state.malformedLines)
+	}
+
 	state.sess.TurnCount = len(state.dedupOrder)
 
-	if state.sess.StartTime.IsZero() || state.sess.EndTime.IsZero() {
-		if info, statErr := f.Stat(); statErr == nil {
-			if state.sess.EndTime.IsZero() {
-				state.sess.EndTime = info.ModTime()
-			}
+	if state.sess.EndTime.IsZero() {
+		state.sess.EndTime = info.ModTime()
+	}
 
-			if state.sess.StartTime.IsZero() {
-				state.sess.StartTime = state.sess.EndTime
-			}
-		}
+	if state.sess.StartTime.IsZero() {
+		state.sess.StartTime = state.sess.EndTime
 	}
 
 	if state.hasCostState && (state.latestCostState.TotalCostUSD > 0 || len(state.latestModelUsage) > 0) {
@@ -187,25 +340,40 @@ func parseClaudeFile(ctx context.Context, path string, calc *pricing.Calculator)
 func (st *claudeParseState) processLine(raw []byte) {
 	st.lineNum++
 
-	var rec claudeRecord
-	if err := json.Unmarshal(raw, &rec); err != nil {
-		return // ignore malformed line cleanly
+	if st.lineNum == 1 {
+		raw = bytes.TrimPrefix(raw, utf8BOM)
 	}
 
+	if len(raw) == 0 || raw[0] != '{' {
+		st.malformedLines++
+		return
+	}
+
+	var rec claudeRecord
+	if err := json.Unmarshal(raw, &rec); err != nil {
+		st.malformedLines++
+		return // ignore malformed line cleanly when valid records exist
+	}
+
+	st.validLines++
 	st.applyRecordMetadata(rec)
 
 	switch rec.Type {
 	case "assistant":
 		st.applyAssistantRecord(rec)
 	case "cost-state":
-		st.hasCostState = true
-		st.latestCostState = rec
-
+		var muMap map[string]claudeModelUsageEntry
 		if len(rec.ModelUsage) > 0 {
-			var muMap map[string]claudeModelUsageEntry
-			if err := json.Unmarshal(rec.ModelUsage, &muMap); err == nil {
-				st.latestModelUsage = muMap
+			if err := json.Unmarshal(rec.ModelUsage, &muMap); err != nil {
+				muMap = nil
 			}
+		}
+
+		if rec.TotalCostUSD > 0 || len(muMap) > 0 {
+			st.hasCostState = true
+			st.latestCostState = rec
+			st.latestModelUsage = muMap
+			st.costStateMsgCount = len(st.dedupOrder)
 		}
 	case "user":
 		st.applyUserToolResults(rec)
@@ -243,7 +411,7 @@ func (st *claudeParseState) applyAssistantRecord(rec claudeRecord) {
 		return
 	}
 
-	var msg claudeMessage
+	var msg claudeAssistantMessage
 	if err := json.Unmarshal(rec.Message, &msg); err != nil || msg.Usage == nil {
 		return
 	}
@@ -292,7 +460,12 @@ func (st *claudeParseState) applyUserToolResults(rec claudeRecord) {
 		return
 	}
 
-	var msg claudeMessage
+	// Fast path: skip decoding user prompt messages that cannot contain tool_result blocks.
+	if !bytes.Contains(rec.Message, []byte("tool_result")) && !bytes.Contains(rec.Message, []byte(`\u`)) {
+		return
+	}
+
+	var msg claudeUserMessage
 	if err := json.Unmarshal(rec.Message, &msg); err != nil || len(msg.Content) == 0 {
 		return
 	}
@@ -333,9 +506,9 @@ func (st *claudeParseState) finalizeFromCostState(calc *pricing.Calculator) {
 	}
 
 	var (
-		totalTokens  model.TokenUsage
-		breakdowns   []model.ModelBreakdown
-		sumEntryCost float64
+		totalTokens      model.TokenUsage
+		sumEntryCost     float64
+		breakdownByModel = make(map[string]model.ModelBreakdown, len(st.latestModelUsage))
 	)
 
 	for modelName, mu := range st.latestModelUsage {
@@ -356,19 +529,28 @@ func (st *claudeParseState) finalizeFromCostState(calc *pricing.Calculator) {
 		}
 
 		sumEntryCost += cost
-		breakdowns = append(breakdowns, model.ModelBreakdown{
+		breakdownByModel[modelName] = model.ModelBreakdown{
 			Model:      modelName,
 			Tokens:     u,
 			CostUSD:    cost,
 			CostSource: src,
-		})
+		}
 	}
 
-	// Some sessions have cost-state with empty modelUsage; keep assistant token counts if so.
-	if totalTokens.Total() == 0 && len(st.dedupOrder) > 0 {
-		for _, k := range st.dedupOrder {
+	// Some sessions have cost-state with empty modelUsage; keep pre-cost-state assistant token counts if so.
+	if totalTokens.Total() == 0 && st.costStateMsgCount > 0 {
+		for _, k := range st.dedupOrder[:st.costStateMsgCount] {
 			totalTokens.Add(st.dedup[k].usage)
 		}
+	}
+
+	// Add incremental assistant usage recorded after the latest cost-state snapshot
+	// (e.g. a resumed active session where cost-state has not been flushed again yet).
+	postCost := st.addPostCostStateDelta(calc, &totalTokens, breakdownByModel)
+
+	breakdowns := make([]model.ModelBreakdown, 0, len(breakdownByModel))
+	for _, mb := range breakdownByModel {
+		breakdowns = append(breakdowns, mb)
 	}
 
 	st.sess.Tokens = totalTokens
@@ -376,12 +558,66 @@ func (st *claudeParseState) finalizeFromCostState(calc *pricing.Calculator) {
 	st.sess.PrimaryModel = pickPrimaryModel(st.sess.Models)
 
 	if st.latestCostState.TotalCostUSD > 0 {
-		st.sess.CostUSD = st.latestCostState.TotalCostUSD
-		st.sess.CostSource = costSourceReported
+		st.sess.CostUSD = st.latestCostState.TotalCostUSD + postCost
+		if postCost == 0 {
+			st.sess.CostSource = costSourceReported
+		} else {
+			st.sess.CostSource = costSourceEstimated
+		}
 	} else {
-		st.sess.CostUSD = sumEntryCost
+		st.sess.CostUSD = sumEntryCost + postCost
 		st.sess.CostSource = dominantCostSource(st.sess.Models)
 	}
+}
+
+func (st *claudeParseState) addPostCostStateDelta(
+	calc *pricing.Calculator,
+	totalTokens *model.TokenUsage,
+	breakdownByModel map[string]model.ModelBreakdown,
+) float64 {
+	if st.costStateMsgCount >= len(st.dedupOrder) {
+		return 0
+	}
+
+	postByModel := make(map[string]model.TokenUsage)
+	for _, k := range st.dedupOrder[st.costStateMsgCount:] {
+		dm := st.dedup[k]
+
+		mName := dm.model
+		if mName == "" {
+			mName = modelUnknown
+		}
+
+		u := postByModel[mName]
+		u.Add(dm.usage)
+		postByModel[mName] = u
+		totalTokens.Add(dm.usage)
+	}
+
+	var postCost float64
+	for mName, u := range postByModel {
+		deltaCost, deltaSrc := calc.Estimate(mName, u)
+		postCost += deltaCost
+
+		if cur, ok := breakdownByModel[mName]; ok {
+			cur.Tokens.Add(u)
+			cur.CostUSD += deltaCost
+			if deltaCost > 0 && cur.CostSource == costSourceReported {
+				cur.CostSource = costSourceEstimated
+			}
+
+			breakdownByModel[mName] = cur
+		} else {
+			breakdownByModel[mName] = model.ModelBreakdown{
+				Model:      mName,
+				Tokens:     u,
+				CostUSD:    deltaCost,
+				CostSource: deltaSrc,
+			}
+		}
+	}
+
+	return postCost
 }
 
 func (st *claudeParseState) finalizeFromAssistantMessages(calc *pricing.Calculator) {
@@ -464,8 +700,8 @@ func dominantCostSource(models []model.ModelBreakdown) string {
 			continue
 		}
 
-		if m.CostSource == "estimated" {
-			return "estimated"
+		if m.CostSource == costSourceEstimated {
+			return costSourceEstimated
 		}
 	}
 

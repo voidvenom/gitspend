@@ -215,4 +215,72 @@ func TestFormatText(t *testing.T) {
 			t.Errorf("FormatText missing %q:\n%s", want, txt)
 		}
 	}
+
+	if strings.Contains(txt, "DRY-RUN PREVIEW") {
+		t.Errorf("enforced FormatText must not contain dry-run banner:\n%s", txt)
+	}
+}
+
+func TestEvaluateDryRun(t *testing.T) {
+	t.Parallel()
+
+	sessions := guardFixture()
+
+	res, err := Evaluate(model.ScanSummary{}, sessions, Options{
+		MaxSessionUSD: 20,
+		MaxErrors:     5,
+		DryRun:        true,
+	})
+	if err != nil {
+		t.Fatalf("Evaluate dry-run error: %v", err)
+	}
+
+	if res.Passed {
+		t.Errorf("expected Passed=false when thresholds would be breached, got true")
+	}
+
+	if !res.DryRun {
+		t.Errorf("expected DryRun=true")
+	}
+
+	if res.ExitCode != ExitPass {
+		t.Errorf("dry-run ExitCode = %d, want %d (must never enforce exit 2)", res.ExitCode, ExitPass)
+	}
+
+	if len(res.Violations) != 2 {
+		t.Fatalf("len(Violations) = %d, want 2 (%+v)", len(res.Violations), res.Violations)
+	}
+
+	txt := FormatText(res)
+	for _, want := range []string{DryRunNotice, "WOULD FAIL", "Violations (would breach)", "max_session", "max_errors"} {
+		if !strings.Contains(txt, want) {
+			t.Errorf("dry-run FormatText missing %q:\n%s", want, txt)
+		}
+	}
+
+	passRes, err := Evaluate(model.ScanSummary{}, sessions, Options{
+		MaxSessionUSD: 100,
+		DryRun:        true,
+	})
+	if err != nil {
+		t.Fatalf("Evaluate dry-run pass error: %v", err)
+	}
+
+	if !passRes.Passed || !passRes.DryRun || passRes.ExitCode != ExitPass {
+		t.Fatalf("unexpected dry-run pass result: %+v", passRes)
+	}
+
+	passTxt := FormatText(passRes)
+	if !strings.Contains(passTxt, DryRunNotice) || !strings.Contains(passTxt, "no limits would be breached") {
+		t.Errorf("unexpected dry-run pass text:\n%s", passTxt)
+	}
+
+	// Invalid thresholds must still fail even in dry-run mode.
+	badRes, badErr := Evaluate(model.ScanSummary{}, sessions, Options{
+		MaxSessionUSD: -5,
+		DryRun:        true,
+	})
+	if !errors.Is(badErr, ErrInvalidThreshold) || badRes.ExitCode != ExitError {
+		t.Fatalf("invalid dry-run threshold = (%+v, %v), want ErrInvalidThreshold and ExitError", badRes, badErr)
+	}
 }

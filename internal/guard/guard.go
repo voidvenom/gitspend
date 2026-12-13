@@ -13,12 +13,15 @@ import (
 )
 
 const (
-	// ExitPass indicates all guard thresholds passed.
+	// ExitPass indicates all guard thresholds passed (or dry-run evaluation completed).
 	ExitPass = 0
 	// ExitError indicates a runtime or invalid-configuration failure.
 	ExitError = 1
 	// ExitViolation indicates one or more budget or runaway-loop thresholds were exceeded.
 	ExitViolation = 2
+
+	// DryRunNotice clearly labels dry-run guard previews so they cannot be mistaken for CI enforcement.
+	DryRunNotice = "DRY-RUN PREVIEW (not enforcing — exits 0; Pro license required for exit-code-2 CI/hook enforcement)"
 )
 
 // Rule identifiers reported in Violation.Rule.
@@ -40,6 +43,7 @@ type Options struct {
 	MaxWastePct   float64
 	MaxErrors     int
 	Repo          string
+	DryRun        bool
 }
 
 // Violation captures a single failed budget or runaway-loop policy check.
@@ -67,6 +71,7 @@ type Summary struct {
 // Result is the structured output of Evaluate, suitable for JSON hooks and CI checks.
 type Result struct {
 	Passed     bool        `json:"passed"`
+	DryRun     bool        `json:"dry_run,omitempty"`
 	ExitCode   int         `json:"exit_code"`
 	Violations []Violation `json:"violations"`
 	Summary    Summary     `json:"summary"`
@@ -108,7 +113,7 @@ func validateNonNegFloat(name string, v float64) error {
 // Evaluate checks sessions (and summary fallback when sessions is empty) against opts.
 func Evaluate(summary model.ScanSummary, sessions []model.Session, opts Options) (Result, error) {
 	if err := opts.Validate(); err != nil {
-		return Result{ExitCode: ExitError, Violations: []Violation{}}, err
+		return Result{DryRun: opts.DryRun, ExitCode: ExitError, Violations: []Violation{}}, err
 	}
 
 	repoFilter := strings.TrimSpace(opts.Repo)
@@ -136,12 +141,13 @@ func Evaluate(summary model.ScanSummary, sessions []model.Session, opts Options)
 
 	passed := len(violations) == 0
 	exitCode := ExitPass
-	if !passed {
+	if !passed && !opts.DryRun {
 		exitCode = ExitViolation
 	}
 
 	return Result{
 		Passed:     passed,
+		DryRun:     opts.DryRun,
 		ExitCode:   exitCode,
 		Violations: violations,
 		Summary:    sum,
@@ -360,19 +366,36 @@ func formatUSD(v float64) string {
 func FormatText(res Result) string {
 	var b strings.Builder
 
-	status := "PASS"
-	if !res.Passed {
-		status = fmt.Sprintf("FAIL (%d policy violation(s))", len(res.Violations))
+	if res.DryRun {
+		b.WriteString(DryRunNotice + "\n")
+
+		status := "PASS (no limits would be breached)"
+		if !res.Passed {
+			status = fmt.Sprintf("WOULD FAIL (%d policy violation(s) — not enforcing)", len(res.Violations))
+		}
+
+		fmt.Fprintf(&b, "gitspend guard (dry-run): %s\n", status)
+	} else {
+		status := "PASS"
+		if !res.Passed {
+			status = fmt.Sprintf("FAIL (%d policy violation(s))", len(res.Violations))
+		}
+
+		fmt.Fprintf(&b, "gitspend guard: %s\n", status)
 	}
 
-	fmt.Fprintf(&b, "gitspend guard: %s\n", status)
 	fmt.Fprintf(&b, "Evaluated: %d session(s)  |  Total Spend: $%.2f  |  Est. Waste: $%.2f (%.1f%%)\n",
 		res.Summary.EvaluatedSessions, res.Summary.TotalCostUSD, res.Summary.EstimatedWasteUSD, res.Summary.WastePct)
 	fmt.Fprintf(&b, "Peaks:     Session $%.2f  |  Daily $%.2f  |  Errors %d\n",
 		res.Summary.PeakSessionUSD, res.Summary.PeakDailyUSD, res.Summary.PeakSessionErrors)
 
 	if len(res.Violations) > 0 {
-		b.WriteString("\nViolations:\n")
+		if res.DryRun {
+			b.WriteString("\nViolations (would breach):\n")
+		} else {
+			b.WriteString("\nViolations:\n")
+		}
+
 		for _, v := range res.Violations {
 			fmt.Fprintf(&b, "  - [%s] %s\n", sanitize.Terminal(v.Rule), sanitize.Terminal(v.Message))
 		}

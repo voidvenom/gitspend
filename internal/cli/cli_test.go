@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -21,6 +22,7 @@ import (
 	"time"
 
 	"github.com/voidvenom/gitspend/internal/guard"
+	"github.com/voidvenom/gitspend/internal/hook"
 	"github.com/voidvenom/gitspend/internal/license"
 	"github.com/voidvenom/gitspend/internal/model"
 	"github.com/voidvenom/gitspend/internal/pricing"
@@ -127,6 +129,28 @@ func testDeps(sum model.ScanSummary, sessions []model.Session) cliDeps {
 		},
 		requirePro: false,
 		applyNoCol: func() {},
+	}
+}
+
+func TestDefaultProEnforcement(t *testing.T) {
+	t.Parallel()
+
+	deps := defaultDeps()
+	deps.licenseOpts.DisableEnv = true
+	deps.licenseOpts.DisableFile = true
+	if !deps.requirePro || !deps.licenseOpts.RequirePro {
+		t.Fatal("production commands and license status must enforce Pro by default")
+	}
+
+	for _, args := range [][]string{
+		{"export", "--format", "csv"},
+		{"guard", "--max-daily", "10"},
+		{"hook", "install", "--agent", "claude", "--max-session", "10"},
+	} {
+		stdout, _, err := runCLI(deps, args...)
+		if ExitCode(err) != ExitLicenseRequired || stdout != "" {
+			t.Errorf("%s without a license returned exit %d and %d stdout bytes", args[0], ExitCode(err), len(stdout))
+		}
 	}
 }
 
@@ -288,6 +312,31 @@ func TestNoColorAndServeSignalCancellation(t *testing.T) {
 	}
 }
 
+func newTestEd25519LicenseOpts(t *testing.T, claims license.Claims) license.Options {
+	t.Helper()
+
+	pub, priv, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatalf("GenerateKey: %v", err)
+	}
+
+	verifier, err := license.NewEd25519Verifier(pub)
+	if err != nil {
+		t.Fatalf("NewEd25519Verifier: %v", err)
+	}
+
+	tok, err := license.EncodeEd25519Token(claims, priv)
+	if err != nil {
+		t.Fatalf("EncodeEd25519Token: %v", err)
+	}
+
+	return license.Options{
+		EnvKey:      tok,
+		Verifier:    verifier,
+		DisableFile: true,
+	}
+}
+
 func TestExportCommandLicensingAndOutputSafety(t *testing.T) {
 	sum, sessions := cliTestFixture()
 
@@ -298,7 +347,7 @@ func TestExportCommandLicensingAndOutputSafety(t *testing.T) {
 			t.Fatalf("export failed: %v", err)
 		}
 
-		if !strings.Contains(out, "Acme") || !strings.Contains(out, "14.3750") {
+		if !strings.Contains(out, "Acme") || !strings.Contains(out, "14.38") {
 			t.Errorf("unexpected csv stdout:\n%s", out)
 		}
 
@@ -307,37 +356,42 @@ func TestExportCommandLicensingAndOutputSafety(t *testing.T) {
 		}
 	})
 
-	t.Run("requirePro blocks unlicensed html export and unlocks with signed token", func(t *testing.T) {
+	t.Run("requirePro blocks unlicensed csv, markdown, and html exports with exit 3 and unlocks with signed ed25519 token", func(t *testing.T) {
 		deps := testDeps(sum, sessions)
 		deps.requirePro = true
 
-		_, _, err := runCLI(deps, "export", "--format", "html")
-		if !errors.Is(err, license.ErrProRequired) {
-			t.Fatalf("expected ErrProRequired, got %v", err)
+		for _, format := range []string{"csv", "markdown", "html"} {
+			out, _, err := runCLI(deps, "export", "--format", format)
+			if !errors.Is(err, license.ErrProRequired) {
+				t.Fatalf("format %s: expected ErrProRequired, got %v", format, err)
+			}
+
+			if ExitCode(err) != ExitLicenseRequired {
+				t.Errorf("format %s: ExitCode = %d, want %d", format, ExitCode(err), ExitLicenseRequired)
+			}
+
+			if out != "" {
+				t.Errorf("format %s: unlicensed export must not write to stdout, got %q", format, out)
+			}
+
+			if !strings.Contains(err.Error(), "--format html --preview") {
+				t.Errorf("format %s: expected contextual preview hint in error %q", format, err.Error())
+			}
 		}
 
-		pub, priv, genErr := ed25519.GenerateKey(rand.Reader)
-		if genErr != nil {
-			t.Fatal(genErr)
-		}
-
-		verifier, vErr := license.NewEd25519Verifier(pub)
-		if vErr != nil {
-			t.Fatal(vErr)
-		}
-
-		tok, tokErr := license.EncodeEd25519Token(license.Claims{
+		deps.licenseOpts = newTestEd25519LicenseOpts(t, license.Claims{
 			LicenseID: "lic_pro_1",
 			Tier:      license.TierPro,
-		}, priv)
-		if tokErr != nil {
-			t.Fatal(tokErr)
+		})
+
+		csvOut, _, csvErr := runCLI(deps, "export", "--format", "csv")
+		if csvErr != nil || !strings.Contains(csvOut, "sess-cli-1") {
+			t.Fatalf("licensed csv export = (%q, %v)", csvOut, csvErr)
 		}
 
-		deps.licenseOpts = license.Options{
-			EnvKey:      tok,
-			Verifier:    verifier,
-			DisableFile: true,
+		mdOut, _, mdErr := runCLI(deps, "export", "--format", "markdown")
+		if mdErr != nil || !strings.Contains(mdOut, "sess-cli-1") {
+			t.Fatalf("licensed markdown export = (%q, %v)", mdOut, mdErr)
 		}
 
 		outFile := filepath.Join(t.TempDir(), "invoice.html")
@@ -389,6 +443,163 @@ func TestExportCommandLicensingAndOutputSafety(t *testing.T) {
 			t.Errorf("expected error writing through symlink %q", link)
 		}
 	})
+
+	t.Run("html preview works unlicensed while csv and markdown preview are rejected", func(t *testing.T) {
+		deps := testDeps(sum, sessions)
+		deps.requirePro = true
+
+		// Free HTML preview renders real metadata with prominent watermark and exits 0.
+		out, errOut, err := runCLI(deps, "export", "--format", "html", "--preview", "--client", "Acme", "--issuer", "Studio Dev")
+		if err != nil {
+			t.Fatalf("html preview failed: %v", err)
+		}
+
+		if ExitCode(err) != ExitSuccess {
+			t.Errorf("ExitCode = %d, want 0", ExitCode(err))
+		}
+
+		if errOut != "" {
+			t.Errorf("html preview should not emit stderr noise, got %q", errOut)
+		}
+
+		for _, want := range []string{"PREVIEW", "UNLICENSED PREVIEW", "Acme", "Studio Dev", "sess-cli-1"} {
+			if !strings.Contains(out, want) {
+				t.Errorf("html preview output missing %q", want)
+			}
+		}
+
+		// CSV and Markdown (and default format) must reject --preview.
+		for _, args := range [][]string{
+			{"export", "--preview"},
+			{"export", "--format", "csv", "--preview"},
+			{"export", "--format", "markdown", "--preview"},
+		} {
+			pOut, _, pErr := runCLI(deps, args...)
+			if pErr == nil {
+				t.Errorf("%v: expected error rejecting --preview", args)
+				continue
+			}
+
+			if ExitCode(pErr) != ExitOperationalError {
+				t.Errorf("%v: ExitCode = %d, want %d (err=%v)", args, ExitCode(pErr), ExitOperationalError, pErr)
+			}
+
+			if pOut != "" {
+				t.Errorf("%v: rejected preview must not write stdout, got %q", args, pOut)
+			}
+		}
+	})
+
+	t.Run("export v2 date range filters sessions, spans beyond 30 days, and rejects --days conflicts", func(t *testing.T) {
+		oldDay := time.Date(2025, 11, 10, 15, 0, 0, 0, time.Local)
+		inRangeDay := time.Date(2026, 2, 14, 18, 30, 0, 0, time.Local)
+		afterDay := time.Date(2026, 3, 2, 9, 0, 0, 0, time.Local)
+
+		multiSessions := []model.Session{
+			{
+				ID:           "sess-old",
+				Agent:        model.AgentClaude,
+				RepoName:     "client-api",
+				GitBranch:    "main",
+				PrimaryModel: "claude-sonnet-4-6",
+				EndTime:      oldDay,
+				CostUSD:      50.00,
+			},
+			{
+				ID:           "sess-feb",
+				Agent:        model.AgentClaude,
+				RepoName:     "client-api",
+				GitBranch:    "feat/billing",
+				PrimaryModel: "claude-sonnet-4-6",
+				EndTime:      inRangeDay,
+				CostUSD:      20.00,
+			},
+			{
+				ID:           "sess-mar",
+				Agent:        model.AgentCodex,
+				RepoName:     "client-api",
+				GitBranch:    "feat/next",
+				PrimaryModel: "gpt-5",
+				EndTime:      afterDay,
+				CostUSD:      30.00,
+			},
+		}
+
+		var seenDays int
+		var seenSince time.Time
+		deps := testDeps(sum, multiSessions)
+		deps.requirePro = true
+		deps.licenseOpts = newTestEd25519LicenseOpts(t, license.Claims{
+			LicenseID: "lic_export_v2",
+			Tier:      license.TierPro,
+		})
+		deps.collect = func(_ context.Context, f commonFlags) (model.ScanSummary, []model.Session, error) {
+			seenDays = f.days
+			seenSince = f.since
+			return model.ScanSummary{GeneratedAt: time.Date(2026, 3, 5, 12, 0, 0, 0, time.UTC)}, multiSessions, nil
+		}
+
+		// Explicit --days combined with --from or --to must fail in either flag position.
+		for _, conflictArgs := range [][]string{
+			{"export", "--days", "7", "--from", "2026-02-01"},
+			{"--days", "30", "export", "--to", "2026-02-28"},
+			{"export", "--days", "0", "--from", "2026-02-01", "--to", "2026-02-28"},
+		} {
+			if _, _, cErr := runCLI(deps, conflictArgs...); cErr == nil || !strings.Contains(cErr.Error(), "cannot combine --days") {
+				t.Errorf("%v: expected --days/--from/--to conflict error, got %v", conflictArgs, cErr)
+			}
+		}
+
+		// Inverted or malformed dates rejected with exit 1.
+		for _, badRangeArgs := range [][]string{
+			{"export", "--from", "2026-02-28", "--to", "2026-02-01"},
+			{"export", "--from", "2026/02/01"},
+			{"export", "--to", "2026-02-30"},
+		} {
+			_, _, bErr := runCLI(deps, badRangeArgs...)
+			if bErr == nil || ExitCode(bErr) != ExitOperationalError {
+				t.Errorf("%v: expected exit 1 date error, got %v", badRangeArgs, bErr)
+			}
+		}
+
+		// Valid --from/--to collects without 30-day truncation (days=0), filters accurately, and emits billing metadata.
+		mdOut, _, err := runCLI(
+			deps,
+			"export",
+			"--format", "markdown",
+			"--from", "2026-02-01",
+			"--to", "2026-02-28",
+			"--client", "Acme Corp",
+			"--project", "API Rewrite",
+			"--issuer", "Northwind Consulting",
+			"--invoice-id", "INV-2026-042",
+			"--markup", "10",
+		)
+		if err != nil {
+			t.Fatalf("export v2 markdown failed: %v", err)
+		}
+
+		if seenDays != 0 {
+			t.Errorf("expected collect days=0 when --from/--to used without explicit --days, got %d", seenDays)
+		}
+
+		wantStart := time.Date(2026, 2, 1, 0, 0, 0, 0, time.Local)
+		if !seenSince.Equal(wantStart) {
+			t.Errorf("expected collect since=%v, got %v", wantStart, seenSince)
+		}
+
+		for _, want := range []string{"Acme Corp", "API Rewrite", "Northwind Consulting", "INV-2026-042", "2026-02-01 to 2026-02-28", "sess-feb", "$20.00", "$22.00"} {
+			if !strings.Contains(mdOut, want) {
+				t.Errorf("export v2 markdown missing %q:\n%s", want, mdOut)
+			}
+		}
+
+		for _, excluded := range []string{"sess-old", "sess-mar", "$50.00", "$30.00"} {
+			if strings.Contains(mdOut, excluded) {
+				t.Errorf("export v2 markdown leaked out-of-range session %q:\n%s", excluded, mdOut)
+			}
+		}
+	})
 }
 
 func TestGuardCommandExitCodesAndJSON(t *testing.T) {
@@ -438,6 +649,126 @@ func TestGuardCommandExitCodesAndJSON(t *testing.T) {
 
 		if ExitCode(err) != guard.ExitError {
 			t.Errorf("ExitCode = %d, want %d", ExitCode(err), guard.ExitError)
+		}
+	})
+
+	t.Run("requirePro blocks unlicensed guard enforcement with exit 3 while dry-run preview exits 0", func(t *testing.T) {
+		enforcedDeps := testDeps(sum, sessions)
+		enforcedDeps.requirePro = true
+
+		// Unlicensed enforcement rejected with ExitLicenseRequired (3), NOT exit 2.
+		out, _, err := runCLI(enforcedDeps, "guard", "--max-daily", "5", "--max-errors", "3")
+		if !errors.Is(err, license.ErrProRequired) {
+			t.Fatalf("expected ErrProRequired, got %v", err)
+		}
+
+		if ExitCode(err) != ExitLicenseRequired {
+			t.Fatalf("ExitCode = %d, want %d (must not return policy exit 2)", ExitCode(err), ExitLicenseRequired)
+		}
+
+		if out != "" {
+			t.Errorf("unlicensed guard must not write to stdout, got %q", out)
+		}
+
+		if !strings.Contains(err.Error(), "--dry-run") {
+			t.Errorf("expected contextual --dry-run hint in error %q", err.Error())
+		}
+
+		// Unlicensed --dry-run succeeds with exit 0 and displays breaches clearly.
+		dryOut, dryErrOut, dryErr := runCLI(enforcedDeps, "guard", "--dry-run", "--max-daily", "5", "--max-errors", "3")
+		if dryErr != nil {
+			t.Fatalf("dry-run must exit 0 even when limits would be breached, got %v", dryErr)
+		}
+
+		if ExitCode(dryErr) != ExitSuccess {
+			t.Errorf("dry-run ExitCode = %d, want 0", ExitCode(dryErr))
+		}
+
+		if dryErrOut != "" {
+			t.Errorf("dry-run should not emit Pro upgrade spam on stderr, got %q", dryErrOut)
+		}
+
+		for _, want := range []string{guard.DryRunNotice, "WOULD FAIL", "max_daily", "max_errors"} {
+			if !strings.Contains(dryOut, want) {
+				t.Errorf("dry-run output missing %q:\n%s", want, dryOut)
+			}
+		}
+
+		// Dry-run JSON reflects dry_run=true, passed=false, exit_code=0.
+		dryJSON, _, dryJSONErr := runCLI(enforcedDeps, "guard", "--dry-run", "--max-daily", "5", "--json")
+		if dryJSONErr != nil {
+			t.Fatalf("dry-run json failed: %v", dryJSONErr)
+		}
+
+		var dryRes guard.Result
+		if uErr := json.Unmarshal([]byte(dryJSON), &dryRes); uErr != nil {
+			t.Fatalf("unmarshal dry-run json: %v\n%s", uErr, dryJSON)
+		}
+
+		if !dryRes.DryRun || dryRes.Passed || dryRes.ExitCode != ExitSuccess || len(dryRes.Violations) != 1 {
+			t.Fatalf("unexpected dry-run json result: %+v", dryRes)
+		}
+
+		// Invalid flags in --dry-run still fail with exit 1.
+		_, _, badDryErr := runCLI(enforcedDeps, "guard", "--dry-run", "--max-session", "-1")
+		if ExitCode(badDryErr) != ExitOperationalError {
+			t.Errorf("invalid dry-run flag ExitCode = %d, want %d", ExitCode(badDryErr), ExitOperationalError)
+		}
+
+		// Valid offline Ed25519 Pro license unlocks enforcement (0 on pass, 2 on breach).
+		enforcedDeps.licenseOpts = newTestEd25519LicenseOpts(t, license.Claims{
+			LicenseID: "lic_guard_pro",
+			Tier:      license.TierPro,
+		})
+
+		passOut, _, passErr := runCLI(enforcedDeps, "guard", "--max-daily", "100")
+		if passErr != nil || ExitCode(passErr) != ExitSuccess || !strings.Contains(passOut, "PASS") {
+			t.Fatalf("licensed guard pass = (%q, %v)", passOut, passErr)
+		}
+
+		failOut, _, failErr := runCLI(enforcedDeps, "guard", "--max-daily", "5")
+		if failErr == nil || ExitCode(failErr) != ExitPolicyViolation || !strings.Contains(failOut, "FAIL") {
+			t.Fatalf("licensed guard violation = (%q, code=%d, err=%v)", failOut, ExitCode(failErr), failErr)
+		}
+
+		// Expired Pro license returns ExitLicenseRequired (3), not exit 2.
+		now := time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC)
+		expiredOpts := newTestEd25519LicenseOpts(t, license.Claims{
+			LicenseID: "lic_guard_exp",
+			Tier:      license.TierPro,
+			ExpiresAt: now.Add(-time.Hour),
+		})
+		expiredOpts.Now = func() time.Time { return now }
+		enforcedDeps.licenseOpts = expiredOpts
+
+		expOut, _, expErr := runCLI(enforcedDeps, "guard", "--max-daily", "5")
+		if ExitCode(expErr) != ExitLicenseRequired || !errors.Is(expErr, license.ErrProRequired) {
+			t.Fatalf("expired guard err = (code=%d, err=%v), want exit 3 ErrProRequired", ExitCode(expErr), expErr)
+		}
+
+		if expOut != "" || !strings.Contains(expErr.Error(), license.ErrExpired.Error()) {
+			t.Errorf("expired guard stdout=%q err=%v", expOut, expErr)
+		}
+	})
+
+	t.Run("free commands stay unrestricted when requirePro is enabled", func(t *testing.T) {
+		enforcedDeps := testDeps(sum, sessions)
+		enforcedDeps.requirePro = true
+
+		for _, args := range [][]string{
+			{"scan"},
+			{"repos"},
+			{"waste"},
+			{"pr", "--base", "main"},
+			{"tui"},
+			{"serve", "--port", "17421"},
+			{"pricing", "show", "claude-opus-5-5"},
+			{"version"},
+			{"license", "status"},
+		} {
+			if _, _, err := runCLI(enforcedDeps, args...); err != nil {
+				t.Errorf("free command %v failed when requirePro=true: %v", args, err)
+			}
 		}
 	})
 }
@@ -1509,4 +1840,347 @@ func (s *syncPromptCapture) String() string {
 	defer s.mu.Unlock()
 
 	return s.buf.String()
+}
+
+func writeTestClaudeTranscript(t *testing.T, path, sessionID, cwd string, inputTokens, outputTokens int64, toolErrors int, ts time.Time) {
+	t.Helper()
+
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		t.Fatalf("MkdirAll: %v", err)
+	}
+
+	var b strings.Builder
+	fmt.Fprintf(&b, `{"type":"assistant","sessionId":%q,"cwd":%q,"gitBranch":"main","timestamp":%q,"message":{"id":"msg_1","model":"claude-sonnet-4-6","usage":{"input_tokens":%d,"output_tokens":%d}}}`+"\n",
+		sessionID, cwd, ts.UTC().Format(time.RFC3339), inputTokens, outputTokens)
+
+	for i := range toolErrors {
+		fmt.Fprintf(&b, `{"type":"user","sessionId":%q,"cwd":%q,"timestamp":%q,"message":{"content":[{"type":"tool_result","is_error":true,"content":"REDACTED_TEST_ONLY"}]}}`+"\n",
+			sessionID, cwd, ts.Add(time.Duration(i+1)*time.Second).UTC().Format(time.RFC3339))
+	}
+
+	if err := os.WriteFile(path, []byte(b.String()), 0o600); err != nil {
+		t.Fatalf("WriteFile transcript: %v", err)
+	}
+}
+
+func TestHookCommandsLifecycleLicensingAndRun(t *testing.T) {
+	sum, sessions := cliTestFixture()
+
+	t.Run("unlicensed hook install rejected with exit 3 while status and uninstall stay free", func(t *testing.T) {
+		settingsPath := filepath.Join(t.TempDir(), "settings.json")
+		deps := testDeps(sum, sessions)
+		deps.requirePro = true
+
+		// Unsupported agents fail cleanly with exit 1 before license check.
+		for _, badAgent := range []string{"codex", "opencode", "gemini", "cursor"} {
+			out, _, err := runCLI(deps, "hook", "install", "--agent", badAgent, "--max-daily", "15", "--settings", settingsPath)
+			if !errors.Is(err, hook.ErrUnsupportedAgent) || ExitCode(err) != ExitOperationalError {
+				t.Errorf("agent %s: err=%v code=%d, want ErrUnsupportedAgent exit 1", badAgent, err, ExitCode(err))
+			}
+
+			if out != "" {
+				t.Errorf("agent %s: unexpected stdout %q", badAgent, out)
+			}
+		}
+
+		// Unlicensed Claude hook install rejected with exit 3, empty stdout, and settings untouched.
+		out, _, err := runCLI(deps, "hook", "install", "--agent", "claude", "--max-daily", "15", "--settings", settingsPath)
+		if !errors.Is(err, license.ErrProRequired) || ExitCode(err) != ExitLicenseRequired {
+			t.Fatalf("unlicensed hook install = (code=%d, err=%v), want exit 3 ErrProRequired", ExitCode(err), err)
+		}
+
+		if out != "" {
+			t.Errorf("unlicensed hook install must not write stdout, got %q", out)
+		}
+
+		if !strings.Contains(err.Error(), "hook status") || !strings.Contains(err.Error(), "hook uninstall") {
+			t.Errorf("expected contextual hook status/uninstall hint in error %q", err.Error())
+		}
+
+		if _, statErr := os.Stat(settingsPath); !errors.Is(statErr, os.ErrNotExist) {
+			t.Fatalf("unlicensed hook install must not create %s", settingsPath)
+		}
+
+		// Free hook status works unlicensed.
+		stOut, _, stErr := runCLI(deps, "hook", "status", "--agent", "claude", "--settings", settingsPath)
+		if stErr != nil || !strings.Contains(stOut, "not installed") {
+			t.Fatalf("unlicensed hook status = (%q, %v)", stOut, stErr)
+		}
+
+		// Free hook uninstall works unlicensed.
+		unOut, _, unErr := runCLI(deps, "hook", "uninstall", "--agent", "claude", "--settings", settingsPath)
+		if unErr != nil || !strings.Contains(unOut, "nothing to remove") {
+			t.Fatalf("unlicensed hook uninstall = (%q, %v)", unOut, unErr)
+		}
+	})
+
+	t.Run("licensed install is idempotent, preserves unrelated hooks and keys, and free uninstall removes only gitspend", func(t *testing.T) {
+		settingsPath := filepath.Join(t.TempDir(), "settings.json")
+		initial := `{
+  "theme": "dark",
+  "customNested": {"keep": true, "count": 42},
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {"type": "command", "command": "echo other-guard"}
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {"type": "command", "command": "echo post-hook"}
+        ]
+      }
+    ]
+  }
+}`
+		if err := os.WriteFile(settingsPath, []byte(initial), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		deps := testDeps(sum, sessions)
+		deps.requirePro = true
+		deps.licenseOpts = newTestEd25519LicenseOpts(t, license.Claims{
+			LicenseID: "lic_hook_pro",
+			Tier:      license.TierPro,
+		})
+
+		// First install succeeds and reports limits + exact verified behavior.
+		inst1, _, err := runCLI(deps, "hook", "install", "--agent", "claude", "--max-daily", "20", "--max-session", "5", "--repo", "gitspend", "--settings", settingsPath)
+		if err != nil {
+			t.Fatalf("hook install #1 failed: %v", err)
+		}
+
+		for _, want := range []string{"installed", "max-session=$5.00", "max-daily=$20.00", "repo=gitspend", "PreToolUse", "does not kill the Claude CLI process"} {
+			if !strings.Contains(inst1, want) {
+				t.Errorf("hook install output missing %q:\n%s", want, inst1)
+			}
+		}
+
+		// Second install updates in place without duplicating entries.
+		inst2, _, err := runCLI(deps, "hook", "install", "--agent", "claude", "--max-daily", "35", "--max-errors", "4", "--settings", settingsPath, "--json")
+		if err != nil {
+			t.Fatalf("hook install #2 failed: %v", err)
+		}
+
+		var instRes hook.InstallResult
+		if uErr := json.Unmarshal([]byte(inst2), &instRes); uErr != nil {
+			t.Fatalf("unmarshal install json: %v\n%s", uErr, inst2)
+		}
+
+		if !instRes.UpdatedExisting || instRes.Policy.MaxDailyUSD != 35 || instRes.Policy.MaxErrors != 4 {
+			t.Fatalf("unexpected updated install result: %+v", instRes)
+		}
+
+		// Inspect status WITHOUT Pro license (drop license, keep requirePro=true).
+		unlicensedDeps := testDeps(sum, sessions)
+		unlicensedDeps.requirePro = true
+
+		stJSON, _, stErr := runCLI(unlicensedDeps, "hook", "status", "--agent", "claude", "--settings", settingsPath, "--json")
+		if stErr != nil {
+			t.Fatalf("free hook status failed: %v", stErr)
+		}
+
+		var stRes hook.StatusResult
+		if uErr := json.Unmarshal([]byte(stJSON), &stRes); uErr != nil {
+			t.Fatalf("unmarshal status json: %v\n%s", uErr, stJSON)
+		}
+
+		if !stRes.Installed || stRes.EntryCount != 1 || stRes.Policy.MaxDailyUSD != 35 || stRes.Policy.MaxErrors != 4 {
+			t.Fatalf("unexpected status result: %+v", stRes)
+		}
+
+		// Free uninstall removes ONLY gitspend entries, preserving unrelated hooks & unknown keys.
+		unJSON, _, unErr := runCLI(unlicensedDeps, "hook", "uninstall", "--agent", "claude", "--settings", settingsPath, "--json")
+		if unErr != nil {
+			t.Fatalf("free hook uninstall failed: %v", unErr)
+		}
+
+		var unRes hook.UninstallResult
+		if uErr := json.Unmarshal([]byte(unJSON), &unRes); uErr != nil {
+			t.Fatalf("unmarshal uninstall json: %v\n%s", uErr, unJSON)
+		}
+
+		if unRes.Removed != 1 || !unRes.Modified {
+			t.Fatalf("unexpected uninstall result: %+v", unRes)
+		}
+
+		afterRaw, readErr := os.ReadFile(settingsPath)
+		if readErr != nil {
+			t.Fatal(readErr)
+		}
+
+		afterStr := string(afterRaw)
+		for _, kept := range []string{`"theme": "dark"`, `"customNested"`, `echo other-guard`, `echo post-hook`} {
+			if !strings.Contains(afterStr, kept) {
+				t.Errorf("settings.json lost preserved content %q:\n%s", kept, afterStr)
+			}
+		}
+
+		if strings.Contains(afterStr, "gitspend") {
+			t.Errorf("settings.json still contains gitspend entry after uninstall:\n%s", afterStr)
+		}
+	})
+
+	t.Run("corrupt settings.json fails cleanly without modifying bytes", func(t *testing.T) {
+		settingsPath := filepath.Join(t.TempDir(), "settings.json")
+		corruptBytes := []byte(`{"hooks": [broken-json`)
+		if err := os.WriteFile(settingsPath, corruptBytes, 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		deps := testDeps(sum, sessions)
+		deps.requirePro = true
+		deps.licenseOpts = newTestEd25519LicenseOpts(t, license.Claims{
+			LicenseID: "lic_hook_corrupt",
+			Tier:      license.TierPro,
+		})
+
+		for _, args := range [][]string{
+			{"hook", "install", "--agent", "claude", "--max-daily", "10", "--settings", settingsPath},
+			{"hook", "status", "--agent", "claude", "--settings", settingsPath},
+			{"hook", "uninstall", "--agent", "claude", "--settings", settingsPath},
+		} {
+			if _, _, err := runCLI(deps, args...); !errors.Is(err, hook.ErrMalformedSettings) || ExitCode(err) != ExitOperationalError {
+				t.Errorf("%v: err=%v code=%d, want ErrMalformedSettings exit 1", args, err, ExitCode(err))
+			}
+		}
+
+		gotBytes, readErr := os.ReadFile(settingsPath)
+		if readErr != nil {
+			t.Fatal(readErr)
+		}
+
+		if !bytes.Equal(gotBytes, corruptBytes) {
+			t.Fatalf("corrupt settings.json was modified: got %q, want %q", gotBytes, corruptBytes)
+		}
+	})
+
+	t.Run("hook run obeys Claude Code PreToolUse contract across allow, breach, corrupt log, Stop, and unlicensed", func(t *testing.T) {
+		tmpDir := t.TempDir()
+		claudeDir := filepath.Join(tmpDir, ".claude", "projects")
+		now := time.Date(2026, 6, 15, 14, 0, 0, 0, time.Local)
+
+		// Cheap session (~$0.03, 1 error) vs expensive session (~$9.00, 6 errors).
+		okTranscript := filepath.Join(claudeDir, "proj-a", "sess-ok.jsonl")
+		writeTestClaudeTranscript(t, okTranscript, "sess-ok", "/work/gitspend", 2000, 1000, 1, now)
+
+		breachTranscript := filepath.Join(claudeDir, "proj-a", "sess-breach.jsonl")
+		writeTestClaudeTranscript(t, breachTranscript, "sess-breach", "/work/gitspend", 1_000_000, 400_000, 6, now)
+
+		corruptTranscript := filepath.Join(claudeDir, "proj-a", "sess-corrupt.jsonl")
+		if err := os.WriteFile(corruptTranscript, []byte("not-json-at-all\n{broken\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		baseDeps := testDeps(sum, sessions)
+		baseDeps.requirePro = true
+		baseDeps.hookClaudeDir = claudeDir
+		baseDeps.hookHomeDir = tmpDir
+		baseDeps.hookNow = func() time.Time { return now }
+
+		licensedDeps := baseDeps
+		licensedDeps.licenseOpts = newTestEd25519LicenseOpts(t, license.Claims{
+			LicenseID: "lic_hook_run",
+			Tier:      license.TierPro,
+		})
+
+		const secretInputSentinel = "SECRET_PROMPT_OR_TOOL_INPUT_MUST_NOT_LEAK"
+
+		// 1. Normal PreToolUse allow -> empty stdout, exit 0.
+		okPayload := `{"session_id":"sess-ok","transcript_path":` + mustJSONString(t, okTranscript) + `,"cwd":"/work/gitspend","permission_mode":"default","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"` + secretInputSentinel + `"}}`
+		out, errOut, err := runCLIWithStdin(licensedDeps, okPayload, "hook", "run", "--agent", "claude", "--max-session", "5", "--max-errors", "4")
+		if err != nil || ExitCode(err) != ExitSuccess || out != "" || errOut != "" {
+			t.Fatalf("allow case = (out=%q, errOut=%q, err=%v), want empty stdout and exit 0", out, errOut, err)
+		}
+
+		// 2. Breach PreToolUse -> single deny+stop JSON on stdout, exit 0, zero secret leakage.
+		breachPayload := `{"session_id":"sess-breach","transcript_path":` + mustJSONString(t, breachTranscript) + `,"cwd":"/work/gitspend","permission_mode":"default","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"` + secretInputSentinel + `"}}`
+		bOut, bErrOut, bErr := runCLIWithStdin(licensedDeps, breachPayload, "hook", "run", "--agent", "claude", "--max-session", "5", "--max-errors", "4")
+		if bErr != nil || ExitCode(bErr) != ExitSuccess || bErrOut != "" {
+			t.Fatalf("breach case = (errOut=%q, err=%v), want exit 0 with stdout JSON", bErrOut, bErr)
+		}
+
+		if strings.Contains(bOut, secretInputSentinel) {
+			t.Fatalf("hook breach output leaked tool_input sentinel: %q", bOut)
+		}
+
+		var resp hook.Response
+		if uErr := json.Unmarshal([]byte(bOut), &resp); uErr != nil {
+			t.Fatalf("parsing PreToolUse breach JSON: %v\n%s", uErr, bOut)
+		}
+
+		if resp.Continue || resp.StopReason == "" || resp.HookSpecificOutput == nil ||
+			resp.HookSpecificOutput.HookEventName != hook.EventPreToolUse ||
+			resp.HookSpecificOutput.PermissionDecision != "deny" ||
+			resp.HookSpecificOutput.PermissionDecisionReason == "" {
+			t.Fatalf("unexpected Claude Code PreToolUse response: %+v", resp)
+		}
+
+		// 3. Corrupt transcript -> empty stdout, exit 1 (operational error, NEVER fake breach!).
+		corruptPayload := `{"session_id":"sess-corrupt","transcript_path":` + mustJSONString(t, corruptTranscript) + `,"cwd":"/work/gitspend","hook_event_name":"PreToolUse","tool_name":"Read"}`
+		cOut, _, cErr := runCLIWithStdin(licensedDeps, corruptPayload, "hook", "run", "--agent", "claude", "--max-session", "5")
+		if cErr == nil || ExitCode(cErr) != ExitOperationalError || cOut != "" {
+			t.Fatalf("corrupt transcript = (out=%q, code=%d, err=%v), want empty stdout and exit 1", cOut, ExitCode(cErr), cErr)
+		}
+
+		// 4. Unlicensed hook run -> empty stdout, exit 3 (ExitLicenseRequired), ErrProRequired.
+		uOut, _, uErr := runCLIWithStdin(baseDeps, okPayload, "hook", "run", "--agent", "claude", "--max-session", "5")
+		if !errors.Is(uErr, license.ErrProRequired) || ExitCode(uErr) != ExitLicenseRequired || uOut != "" {
+			t.Fatalf("unlicensed hook run = (out=%q, code=%d, err=%v), want empty stdout and exit 3", uOut, ExitCode(uErr), uErr)
+		}
+
+		// 5. Stop event -> always pass cleanly (empty stdout, exit 0), never block Stop!
+		stopPayload := `{"session_id":"sess-breach","transcript_path":` + mustJSONString(t, breachTranscript) + `,"cwd":"/work/gitspend","hook_event_name":"Stop","stop_hook_active":false,"last_assistant_message":"` + secretInputSentinel + `"}`
+		sOut, _, sErr := runCLIWithStdin(licensedDeps, stopPayload, "hook", "run", "--agent", "claude", "--max-session", "1")
+		if sErr != nil || ExitCode(sErr) != ExitSuccess || sOut != "" {
+			t.Fatalf("Stop event = (out=%q, err=%v), want empty stdout and exit 0", sOut, sErr)
+		}
+
+		// 6. Round-trip: exact command written by `hook install` parses cleanly in Cobra and blocks on --max-daily + --repo breach.
+		settingsPath := filepath.Join(tmpDir, "roundtrip-settings.json")
+		instJSON, _, instErr := runCLI(licensedDeps, "hook", "install", "--agent", "claude", "--max-daily", "5", "--max-session", "20", "--max-errors", "20", "--repo", "gitspend", "--settings", settingsPath, "--json")
+		if instErr != nil {
+			t.Fatalf("roundtrip hook install failed: %v", instErr)
+		}
+
+		var instRes hook.InstallResult
+		if err := json.Unmarshal([]byte(instJSON), &instRes); err != nil {
+			t.Fatalf("unmarshal roundtrip install: %v", err)
+		}
+
+		cmdParts := strings.Fields(instRes.Command)
+		if len(cmdParts) < 4 || cmdParts[0] != "gitspend" {
+			t.Fatalf("unexpected installed hook command: %q", instRes.Command)
+		}
+
+		rtOut, _, rtErr := runCLIWithStdin(licensedDeps, breachPayload, cmdParts[1:]...)
+		if rtErr != nil || ExitCode(rtErr) != ExitSuccess {
+			t.Fatalf("roundtrip hook run failed: err=%v out=%q", rtErr, rtOut)
+		}
+
+		var rtResp hook.Response
+		if err := json.Unmarshal([]byte(rtOut), &rtResp); err != nil {
+			t.Fatalf("unmarshal roundtrip hook run response: %v\n%s", err, rtOut)
+		}
+
+		if rtResp.Continue || rtResp.HookSpecificOutput == nil || rtResp.HookSpecificOutput.PermissionDecision != "deny" || !strings.Contains(rtResp.StopReason, "daily spend") {
+			t.Fatalf("expected daily spend deny+stop from installed command %q, got %+v", instRes.Command, rtResp)
+		}
+	})
+}
+
+func mustJSONString(t *testing.T, s string) string {
+	t.Helper()
+
+	raw, err := json.Marshal(s)
+	if err != nil {
+		t.Fatalf("json.Marshal: %v", err)
+	}
+
+	return string(raw)
 }

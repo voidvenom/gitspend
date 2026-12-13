@@ -24,8 +24,8 @@ import (
 
 const (
 	// RequirePro toggles strict enforcement of Pro/Team entitlements.
-	// Set to true at launch once billing and key issuance are live.
-	RequirePro = false
+	// Core commands and explicit previews remain free.
+	RequirePro = true
 
 	// EnvLicenseKey is the environment variable checked for an offline license token.
 	EnvLicenseKey = "GITSPEND_LICENSE_KEY"
@@ -44,7 +44,7 @@ type Tier string
 const (
 	// TierFree represents the default open-source tier.
 	TierFree Tier = "free"
-	// TierPro unlocks client billing invoices and Pro export branding.
+	// TierPro unlocks client spend statement exports, guard enforcement, and Claude Code guard hooks.
 	TierPro Tier = "pro"
 	// TierTeam unlocks Pro capabilities plus multi-developer Team Sync.
 	TierTeam Tier = "team"
@@ -54,14 +54,16 @@ const (
 type Feature string
 
 const (
-	// FeatureExportBasic covers standard metadata CSV/Markdown exports.
+	// FeatureExportBasic covers final CSV/Markdown spend statement exports.
 	FeatureExportBasic Feature = "export_basic"
-	// FeatureExportClient covers client/project branding and pass-through markup.
+	// FeatureExportClient covers client/project branding and pass-through markup exports.
 	FeatureExportClient Feature = "export_client"
-	// FeatureExportHTML covers standalone print/PDF-ready HTML invoices.
+	// FeatureExportHTML covers final standalone print-ready HTML spend statements.
 	FeatureExportHTML Feature = "export_html"
-	// FeatureGuard covers budget and runaway-loop policy checks.
+	// FeatureGuard covers budget and runaway-loop policy enforcement (exit 2 on breach).
 	FeatureGuard Feature = "guard"
+	// FeatureHook covers Claude Code budget guard hook installation and runtime enforcement.
+	FeatureHook Feature = "hook"
 	// FeatureTeamSync covers multi-developer team synchronization.
 	FeatureTeamSync Feature = "team_sync"
 )
@@ -714,16 +716,17 @@ func Check(status Status, feature Feature, requirePro bool) Decision {
 		return Decision{Allowed: true}
 	}
 
+	action, hint := featureUpgradeContext(feature)
 	if requirePro {
 		return Decision{
 			Allowed:    false,
-			UpgradeErr: fmt.Errorf("%w for %s (configure %s or ~/.config/gitspend/license.json)", ErrProRequired, feature, EnvLicenseKey),
+			UpgradeErr: buildUpgradeError(status, action, hint),
 		}
 	}
 
 	var notice string
 	if requiredTier != TierFree {
-		notice = fmt.Sprintf("note: Pro preview active (%s) — add a license via %s or ~/.config/gitspend/license.json for production Pro use", feature, EnvLicenseKey)
+		notice = fmt.Sprintf("note: Pro preview active (%s) — activate a license via 'gitspend license activate' or %s", action, EnvLicenseKey)
 	}
 
 	return Decision{
@@ -732,11 +735,52 @@ func Check(status Status, feature Feature, requirePro bool) Decision {
 	}
 }
 
+func buildUpgradeError(status Status, action, hint string) error {
+	if status.Source != "" && status.Source != "none" {
+		reason := sanitize.Terminal(status.Reason)
+		if reason == "" {
+			reason = "inactive license"
+		}
+
+		return fmt.Errorf(
+			"%w for %s (%s from %s): inspect with 'gitspend license status' or reactivate via 'gitspend license activate'",
+			ErrProRequired, action, reason, sanitize.Terminal(status.Source),
+		)
+	}
+
+	return fmt.Errorf("%w for %s: %s", ErrProRequired, action, hint)
+}
+
+func featureUpgradeContext(f Feature) (action, hint string) {
+	const (
+		activateHint = "activate Pro via 'gitspend license activate' or " + EnvLicenseKey
+		exportHint   = "preview free with 'gitspend export --format html --preview', or " + activateHint
+	)
+
+	switch f {
+	case FeatureExportBasic:
+		return "final spend statement export (CSV/Markdown)", exportHint
+	case FeatureExportClient:
+		return "client spend statement export (branding/markup)", exportHint
+	case FeatureExportHTML:
+		return "final HTML spend statement export", exportHint
+	case FeatureGuard:
+		return "guard budget enforcement (exit 2 on breach)",
+			"preview free with 'gitspend guard --dry-run', or " + activateHint
+	case FeatureHook:
+		return "Claude Code guard hook enforcement",
+			"inspect or remove hooks free with 'gitspend hook status' or 'gitspend hook uninstall', or " + activateHint
+	case FeatureTeamSync:
+		return "team synchronization",
+			"activate a Team license via 'gitspend license activate' or " + EnvLicenseKey
+	default:
+		return string(f), activateHint
+	}
+}
+
 func requiredTierForFeature(f Feature) Tier {
 	switch f {
-	case FeatureExportBasic, FeatureGuard:
-		return TierFree
-	case FeatureExportClient, FeatureExportHTML:
+	case FeatureExportBasic, FeatureExportClient, FeatureExportHTML, FeatureGuard, FeatureHook:
 		return TierPro
 	case FeatureTeamSync:
 		return TierTeam
@@ -763,23 +807,27 @@ func capabilitiesForTier(t Tier) []string {
 	case TierTeam:
 		return []string{
 			"local_scan_and_pr",
-			"budget_guard_hooks",
-			"csv_markdown_export",
-			"client_invoice_html_and_markup",
+			"guard_dry_run_preview",
+			"html_statement_preview",
+			"guard_enforcement",
+			"claude_code_guard_hook",
+			"client_spend_statements",
 			"team_sync",
 		}
 	case TierPro:
 		return []string{
 			"local_scan_and_pr",
-			"budget_guard_hooks",
-			"csv_markdown_export",
-			"client_invoice_html_and_markup",
+			"guard_dry_run_preview",
+			"html_statement_preview",
+			"guard_enforcement",
+			"claude_code_guard_hook",
+			"client_spend_statements",
 		}
 	case TierFree:
 		return []string{
 			"local_scan_and_pr",
-			"budget_guard_hooks",
-			"csv_markdown_export",
+			"guard_dry_run_preview",
+			"html_statement_preview",
 		}
 	default:
 		return nil

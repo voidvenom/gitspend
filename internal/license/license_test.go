@@ -217,32 +217,47 @@ func TestEd25519AndHMACLoad(t *testing.T) {
 func TestCheckEntitlements(t *testing.T) {
 	t.Parallel()
 
-	freeStatus := Status{Tier: TierFree, Capabilities: capabilitiesForTier(TierFree)}
+	freeStatus := Status{Tier: TierFree, Source: "none", Reason: "no license configured", Capabilities: capabilitiesForTier(TierFree)}
+	expiredStatus := Status{Tier: TierFree, Source: "file", Expired: true, Reason: ErrExpired.Error(), Capabilities: capabilitiesForTier(TierFree)}
 	proStatus := Status{Tier: TierPro, Valid: true, Active: true, Capabilities: capabilitiesForTier(TierPro)}
 	teamStatus := Status{Tier: TierTeam, Valid: true, Active: true, Capabilities: capabilitiesForTier(TierTeam)}
 
 	tests := []struct {
-		name       string
-		status     Status
-		feature    Feature
-		requirePro bool
-		wantAllow  bool
-		wantNotice bool
-		wantErr    bool
+		name            string
+		status          Status
+		feature         Feature
+		requirePro      bool
+		wantAllow       bool
+		wantNotice      bool
+		wantErr         bool
+		wantErrContains []string
 	}{
 		{
-			name:       "free basic export allowed without notice",
-			status:     freeStatus,
-			feature:    FeatureExportBasic,
-			requirePro: true,
-			wantAllow:  true,
+			name:            "launch mode blocks unlicensed final basic export",
+			status:          freeStatus,
+			feature:         FeatureExportBasic,
+			requirePro:      true,
+			wantAllow:       false,
+			wantErr:         true,
+			wantErrContains: []string{"CSV/Markdown", "--format html --preview", "license activate"},
 		},
 		{
-			name:       "free guard allowed even when requirePro true",
-			status:     freeStatus,
-			feature:    FeatureGuard,
-			requirePro: true,
-			wantAllow:  true,
+			name:            "launch mode blocks unlicensed guard enforcement",
+			status:          freeStatus,
+			feature:         FeatureGuard,
+			requirePro:      true,
+			wantAllow:       false,
+			wantErr:         true,
+			wantErrContains: []string{"guard budget enforcement", "--dry-run", "license activate"},
+		},
+		{
+			name:            "launch mode blocks unlicensed hook enforcement",
+			status:          freeStatus,
+			feature:         FeatureHook,
+			requirePro:      true,
+			wantAllow:       false,
+			wantErr:         true,
+			wantErrContains: []string{"Claude Code guard hook", "hook status", "hook uninstall"},
 		},
 		{
 			name:       "mvp mode allows pro client export with gentle notice",
@@ -253,12 +268,38 @@ func TestCheckEntitlements(t *testing.T) {
 			wantNotice: true,
 		},
 		{
-			name:       "launch mode blocks unlicensed pro client export",
-			status:     freeStatus,
-			feature:    FeatureExportClient,
+			name:            "launch mode blocks unlicensed pro client export",
+			status:          freeStatus,
+			feature:         FeatureExportClient,
+			requirePro:      true,
+			wantAllow:       false,
+			wantErr:         true,
+			wantErrContains: []string{"client spend statement", "--format html --preview"},
+		},
+		{
+			name:            "launch mode blocks unlicensed final html export",
+			status:          freeStatus,
+			feature:         FeatureExportHTML,
+			requirePro:      true,
+			wantAllow:       false,
+			wantErr:         true,
+			wantErrContains: []string{"final HTML spend statement", "--format html --preview"},
+		},
+		{
+			name:            "expired license surfaces reason and source in upgrade error",
+			status:          expiredStatus,
+			feature:         FeatureGuard,
+			requirePro:      true,
+			wantAllow:       false,
+			wantErr:         true,
+			wantErrContains: []string{"license has expired", "from file", "license status"},
+		},
+		{
+			name:       "pro license unlocks final basic export silently",
+			status:     proStatus,
+			feature:    FeatureExportBasic,
 			requirePro: true,
-			wantAllow:  false,
-			wantErr:    true,
+			wantAllow:  true,
 		},
 		{
 			name:       "pro license unlocks html export silently",
@@ -266,6 +307,28 @@ func TestCheckEntitlements(t *testing.T) {
 			feature:    FeatureExportHTML,
 			requirePro: true,
 			wantAllow:  true,
+		},
+		{
+			name:       "pro license unlocks guard enforcement silently",
+			status:     proStatus,
+			feature:    FeatureGuard,
+			requirePro: true,
+			wantAllow:  true,
+		},
+		{
+			name:       "pro license unlocks hook enforcement silently",
+			status:     proStatus,
+			feature:    FeatureHook,
+			requirePro: true,
+			wantAllow:  true,
+		},
+		{
+			name:       "pro license cannot unlock team sync",
+			status:     proStatus,
+			feature:    FeatureTeamSync,
+			requirePro: true,
+			wantAllow:  false,
+			wantErr:    true,
 		},
 		{
 			name:       "team license unlocks pro and team features",
@@ -293,8 +356,16 @@ func TestCheckEntitlements(t *testing.T) {
 				t.Errorf("UpgradeErr = %v, wantErr %v", got.UpgradeErr, tt.wantErr)
 			}
 
-			if tt.wantErr && !errors.Is(got.UpgradeErr, ErrProRequired) {
-				t.Errorf("UpgradeErr = %v, want ErrProRequired", got.UpgradeErr)
+			if tt.wantErr {
+				if !errors.Is(got.UpgradeErr, ErrProRequired) {
+					t.Errorf("UpgradeErr = %v, want ErrProRequired", got.UpgradeErr)
+				}
+
+				for _, want := range tt.wantErrContains {
+					if !strings.Contains(got.UpgradeErr.Error(), want) {
+						t.Errorf("UpgradeErr = %q, missing %q", got.UpgradeErr.Error(), want)
+					}
+				}
 			}
 		})
 	}

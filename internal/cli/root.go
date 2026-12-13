@@ -27,7 +27,7 @@ import (
 
 var (
 	// Version is the semantic version injected via ldflags at build time.
-	Version = "0.2.0-dev"
+	Version = "0.3.0"
 	// Commit is the git commit SHA injected via ldflags at build time.
 	Commit = "none"
 	// Date is the UTC build timestamp injected via ldflags at build time.
@@ -36,6 +36,7 @@ var (
 
 type commonFlags struct {
 	days    int
+	since   time.Time
 	agent   string
 	repo    string
 	asJSON  bool
@@ -67,6 +68,10 @@ type cliDeps struct {
 	licenseOpts    license.Options
 	requirePro     bool
 	applyNoCol     func()
+	hookBinary     string
+	hookClaudeDir  string
+	hookHomeDir    string
+	hookNow        func() time.Time
 }
 
 func defaultDeps() cliDeps {
@@ -166,6 +171,7 @@ func newRootCmd(deps cliDeps) *cobra.Command {
 		newServeCmd(flags, deps),
 		newExportCmd(flags, deps),
 		newGuardCmd(flags, deps),
+		newHookCmd(flags, deps),
 		newLicenseCmd(flags, deps),
 		newPricingCmd(flags, deps),
 		newCompletionCmd(),
@@ -412,7 +418,9 @@ func collectSummary(ctx context.Context, flags commonFlags) (model.ScanSummary, 
 	}
 
 	var since time.Time
-	if flags.days > 0 {
+	if !flags.since.IsZero() {
+		since = flags.since
+	} else if flags.days > 0 {
 		since = time.Now().AddDate(0, 0, -flags.days)
 	}
 

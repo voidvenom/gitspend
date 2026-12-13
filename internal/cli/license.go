@@ -175,7 +175,10 @@ func newLicenseDeactivateCmd(flags *commonFlags, deps cliDeps) *cobra.Command {
 }
 
 func runLicenseStatus(cmd *cobra.Command, flags commonFlags, deps cliDeps) error {
-	status := license.Load(deps.licenseOpts)
+	opts := deps.licenseOpts
+	opts.RequirePro = deps.requirePro
+
+	status := license.Load(opts)
 	if flags.asJSON {
 		return printJSON(cmd.OutOrStdout(), status)
 	}
