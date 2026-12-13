@@ -44,9 +44,27 @@ checksum:
   name_template: "checksums.txt"
 
 changelog:
-  sort: asc
-  filters:
-    exclude:
-      - "^docs:"
-      - "^test:"
-      - "^chore:"
+  disable: true
+
+release:
+  header: |
+    ## gitspend v0.3.0
+
+    **Upgrade notice for scripts and CI** — Final CSV, Markdown and HTML exports, enforced `gitspend guard` checks and Claude Code hook installation and execution require an active Pro license. Missing or invalid licenses now return exit code `3`. A policy breach returns `2`, and an operational error returns `1`.
+
+    ### What you can do for free
+
+    - Scan local agent logs and inspect repository, pull request and waste reports.
+    - Preview a watermarked report with `gitspend export --format html --preview -o preview.html`.
+    - Try a daily budget with `gitspend guard --dry-run --max-daily 50`. A dry run reports breaches without failing the job.
+    - Inspect or remove an existing hook with `gitspend hook status` or `gitspend hook uninstall`.
+
+    ### Install and activate
+
+    Download the archive for your OS and architecture, verify it against `checksums.txt`, then extract the executable. With Go 1.27.5 or newer, you can also run `go install github.com/voidvenom/gitspend/cmd/gitspend@v0.3.0`.
+
+    Find your key in the [Polar customer portal](https://polar.sh/voidvenom/portal) using your checkout email. Run `gitspend license activate` and paste the key at the hidden prompt. Check the result with `gitspend license status`.
+
+    Each license supports up to five machines. The CLI verifies the certificate offline. After a monthly renewal, activate again on the same device to refresh it without using another slot. Before moving to a different machine, run `gitspend license deactivate`.
+
+    [Activation guide](https://gitspend.dev/#checkout-pro) · [CLI reference](https://github.com/voidvenom/gitspend/blob/v0.3.0/README.md#cli-reference)
