@@ -93,7 +93,8 @@
     ));
   }
 
-  let currentLang = detectInitialLang();
+  const localized = document.querySelector('link[rel="alternate"][hreflang="x-default"]');
+  let currentLang = localized ? document.documentElement.lang : detectInitialLang();
 
   function t(key, fallback, params) {
     let fb = fallback;
@@ -240,6 +241,11 @@
   function setLang(nextLang, persist) {
     const normalized = normalizeLang(nextLang) || DEFAULT_LANG;
     const changed = normalized !== currentLang;
+    if (localized && changed) {
+      const target = document.querySelector(`link[rel="alternate"][hreflang="${normalized}"]`);
+      window.location.assign(new URL(target.href).pathname + location.search + location.hash);
+      return;
+    }
     currentLang = normalized;
     if (persist) writeStoredLang(currentLang);
     applyTranslations();
@@ -359,7 +365,7 @@
   });
 
   window.addEventListener('storage', (e) => {
-    if (e.key === STORAGE_KEY) {
+    if (!localized && e.key === STORAGE_KEY) {
       const next = normalizeLang(e.newValue);
       if (next && next !== currentLang) {
         setLang(next, false);
@@ -477,7 +483,7 @@
         playbackFailed = true;
         downloadEl = document.createElement('a');
         downloadEl.className = 'demo-toggle';
-        downloadEl.href = 'gitspend-demo.mp4';
+        downloadEl.href = '/gitspend-demo.mp4';
         downloadEl.textContent = t('demo.download', 'Download 30s demo (MP4)');
         demoToggle.replaceWith(downloadEl);
       }

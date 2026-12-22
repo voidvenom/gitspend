@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tokenverbrauch von Claude Code und Codex nach Projekt | gitspend</title>
+  <meta name="description" content="Vergleiche den lokalen Tokenverbrauch verschiedener Repositorys, unterscheide zwischengespeicherte von neuen Eingabetoken und finde heraus, warum ein Projekt mehr kostet, als die Tokenzahl vermuten lässt.">
+  <link rel="canonical" href="https://gitspend.dev/de/guides/claude-code-codex-usage/">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/guides/guide.css?v=43c90b247563">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Tokenverbrauch von Claude Code und Codex nach Projekt | gitspend">
+  <meta property="og:description" content="Vergleiche den lokalen Tokenverbrauch verschiedener Repositorys, unterscheide zwischengespeicherte von neuen Eingabetoken und finde heraus, warum ein Projekt mehr kostet, als die Tokenzahl vermuten lässt.">
+  <meta property="og:url" content="https://gitspend.dev/de/guides/claude-code-codex-usage/">
+  <meta property="og:image" content="https://gitspend.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "So erfasst du den Tokenverbrauch von Claude Code und Codex nach Projekt",
+  "description": "Vergleiche den lokalen Tokenverbrauch verschiedener Repositorys, unterscheide zwischengespeicherte von neuen Eingabetoken und finde heraus, warum ein Projekt mehr kostet, als die Tokenzahl vermuten lässt.",
+  "mainEntityOfPage": "https://gitspend.dev/de/guides/claude-code-codex-usage/",
+  "inLanguage": "de",
+  "author": {
+    "@type": "Organization",
+    "name": "gitspend",
+    "url": "https://gitspend.dev/"
+  },
+  "image": "https://gitspend.dev/og-image.png"
+}
+  </script>
+  <link rel="alternate" hreflang="en" href="https://gitspend.dev/guides/claude-code-codex-usage/">
+  <link rel="alternate" hreflang="zh" href="https://gitspend.dev/zh/guides/claude-code-codex-usage/">
+  <link rel="alternate" hreflang="tr" href="https://gitspend.dev/tr/guides/claude-code-codex-usage/">
+  <link rel="alternate" hreflang="de" href="https://gitspend.dev/de/guides/claude-code-codex-usage/">
+  <link rel="alternate" hreflang="fr" href="https://gitspend.dev/fr/guides/claude-code-codex-usage/">
+  <link rel="alternate" hreflang="x-default" href="https://gitspend.dev/guides/claude-code-codex-usage/">
+  <meta property="og:locale" content="de_DE">
+  <meta name="twitter:title" content="Tokenverbrauch von Claude Code und Codex nach Projekt | gitspend">
+  <meta name="twitter:description" content="Vergleiche den lokalen Tokenverbrauch verschiedener Repositorys, unterscheide zwischengespeicherte von neuen Eingabetoken und finde heraus, warum ein Projekt mehr kostet, als die Tokenzahl vermuten lässt.">
+  <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+</head>
+<body>
+  <nav aria-label="Hauptnavigation"><a href="/de/">gitspend</a><a href="/de/demo/">Demo ausprobieren</a><a href="/de/#install">CLI installieren</a></nav>
+  <div class="languages" role="group" aria-label="Sprache"><a href="/guides/claude-code-codex-usage/" hreflang="en" lang="en">EN</a><a href="/zh/guides/claude-code-codex-usage/" hreflang="zh" lang="zh">中文</a><a href="/tr/guides/claude-code-codex-usage/" hreflang="tr" lang="tr">TR</a><a href="/de/guides/claude-code-codex-usage/" hreflang="de" lang="de" aria-current="page">DE</a><a href="/fr/guides/claude-code-codex-usage/" hreflang="fr" lang="fr">FR</a></div>
+  <main>
+    <article>
+      <header><a href="/de/#guides">Praxisleitfäden</a><h1>So erfasst du den Tokenverbrauch von Claude Code und Codex nach Projekt</h1></header>
+      <p>Beginne mit einem Bericht nach Repository. Die Tagessummen zeigen dir, wann der Verbrauch gestiegen ist. Gruppierst du dieselben Sitzungen nach Repository, siehst du, wo du zuerst nachsehen solltest.</p>
+      <h2>Die letzten 30 Tage vergleichen</h2>
+      <p><a href="/de/#install">Installiere gitspend Core</a> auf dem Rechner, auf dem du die Agenten ausführst. Für einen lokalen Scan brauchst du keinen API-Schlüssel des Anbieters.</p>
+      <pre><code>gitspend repos --days 30
+gitspend scan --days 30 --agent claude,codex --repo payments</code></pre>
+      <p>Ersetze <code>payments</code> durch ein Repository aus dem ersten Bericht. Der erste Befehl berücksichtigt alle unterstützten Agenten. Der zweite beschränkt den Scan auf Claude Code und Codex CLI. Wenn du auch OpenCode oder Gemini CLI verwendest, können die beiden Summen daher voneinander abweichen.</p>
+      <h2>Warum können weniger Token mehr kosten?</h2>
+      <p>Vergleiche zwei Beispielsitzungen mit demselben Modell und gleich vielen Ausgabetoken. In diesem Beispiel zählt der Anbieter zwischengespeicherte Eingabetoken zur Gesamtzahl der Eingabetoken.</p>
+      <table><caption>Eingabetoken im Beispiel</caption><thead><tr><th>Sitzung</th><th>Gesamt</th><th>Im Cache</th><th>Neu</th></tr></thead><tbody><tr><th>A</th><td>100.000</td><td>90.000</td><td>10.000</td></tr><tr><th>B</th><td>40.000</td><td>5.000</td><td>35.000</td></tr></tbody></table>
+      <p>Bei beispielhaften Preisen von 3 $ pro Million neue Token und 0,30 $ pro Million zwischengespeicherte Token kostet die Eingabe in Sitzung A 0,057 $, in Sitzung B 0,1065 $. B verbraucht weniger Token, übermittelt aber 3,5-mal so viele neue Eingabetoken.</p>
+      <p>Bei Codex zieht gitspend die zwischengespeicherten Eingabetoken von der Gesamtzahl der Eingabetoken ab, bevor es die Kosten für beide Kategorien berechnet. Auch das Addieren kumulierter Zwischenstände würde zu einem überhöhten Ergebnis führen. Bei Claude Code verwendet gitspend die protokollierten Kostenstände, sofern vorhanden, und zählt mehrfach im Stream übermittelte Verbrauchsdaten nur einmal.</p>
+      <h2>Schätzungen mit deiner Rechnung abgleichen</h2>
+      <p>Suche im Scan nach <strong>Unpriced Models</strong> . Fehlt eine Preisangabe, fließen für das Modell keine Kosten in die Schätzung ein. Das bedeutet nicht, dass es kostenlos ist. Protokollierte Kosten haben Vorrang vor Schätzungen anhand von Listenpreisen. Der Preis eines Pauschalabos kann von den Kosten für die entsprechende API-Nutzung abweichen. Siehe dazu die <a href="https://code.claude.com/docs/en/costs">Kostendokumentation zu Claude Code</a>.</p>
+      <h2>Welches Tool passt zu deinem Arbeitsablauf?</h2>
+      <p>Für einen täglichen Verbrauchsbericht eignet sich <a href="https://ccusage.com/">ccusage</a>. Eine Übersicht über viele Agenten im Terminal bietet <a href="https://github.com/junhoyeo/tokscale">Tokscale</a>. Für Warnungen während einer laufenden Sitzung gibt es <a href="https://github.com/Maciek-roboblog/Claude-Code-Usage-Monitor">Claude Code Usage Monitor</a>.</p>
+      <p>Wenn du als Nächstes wissen möchtest, welches Feature das Budget verbraucht hat, öffne das Repository und vergleiche den Branch mit seinem Basis-Branch. Halte diese Schätzung von der Projektsumme getrennt: Dieselbe Sitzung kann in beiden Berichten auftauchen.</p>
+    </article>
+    <footer>Weiterlesen: <a href="/de/guides/ai-cost-per-pull-request/">Rechner für KI-Kosten pro Pull Request</a></footer>
+  </main>
+</body>
+</html>

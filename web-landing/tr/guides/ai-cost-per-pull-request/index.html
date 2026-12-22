@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pull Request Başına Yapay Zekâ Maliyeti Hesaplayıcı | gitspend</title>
+  <meta name="description" content="Git farkından değişen her 100 satırın yapay zekâ maliyetini hesaplayın. Çözümlü örneği deneyin, ardından Claude Code ve Codex oturumlarından yerel bir PR raporu oluşturun.">
+  <link rel="canonical" href="https://gitspend.dev/tr/guides/ai-cost-per-pull-request/">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/guides/guide.css?v=43c90b247563">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Pull Request Başına Yapay Zekâ Maliyeti Hesaplayıcı | gitspend">
+  <meta property="og:description" content="Git farkından değişen her 100 satırın yapay zekâ maliyetini hesaplayın. Çözümlü örneği deneyin, ardından Claude Code ve Codex oturumlarından yerel bir PR raporu oluşturun.">
+  <meta property="og:url" content="https://gitspend.dev/tr/guides/ai-cost-per-pull-request/">
+  <meta property="og:image" content="https://gitspend.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "Bu pull request’te yapay zekâyla kod yazmanın maliyeti ne oldu?",
+  "description": "Git farkından değişen her 100 satırın yapay zekâ maliyetini hesaplayın. Çözümlü örneği deneyin, ardından Claude Code ve Codex oturumlarından yerel bir PR raporu oluşturun.",
+  "mainEntityOfPage": "https://gitspend.dev/tr/guides/ai-cost-per-pull-request/",
+  "inLanguage": "tr",
+  "author": {
+    "@type": "Organization",
+    "name": "gitspend",
+    "url": "https://gitspend.dev/"
+  },
+  "image": "https://gitspend.dev/og-image.png"
+}
+  </script>
+  <link rel="alternate" hreflang="en" href="https://gitspend.dev/guides/ai-cost-per-pull-request/">
+  <link rel="alternate" hreflang="zh" href="https://gitspend.dev/zh/guides/ai-cost-per-pull-request/">
+  <link rel="alternate" hreflang="tr" href="https://gitspend.dev/tr/guides/ai-cost-per-pull-request/">
+  <link rel="alternate" hreflang="de" href="https://gitspend.dev/de/guides/ai-cost-per-pull-request/">
+  <link rel="alternate" hreflang="fr" href="https://gitspend.dev/fr/guides/ai-cost-per-pull-request/">
+  <link rel="alternate" hreflang="x-default" href="https://gitspend.dev/guides/ai-cost-per-pull-request/">
+  <meta property="og:locale" content="tr_TR">
+  <meta name="twitter:title" content="Pull Request Başına Yapay Zekâ Maliyeti Hesaplayıcı | gitspend">
+  <meta name="twitter:description" content="Git farkından değişen her 100 satırın yapay zekâ maliyetini hesaplayın. Çözümlü örneği deneyin, ardından Claude Code ve Codex oturumlarından yerel bir PR raporu oluşturun.">
+  <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+</head>
+<body>
+  <nav aria-label="Ana gezinme"><a href="/tr/">gitspend</a><a href="/tr/demo/">Demoyu deneyin</a><a href="/tr/#install">CLI’yi kurun</a></nav>
+  <div class="languages" role="group" aria-label="Dil"><a href="/guides/ai-cost-per-pull-request/" hreflang="en" lang="en">EN</a><a href="/zh/guides/ai-cost-per-pull-request/" hreflang="zh" lang="zh">中文</a><a href="/tr/guides/ai-cost-per-pull-request/" hreflang="tr" lang="tr" aria-current="page">TR</a><a href="/de/guides/ai-cost-per-pull-request/" hreflang="de" lang="de">DE</a><a href="/fr/guides/ai-cost-per-pull-request/" hreflang="fr" lang="fr">FR</a></div>
+  <main>
+    <article>
+      <header><a href="/tr/#guides">Uygulamalı rehberler</a><h1>Bu pull request’te yapay zekâyla kod yazmanın maliyeti ne oldu?</h1></header>
+      <p>Dalın tahmini maliyetini eklenen ve silinen satır sayılarının toplamına bölüp 100 ile çarpın. Maliyet raporu ve fark hesabı için aynı hedef dalı kullanın.</p>
+      <form id="calculator" aria-labelledby="calc-title" data-invalid="Maliyet sıfır veya daha büyük, satır sayıları ise sıfır veya daha büyük tam sayılar olmalıdır." data-empty="Değişen satır yok. Yalnızca toplam harcamayı bildirin." data-overflow="Maliyet hesaplanamayacak kadar yüksek." data-rate="Değişen 100 satır başına {cost}">
+      <h2 id="calc-title">Değişen 100 satır başına yapay zekâ maliyeti</h2>
+      <div class="fields">
+      <label>PR harcaması ($)<input type="number" id="spend" value="20" min="0" step="any" required></label>
+      <label>Eklenen satır sayısı<input type="number" id="added" value="180" min="0" required></label>
+      <label>Silinen satır sayısı<input type="number" id="deleted" value="70" min="0" required></label>
+      </div>
+      <output for="spend added deleted" aria-live="polite">Değişen 100 satır başına 8,00 $</output>
+      <button type="reset">Örneği sıfırla</button>
+      </form>
+      <noscript>Etkileşimli hesaplama için JavaScript gerekir. Elle hesaplamak için aşağıdaki formülü kullanın.</noscript>
+      <script src="/guides/ai-cost-per-pull-request/calculator.js?v=73a18482e0a6" defer></script>
+      <p>Örnek: İki oturumun maliyeti sırasıyla 12,50 $ ve 7,50 $. Git farkına göre 180 satır eklendi, 70 satır silindi. Dosya yalnızca 110 satır uzasa da toplam 250 satır değişti.</p>
+      <pre><code>($12.50 + $7.50) × 100 / 250 = $8.00</code></pre>
+      <h2>Verileri Git’ten ve yerel günlüklerinizden alın</h2>
+      <p>Önce <a href="/tr/#install">gitspend Core’u kurun</a>, ardından özellik dalına geçin. Komutlardaki <code>main</code> yerine PR’ınızın hedef dalına ait güncel Git referansını yazın.</p>
+      <pre><code>git diff --shortstat main...HEAD
+gitspend pr --base main --markdown</code></pre>
+      <p>İlk komut, dalların son ortak atasından bu yana yapılan değişiklikleri gösterir. İkincisi, eşleşen yerel oturumlardan bir Markdown raporu oluşturur. Depo ve dal adları hassas bilgi içerebileceğinden raporu paylaşmadan önce gözden geçirin.</p>
+      <h2>Rapor hatalı görünüyorsa ne yapmalı?</h2>
+      <p><strong>Eşleşen oturum yoksa:</strong> ajanı bu bilgisayarda çalıştırdığınızdan, dal adının eşleştiğinden ve çalışmanın raporun kapsadığı döneme denk geldiğinden emin olun. Ekip arkadaşınızın başka bir bilgisayardaki günlükleri yerel taramada görünmez.</p>
+      <p><strong>Değişen satır yoksa:</strong> yalnızca toplam harcamayı bildirin. Araştırma, hata ayıklama veya geri alınan bir değişiklik, geride fark bırakmadan token tüketebilir. Oturumu israf saymadan önce <code>gitspend waste --days 30</code> komutuyla yeniden denemeleri inceleyin.</p>
+      <p><strong>Birim maliyet beklenmedik ölçüde düşükse:</strong> otomatik oluşturulan bir bağımlılık kilit dosyası, değişen satırların büyük kısmını oluşturabilir. Benzer türdeki değişiklikleri karşılaştırın. Tek satırlık bir güvenlik düzeltmesi, kodun büyük bir bölümünü mekanik olarak yeniden düzenlemekten çok daha değerli olabilir.</p>
+      <h2>Yerel rapor mu, ekipçe izleme mi?</h2>
+      <p>Bilgisayarınızda kayıtlı çalışmalar için yerel raporla başlayın. Bir platformda barındırılan pull request’leri ekipçe izlemek için şu iki aracın kurulumunu karşılaştırın: <a href="https://docs.langchain.com/langsmith/coding-agents">LangSmith</a> ve <a href="https://langwatch.ai/docs/coding-agents/measure-pull-requests">LangWatch</a>. Özel bir depoyu bağlamadan önce her entegrasyonun hangi verileri topladığını kontrol edin.</p>
+    </article>
+    <footer>Sıradaki rehber: <a href="/tr/guides/claude-code-codex-usage/">Projeye Göre Claude Code ve Codex Token Kullanımı</a></footer>
+  </main>
+</body>
+</html>

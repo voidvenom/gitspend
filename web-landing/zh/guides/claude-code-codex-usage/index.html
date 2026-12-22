@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>按项目查看 Claude Code 和 Codex 的 token 用量 | gitspend</title>
+  <meta name="description" content="比较不同仓库的本地 token 用量，区分缓存输入和新增 token，了解为什么有些项目的费用比按 token 数量预想的更高。">
+  <link rel="canonical" href="https://gitspend.dev/zh/guides/claude-code-codex-usage/">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/guides/guide.css?v=43c90b247563">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="按项目查看 Claude Code 和 Codex 的 token 用量 | gitspend">
+  <meta property="og:description" content="比较不同仓库的本地 token 用量，区分缓存输入和新增 token，了解为什么有些项目的费用比按 token 数量预想的更高。">
+  <meta property="og:url" content="https://gitspend.dev/zh/guides/claude-code-codex-usage/">
+  <meta property="og:image" content="https://gitspend.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "如何按项目追踪 Claude Code 和 Codex 的 token 用量",
+  "description": "比较不同仓库的本地 token 用量，区分缓存输入和新增 token，了解为什么有些项目的费用比按 token 数量预想的更高。",
+  "mainEntityOfPage": "https://gitspend.dev/zh/guides/claude-code-codex-usage/",
+  "inLanguage": "zh",
+  "author": {
+    "@type": "Organization",
+    "name": "gitspend",
+    "url": "https://gitspend.dev/"
+  },
+  "image": "https://gitspend.dev/og-image.png"
+}
+  </script>
+  <link rel="alternate" hreflang="en" href="https://gitspend.dev/guides/claude-code-codex-usage/">
+  <link rel="alternate" hreflang="zh" href="https://gitspend.dev/zh/guides/claude-code-codex-usage/">
+  <link rel="alternate" hreflang="tr" href="https://gitspend.dev/tr/guides/claude-code-codex-usage/">
+  <link rel="alternate" hreflang="de" href="https://gitspend.dev/de/guides/claude-code-codex-usage/">
+  <link rel="alternate" hreflang="fr" href="https://gitspend.dev/fr/guides/claude-code-codex-usage/">
+  <link rel="alternate" hreflang="x-default" href="https://gitspend.dev/guides/claude-code-codex-usage/">
+  <meta property="og:locale" content="zh_CN">
+  <meta name="twitter:title" content="按项目查看 Claude Code 和 Codex 的 token 用量 | gitspend">
+  <meta name="twitter:description" content="比较不同仓库的本地 token 用量，区分缓存输入和新增 token，了解为什么有些项目的费用比按 token 数量预想的更高。">
+  <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+</head>
+<body>
+  <nav aria-label="主导航"><a href="/zh/">gitspend</a><a href="/zh/demo/">试用演示</a><a href="/zh/#install">安装 CLI</a></nav>
+  <div class="languages" role="group" aria-label="语言"><a href="/guides/claude-code-codex-usage/" hreflang="en" lang="en">EN</a><a href="/zh/guides/claude-code-codex-usage/" hreflang="zh" lang="zh" aria-current="page">中文</a><a href="/tr/guides/claude-code-codex-usage/" hreflang="tr" lang="tr">TR</a><a href="/de/guides/claude-code-codex-usage/" hreflang="de" lang="de">DE</a><a href="/fr/guides/claude-code-codex-usage/" hreflang="fr" lang="fr">FR</a></div>
+  <main>
+    <article>
+      <header><a href="/zh/#guides">实用指南</a><h1>如何按项目追踪 Claude Code 和 Codex 的 token 用量</h1></header>
+      <p>先看仓库报告。每日总量能告诉你用量何时上升。将同一批会话按仓库分组，就能看出该先查哪个仓库。</p>
+      <h2>比较最近 30 天的用量</h2>
+      <p><a href="/zh/#install">安装 gitspend Core</a> ，请在运行智能体的机器上执行此操作。本地扫描不需要提供商的 API 密钥。</p>
+      <pre><code>gitspend repos --days 30
+gitspend scan --days 30 --agent claude,codex --repo payments</code></pre>
+      <p>将 <code>payments</code> 替换为第一份报告中的某个仓库。第一条命令涵盖所有支持的智能体，第二条只扫描 Claude Code 和 Codex CLI。因此，如果你还使用 OpenCode 或 Gemini CLI，两份报告的总量可能不同。</p>
+      <h2>为什么 token 用量更少，费用反而更高？</h2>
+      <p>下面比较两个使用相同模型、输出量相同的示例会话。在这个例子中，提供商将缓存输入计入输入总量。</p>
+      <table><caption>输入 token 数量示例</caption><thead><tr><th>会话</th><th>总计</th><th>已缓存</th><th>新增</th></tr></thead><tbody><tr><th>A</th><td>100,000</td><td>90,000</td><td>10,000</td></tr><tr><th>B</th><td>40,000</td><td>5,000</td><td>35,000</td></tr></tbody></table>
+      <p>假设每百万个新增 token 收费 $3，每百万个缓存 token 收费 $0.30，那么 A 的输入费用为 $0.057，B 为 $0.1065。B 使用的 token 更少，但新输入量是 A 的 3.5 倍。</p>
+      <p>对于 Codex，gitspend 先从输入总量中减去缓存输入量，再分别计算两类输入的费用。直接将各次快照中的累计值相加也会高估费用。对于 Claude Code，gitspend 会在有费用快照时使用其中的记录，并对流式返回的用量数据去重。</p>
+      <h2>对照账单核实预估费用</h2>
+      <p>在扫描结果中查找 <strong>Unpriced Models（未定价模型）</strong> 。缺少费率时，该模型的预估费用按零计算，但这并不意味着模型免费。已记录的费用优先于按价目表估算的费用。固定订阅费可能与同等用量的 API 费用不同。请参阅 <a href="https://code.claude.com/docs/en/costs">Claude Code 费用说明</a>。</p>
+      <h2>哪款追踪工具适合你的工作流程？</h2>
+      <p>要查看每日用量报告，可以试试 <a href="https://ccusage.com/">ccusage</a>。要在终端中查看多个智能体的用量概览，可以看看 <a href="https://github.com/junhoyeo/tokscale">Tokscale</a>。要在会话期间接收实时提醒，可以看看 <a href="https://github.com/Maciek-roboblog/Claude-Code-Usage-Monitor">Claude Code Usage Monitor</a>。</p>
+      <p>如果接下来想知道哪项功能花掉了预算，请打开仓库，将功能分支与基准分支进行比较。不要把这笔预估费用加到项目总费用中，因为同一次会话可能出现在两份报告里。</p>
+    </article>
+    <footer>继续阅读： <a href="/zh/guides/ai-cost-per-pull-request/">单个拉取请求的 AI 费用计算器</a></footer>
+  </main>
+</body>
+</html>

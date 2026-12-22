@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Projeye Göre Claude Code ve Codex Token Kullanımı | gitspend</title>
+  <meta name="description" content="Depoların yerel token kullanımını karşılaştırın, önbellekteki girdileri yeni tokenlardan ayırın ve bir projenin neden token sayısına göre beklediğinizden daha pahalıya geldiğini öğrenin.">
+  <link rel="canonical" href="https://gitspend.dev/tr/guides/claude-code-codex-usage/">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/guides/guide.css?v=43c90b247563">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Projeye Göre Claude Code ve Codex Token Kullanımı | gitspend">
+  <meta property="og:description" content="Depoların yerel token kullanımını karşılaştırın, önbellekteki girdileri yeni tokenlardan ayırın ve bir projenin neden token sayısına göre beklediğinizden daha pahalıya geldiğini öğrenin.">
+  <meta property="og:url" content="https://gitspend.dev/tr/guides/claude-code-codex-usage/">
+  <meta property="og:image" content="https://gitspend.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "Claude Code ve Codex token kullanımı projeye göre nasıl takip edilir?",
+  "description": "Depoların yerel token kullanımını karşılaştırın, önbellekteki girdileri yeni tokenlardan ayırın ve bir projenin neden token sayısına göre beklediğinizden daha pahalıya geldiğini öğrenin.",
+  "mainEntityOfPage": "https://gitspend.dev/tr/guides/claude-code-codex-usage/",
+  "inLanguage": "tr",
+  "author": {
+    "@type": "Organization",
+    "name": "gitspend",
+    "url": "https://gitspend.dev/"
+  },
+  "image": "https://gitspend.dev/og-image.png"
+}
+  </script>
+  <link rel="alternate" hreflang="en" href="https://gitspend.dev/guides/claude-code-codex-usage/">
+  <link rel="alternate" hreflang="zh" href="https://gitspend.dev/zh/guides/claude-code-codex-usage/">
+  <link rel="alternate" hreflang="tr" href="https://gitspend.dev/tr/guides/claude-code-codex-usage/">
+  <link rel="alternate" hreflang="de" href="https://gitspend.dev/de/guides/claude-code-codex-usage/">
+  <link rel="alternate" hreflang="fr" href="https://gitspend.dev/fr/guides/claude-code-codex-usage/">
+  <link rel="alternate" hreflang="x-default" href="https://gitspend.dev/guides/claude-code-codex-usage/">
+  <meta property="og:locale" content="tr_TR">
+  <meta name="twitter:title" content="Projeye Göre Claude Code ve Codex Token Kullanımı | gitspend">
+  <meta name="twitter:description" content="Depoların yerel token kullanımını karşılaştırın, önbellekteki girdileri yeni tokenlardan ayırın ve bir projenin neden token sayısına göre beklediğinizden daha pahalıya geldiğini öğrenin.">
+  <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+</head>
+<body>
+  <nav aria-label="Ana gezinme"><a href="/tr/">gitspend</a><a href="/tr/demo/">Demoyu deneyin</a><a href="/tr/#install">CLI’yi kurun</a></nav>
+  <div class="languages" role="group" aria-label="Dil"><a href="/guides/claude-code-codex-usage/" hreflang="en" lang="en">EN</a><a href="/zh/guides/claude-code-codex-usage/" hreflang="zh" lang="zh">中文</a><a href="/tr/guides/claude-code-codex-usage/" hreflang="tr" lang="tr" aria-current="page">TR</a><a href="/de/guides/claude-code-codex-usage/" hreflang="de" lang="de">DE</a><a href="/fr/guides/claude-code-codex-usage/" hreflang="fr" lang="fr">FR</a></div>
+  <main>
+    <article>
+      <header><a href="/tr/#guides">Uygulamalı rehberler</a><h1>Claude Code ve Codex token kullanımı projeye göre nasıl takip edilir?</h1></header>
+      <p>Depo raporuyla başlayın. Günlük toplamlar, kullanımın ne zaman arttığını gösterir. Aynı oturumları depoya göre grupladığınızda önce hangi depoyu incelemeniz gerektiğini görürsünüz.</p>
+      <h2>Son 30 günü karşılaştırın</h2>
+      <p><a href="/tr/#install">gitspend Core kurulumunu</a> ajanları çalıştırdığınız bilgisayarda yapın. Yerel tarama için sağlayıcının API anahtarı gerekmez.</p>
+      <pre><code>gitspend repos --days 30
+gitspend scan --days 30 --agent claude,codex --repo payments</code></pre>
+      <p>Komuttaki <code>payments</code> yerine ilk rapordaki depolardan birinin adını yazın. İlk komut desteklenen tüm ajanları kapsar. İkincisi yalnızca Claude Code ve Codex CLI oturumlarını tarar. Bu nedenle OpenCode veya Gemini CLI da kullanıyorsanız iki toplam farklı olabilir.</p>
+      <h2>Daha az token neden daha pahalıya gelebilir?</h2>
+      <p>Aynı modeli kullanan ve eşit miktarda çıktı üreten iki örnek oturumu karşılaştırın. Bu örnekte sağlayıcı, önbellekteki girdileri toplam girdi sayısına dahil ediyor.</p>
+      <table><caption>Örnek girdi token sayıları</caption><thead><tr><th>Oturum</th><th>Toplam</th><th>Önbellekteki</th><th>Yeni</th></tr></thead><tbody><tr><th>A</th><td>100.000</td><td>90.000</td><td>10.000</td></tr><tr><th>B</th><td>40.000</td><td>5.000</td><td>35.000</td></tr></tbody></table>
+      <p>Örneğin bir milyon yeni tokenın fiyatı 3 $, önbellekteki bir milyon tokenın fiyatı ise 0,30 $ olsun. Bu durumda A oturumunun girdi maliyeti 0,057 $, B’ninki ise 0,1065 $ olur. B daha az token kullanır ama A’nın 3,5 katı kadar yeni girdi gönderir.</p>
+      <p>gitspend, Codex için önbellekteki girdileri toplam girdiden çıkarır, ardından iki kategorinin maliyetini ayrı ayrı hesaplar. Farklı zamanlarda kaydedilen birikimli değerleri toplamak da sonucu olduğundan yüksek gösterir. Claude Code için gitspend, varsa oturum sırasında kaydedilen maliyet değerlerini kullanır ve veri akışında yinelenen kullanım kayıtlarını yalnızca bir kez sayar.</p>
+      <h2>Tahminleri faturanızla karşılaştırın</h2>
+      <p>Tarama sonuçlarında <strong>Unpriced Models (Fiyatı bilinmeyen modeller)</strong> başlığını arayın. Fiyatı eksik olan bir modelin tahmine katkısı sıfırdır. Bu, modelin ücretsiz olduğu anlamına gelmez. Kayıtlı maliyet, katalog fiyatlarına dayalı tahminlerden önce gelir. Sabit ücretli abonelik ile eşdeğer API kullanımının maliyetleri farklı olabilir. Ayrıntılar için başvurabileceğiniz kaynak: <a href="https://code.claude.com/docs/en/costs">Claude Code maliyet belgeleri</a>.</p>
+      <h2>Hangi takip aracı iş akışınıza uygun?</h2>
+      <p>Günlük kullanım raporu için deneyebileceğiniz araç: <a href="https://ccusage.com/">ccusage</a>. Birçok ajanın kullanımını terminalde bir arada görmek için: <a href="https://github.com/junhoyeo/tokscale">Tokscale</a>. Anlık oturum uyarıları için: <a href="https://github.com/Maciek-roboblog/Claude-Code-Usage-Monitor">Claude Code Usage Monitor</a>.</p>
+      <p>Bütçeyi hangi özelliğin tükettiğini öğrenmek için depoyu açıp özellik dalını hedef dalla karşılaştırın. Bu tahmini proje toplamından ayrı tutun. Aynı oturum her iki raporda da yer alabilir.</p>
+    </article>
+    <footer>Sıradaki rehber: <a href="/tr/guides/ai-cost-per-pull-request/">Pull Request Başına Yapay Zekâ Maliyeti Hesaplayıcı</a></footer>
+  </main>
+</body>
+</html>

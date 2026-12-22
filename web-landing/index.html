@@ -34,146 +34,167 @@
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=JetBrains+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600&display=swap" /></noscript>
 
   <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "WebSite",
-        "@id": "https://gitspend.dev/#website",
-        "url": "https://gitspend.dev/",
-        "name": "gitspend",
-        "inLanguage": ["en", "zh", "tr", "de", "fr"],
-        "about": { "@id": "https://gitspend.dev/#software" }
-      },
-      {
-        "@type": "SoftwareApplication",
-        "@id": "https://gitspend.dev/#software",
-        "name": "gitspend",
-        "applicationCategory": "DeveloperApplication",
-        "operatingSystem": "Linux, macOS, Windows",
-        "featureList": ["Token usage by repository", "Pull request cost estimates", "Retry and cache waste detection"],
-        "softwareVersion": "0.4.0",
-        "license": "https://opensource.org/licenses/MIT",
-        "url": "https://gitspend.dev/",
-        "image": "https://gitspend.dev/og-image.png",
-        "sameAs": "https://github.com/voidvenom/gitspend",
-        "downloadUrl": "https://github.com/voidvenom/gitspend/releases/tag/v0.4.0",
-        "description": "Local Go CLI that estimates AI coding cost by Git repository, branch, and pull request from Claude Code, Codex CLI, OpenCode, and Gemini CLI logs.",
-        "offers": [
-          {
-            "@type": "Offer",
-            "name": "Core (MIT)",
-            "price": "0",
-            "priceCurrency": "USD",
-            "description": "Free local CLI for Claude Code, Codex CLI, OpenCode, and Gemini CLI. Includes PR cost attribution, waste rules, TUI, and localhost web UI."
-          },
-          {
-            "@type": "Offer",
-            "name": "Pro (One-Time)",
-            "price": "29",
-            "priceCurrency": "USD",
-            "description": "One-time license for up to 5 machines with final CSV, Markdown, and HTML exports, exit-2 CI guard enforcement, and Claude Code PreToolUse hook."
-          },
-          {
-            "@type": "Offer",
-            "name": "Pro (Monthly)",
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://gitspend.dev/#website",
+      "url": "https://gitspend.dev/",
+      "name": "gitspend",
+      "inLanguage": [
+        "en",
+        "zh",
+        "tr",
+        "de",
+        "fr"
+      ],
+      "about": {
+        "@id": "https://gitspend.dev/#software"
+      }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://gitspend.dev/#software",
+      "name": "gitspend",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Linux, macOS, Windows",
+      "featureList": [
+        "Track Claude Code and Codex token usage by project",
+        "Calculate AI cost per pull request",
+        "Waste detectors"
+      ],
+      "softwareVersion": "0.4.0",
+      "license": "https://opensource.org/licenses/MIT",
+      "url": "https://gitspend.dev/",
+      "image": "https://gitspend.dev/og-image.png",
+      "sameAs": "https://github.com/voidvenom/gitspend",
+      "downloadUrl": "https://github.com/voidvenom/gitspend/releases/tag/v0.4.0",
+      "description": "Track Claude Code, Codex CLI, OpenCode and Gemini CLI token usage by project. Estimate cost per pull request and spot costly retries locally with a free CLI.",
+      "offers": [
+        {
+          "@type": "Offer",
+          "name": "Core (MIT)",
+          "price": "0",
+          "priceCurrency": "USD",
+          "description": "Free local CLI for Claude Code, Codex CLI, OpenCode, and Gemini CLI. Includes PR cost attribution, waste rules, TUI, and localhost web UI."
+        },
+        {
+          "@type": "Offer",
+          "name": "Pro (One-Time)",
+          "price": "29",
+          "priceCurrency": "USD",
+          "description": "One-time license for up to 5 machines with final CSV, Markdown, and HTML exports, exit-2 CI guard enforcement, and Claude Code PreToolUse hook."
+        },
+        {
+          "@type": "Offer",
+          "name": "Pro (Monthly)",
+          "price": "9",
+          "priceCurrency": "USD",
+          "priceSpecification": {
+            "@type": "UnitPriceSpecification",
             "price": "9",
             "priceCurrency": "USD",
-            "priceSpecification": {
-              "@type": "UnitPriceSpecification",
-              "price": "9",
-              "priceCurrency": "USD",
-              "unitCode": "MON"
-            },
-            "description": "Monthly license for up to 5 machines with final CSV, Markdown, and HTML exports, exit-2 CI guard enforcement, and Claude Code PreToolUse hook."
-          }
-        ]
+            "unitCode": "MON"
+          },
+          "description": "Monthly license for up to 5 machines with final CSV, Markdown, and HTML exports, exit-2 CI guard enforcement, and Claude Code PreToolUse hook."
+        }
+      ],
+      "inLanguage": "en"
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://gitspend.dev/#product-demo",
+      "name": "gitspend 30-second product walkthrough",
+      "description": "30-second silent walkthrough on synthetic data showing gitspend scan, waste, pr, and guard CLI output, the local web dashboard with filters and waste signals, and the 5-language interface.",
+      "thumbnailUrl": "https://gitspend.dev/gitspend-demo.png",
+      "contentUrl": "https://gitspend.dev/gitspend-demo.mp4",
+      "uploadDate": "2026-12-22",
+      "duration": "PT30S",
+      "about": {
+        "@id": "https://gitspend.dev/#software"
       },
-      {
-        "@type": "VideoObject",
-        "@id": "https://gitspend.dev/#product-demo",
-        "name": "gitspend: track AI coding costs by branch and pull request",
-        "description": "A 30-second walkthrough of the local AI spending dashboard and Git cost reports.",
-        "thumbnailUrl": "https://gitspend.dev/gitspend-demo.png",
-        "contentUrl": "https://gitspend.dev/gitspend-demo.mp4",
-        "uploadDate": "2026-12-22",
-        "duration": "PT30S",
-        "about": { "@id": "https://gitspend.dev/#software" }
+      "inLanguage": "en"
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://gitspend.dev/#faq",
+      "isPartOf": {
+        "@id": "https://gitspend.dev/#website"
       },
-      {
-        "@type": "FAQPage",
-        "@id": "https://gitspend.dev/#faq",
-        "isPartOf": { "@id": "https://gitspend.dev/#website" },
-        "about": { "@id": "https://gitspend.dev/#software" },
-        "mainEntity": [
-          {
-            "@type": "Question",
-            "name": "How do I measure one pull request?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Check out the branch and run gitspend pr --base main --markdown. It sums matching local sessions against the Git diff and prints total spend, waste, and $/100 LOC."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Does gitspend upload prompts or code?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "No. Parsers keep only timestamps, paths, branch names, model IDs, token and cost counts, diff line counts, and error counts. OpenCode opens read-only and gitspend serve binds to 127.0.0.1."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "What about flat Claude Max or ChatGPT Pro plans?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "gitspend calculates API-equivalent cost from public model rates. You still see cache hit rates, waste loops, and which repositories consume the most usage."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "How does it avoid double-counting tokens?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Claude Code uses cost-state snapshots plus post-snapshot deltas, or deduplicates streaming rows by message.id. Codex CLI uses the max cumulative total_token_usage and subtracts cached_input_tokens."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "What is the difference between Core and Pro?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Core includes scanning, PR attribution, waste rules, TUI, localhost web UI, guard --dry-run, and watermarked HTML previews. Pro unlocks final CSV, Markdown, and HTML exports, exit-2 guard enforcement, and the Claude Code hook on up to 5 machines."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "How does license activation work?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Run gitspend license activate and paste your Polar GSP-PRO key at the hidden prompt. The CLI saves a signed Ed25519 certificate in ~/.config/gitspend/license.json. On monthly plans, re-run on the same machine after renewal to refresh it without using another slot."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "What is the refund policy?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Sales are final once a key is issued. Test Core on your local logs first. Email support@gitspend.dev for duplicate charges or billing errors."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Why is license activate missing?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Run gitspend version. Upgrade to v0.4.0 or later and make sure the new binary is first on your PATH."
-            }
+      "about": {
+        "@id": "https://gitspend.dev/#software"
+      },
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How do I measure one pull request?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Check out the branch and run gitspend pr --base main --markdown. It sums matching local sessions against the Git diff and prints total spend, waste, and $/100 LOC."
           }
-        ]
-      }
-    ]
-  }
+        },
+        {
+          "@type": "Question",
+          "name": "What about flat Claude Max or ChatGPT Pro plans?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "gitspend calculates API-equivalent cost from public model rates. You still see cache hit rates, waste loops, and which repositories consume the most usage."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the difference between Core and Pro?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Core includes scanning, PR attribution, waste rules, TUI, localhost web UI, guard --dry-run, and watermarked HTML previews. Pro unlocks final CSV, Markdown, and HTML exports, exit-2 guard enforcement, and the Claude Code hook on up to 5 machines."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the refund policy?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sales are final once a key is issued. Test Core on your local logs first. Email support@gitspend.dev for duplicate charges or billing errors."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does gitspend upload prompts or code?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Parsers keep only timestamps, paths, branch names, model IDs, token and cost counts, diff line counts, and error counts. OpenCode opens read-only and gitspend serve binds to 127.0.0.1."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does it avoid double-counting tokens?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Claude Code uses cost-state snapshots plus post-snapshot deltas, or deduplicates streaming rows by message.id. Codex CLI uses the max cumulative total_token_usage and subtracts cached_input_tokens."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does license activation work?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Run gitspend license activate and paste your Polar key at the hidden prompt. It stores a signed Ed25519 certificate in ~/.config/gitspend/license.json. On monthly plans, re-run on the same machine after renewal to refresh it without using another slot."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why is license activate missing?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Run gitspend version. Upgrade to v0.4.0 or later and make sure the new binary is first on your PATH."
+          }
+        }
+      ],
+      "inLanguage": "en"
+    }
+  ]
+}
   </script>
 
   <style>
@@ -1678,6 +1699,13 @@
       }
     }
   </style>
+  <link rel="alternate" hreflang="en" href="https://gitspend.dev/">
+  <link rel="alternate" hreflang="zh" href="https://gitspend.dev/zh/">
+  <link rel="alternate" hreflang="tr" href="https://gitspend.dev/tr/">
+  <link rel="alternate" hreflang="de" href="https://gitspend.dev/de/">
+  <link rel="alternate" hreflang="fr" href="https://gitspend.dev/fr/">
+  <link rel="alternate" hreflang="x-default" href="https://gitspend.dev/">
+  <meta property="og:locale" content="en_US">
 </head>
 <body>
   <a class="skip-link" href="#main" data-i18n="nav.skip">Skip to content</a>
@@ -1700,7 +1728,7 @@
           <a href="#how-it-works" data-i18n="nav.how">How it works</a>
           <a href="#pricing" data-i18n="nav.pricing">Pricing</a>
           <a href="#faq" data-i18n="nav.faq">FAQ</a>
-          <a href="./demo/" data-i18n="nav.demo">Demo</a>
+          <a href="/demo/" data-i18n="nav.demo">Demo</a>
           <a href="https://github.com/voidvenom/gitspend" rel="noopener noreferrer">GitHub</a>
           <a class="nav-cta" href="#install" data-i18n="nav.install">Install</a>
         </nav>
@@ -1744,7 +1772,7 @@
         <a href="#how-it-works" data-i18n="nav.how">How it works</a>
         <a href="#pricing" data-i18n="nav.pricing">Pricing</a>
         <a href="#faq" data-i18n="nav.faq">FAQ</a>
-        <a href="./demo/" data-i18n="nav.demo">Demo</a>
+        <a href="/demo/" data-i18n="nav.demo">Demo</a>
         <a href="https://github.com/voidvenom/gitspend" rel="noopener noreferrer">GitHub</a>
         <a href="#checkout-pro" data-i18n="nav.activate">Activate Pro</a>
         <a class="drawer-cta" href="#install" data-i18n="nav.install">Install</a>
@@ -1758,12 +1786,10 @@
         <div class="hero-top">
           <div>
             <h1 data-i18n="hero.title">What did AI coding cost on this PR?</h1>
-            <p class="lead" data-i18n="hero.lead">
-              Track token usage by project and Git branch across Claude Code, Codex CLI, OpenCode and Gemini CLI. See the cost per 100 changed lines and find expensive retries. Your prompts stay local.
-            </p>
+            <p class="lead" data-i18n="hero.lead">Track token usage by project and Git branch across Claude Code, Codex CLI, OpenCode and Gemini CLI. See the cost per 100 changed lines and find expensive retries. Your prompts stay local.</p>
             <div class="hero-actions">
               <a class="btn-primary" href="#install" data-i18n="hero.ctaInstall">Install CLI</a>
-              <a class="btn-secondary" href="./demo/" data-i18n="hero.ctaDemo">Open demo</a>
+              <a class="btn-secondary" href="/demo/" data-i18n="hero.ctaDemo">Open demo</a>
               <a class="btn-secondary" href="#pricing" data-i18n="hero.ctaPricing">Pro · $29</a>
             </div>
             <div class="hero-install">
@@ -1784,13 +1810,13 @@
           <figure class="walkthrough">
             <div class="video-frame">
               <video id="product-demo" width="1280" height="720" controls playsinline muted preload="none"
-                poster="gitspend-demo.png"
+                poster="/gitspend-demo.png"
                 aria-label="gitspend 30-second product walkthrough"
                 data-i18n-attr="aria-label:demo.aria"
                 aria-describedby="demo-description">
-                <source src="gitspend-demo.webm" type="video/webm" />
-                <source src="gitspend-demo.mp4" type="video/mp4" />
-                <a href="gitspend-demo.mp4" data-i18n="demo.download">Download 30s demo (MP4)</a>
+                <source src="/gitspend-demo.webm" type="video/webm" />
+                <source src="/gitspend-demo.mp4" type="video/mp4" />
+                <a href="/gitspend-demo.mp4" data-i18n="demo.download">Download 30s demo (MP4)</a>
               </video>
               <button type="button" class="video-play-btn" id="demo-play-overlay" aria-controls="product-demo" aria-label="Play 30s demo" data-i18n-attr="aria-label:demo.play" hidden>
                 <span class="video-play-badge" aria-hidden="true">
@@ -1822,7 +1848,7 @@
             </div>
             <div class="deck-meta">
               <span data-i18n="deck.meta">30-day scan · sample repo names</span>
-              <a href="./demo/" data-i18n="deck.openDemo">Live dashboard demo</a>
+              <a href="/demo/" data-i18n="deck.openDemo">Live dashboard demo</a>
             </div>
           </div>
 
@@ -1919,10 +1945,7 @@ Flagged sessions: <span class="term-amber">10 / 147</span>  |  Est. Waste: <span
                 <strong data-i18n="deck.pr.models">Models:</strong>
                 <code>claude-sonnet-4</code> $10.20 (18.4M) · <code>gpt-5.4</code> $4.60 (6.9M)
               </p>
-              <div class="pr-alert" data-i18n="deck.pr.alert">
-                <span class="pill-sev pill-med" data-i18n-slot="sev" data-i18n="sev.medium">MEDIUM</span>
-                Tool Error Loop (~$3.10): 8 tool errors (max streak: 4)
-              </div>
+              <div class="pr-alert" data-i18n="deck.pr.alert"><span class="pill-sev pill-med" data-i18n-slot="sev" data-i18n="sev.medium">MEDIUM</span> Tool Error Loop (~$3.10): 8 tool errors (max streak: 4)</div>
             </div>
             <pre class="term-pre" id="pr-raw" hidden>### `gitspend` AI Spend &amp; Efficiency — `acme/payments-api` (`feat/idempotency-key` -&gt; `main`)
 
@@ -1965,9 +1988,7 @@ $ echo $?
           <div class="proof-grid">
             <div>
               <h2 class="proof-lead" id="benchmark-title" data-i18n="bench.title">147 sessions · 38 repos · 81 branches</h2>
-              <p class="proof-note" data-i18n="bench.body">
-                In a 30-day scan, gitspend flagged <strong data-i18n-slot="ratio" data-i18n="bench.ratio">$95.81 of $355.78 (26.9%)</strong> in API-equivalent spend. Seven zero-diff sessions accounted for $69.60. The zero-diff rule flags 70% of cost at 8+ turns and $1.50+; review or research sessions can trigger it.
-              </p>
+              <p class="proof-note" data-i18n="bench.body">In a 30-day scan, gitspend flagged <strong data-i18n-slot="ratio" data-i18n="bench.ratio">$95.81 of $355.78 (26.9%)</strong> in API-equivalent spend. Seven zero-diff sessions accounted for $69.60. The zero-diff rule flags 70% of cost at 8+ turns and $1.50+; review or research sessions can trigger it.</p>
             </div>
             <div>
               <div class="stack-meter" role="img" aria-label="Spend breakdown: 73.1% unflagged, 19.6% zero-diff spin, 3.7% compaction churn, 3.6% tool error loop" data-i18n-attr="aria-label:bench.meterAria">
@@ -2103,9 +2124,7 @@ $ echo $?
       <div class="container">
         <div class="section-head">
           <h2 id="how-title" data-i18n="how.title">How it works</h2>
-          <p class="section-sub" data-i18n="how.sub">
-            Sessions match Git branches by branch name, commit window, and timestamp. Recorded costs take precedence; otherwise tokens multiply by embedded catalog rates.
-          </p>
+          <p class="section-sub" data-i18n="how.sub">Sessions match Git branches by branch name, commit window, and timestamp. Recorded costs take precedence; otherwise tokens multiply by embedded catalog rates.</p>
         </div>
 
         <div class="split-deep">
@@ -2117,36 +2136,28 @@ $ echo $?
                   <strong data-i18n="how.rule1Title">Tool Error Loop</strong>
                   <span class="pill-sev pill-high">error_loop</span>
                 </div>
-                <p class="spec-row-desc" data-i18n="how.rule1Desc">
-                  Streak <code data-i18n-slot="s">&gt;= 4</code> or total <code data-i18n-slot="t">&gt;= 8</code> tool errors. High at streak 6+ or 15+ total.
-                </p>
+                <p class="spec-row-desc" data-i18n="how.rule1Desc">Streak <code data-i18n-slot="s">&gt;= 4</code> or total <code data-i18n-slot="t">&gt;= 8</code> tool errors. High at streak 6+ or 15+ total.</p>
               </li>
               <li>
                 <div class="spec-row-top">
                   <strong data-i18n="how.rule2Title">Zero-Diff Spin</strong>
                   <span class="pill-sev pill-high">zero_diff_burn</span>
                 </div>
-                <p class="spec-row-desc" data-i18n="how.rule2Desc">
-                  Spend <code data-i18n-slot="c">&gt;= $1.50</code>, 8+ turns, 0 lines changed. Flags 70% of cost. High at $5.00+.
-                </p>
+                <p class="spec-row-desc" data-i18n="how.rule2Desc">Spend <code data-i18n-slot="c">&gt;= $1.50</code>, 8+ turns, 0 lines changed. Flags 70% of cost. High at $5.00+.</p>
               </li>
               <li>
                 <div class="spec-row-top">
                   <strong data-i18n="how.rule3Title">Cache Miss Tax</strong>
                   <span class="pill-sev pill-med">low_cache_hit</span>
                 </div>
-                <p class="spec-row-desc" data-i18n="how.rule3Desc">
-                  Cache hit <code data-i18n-slot="r">&lt; 35%</code> across 200K+ input tokens and $0.50+ spend. High at &lt; 15% and $3.00+.
-                </p>
+                <p class="spec-row-desc" data-i18n="how.rule3Desc">Cache hit <code data-i18n-slot="r">&lt; 35%</code> across 200K+ input tokens and $0.50+ spend. High at &lt; 15% and $3.00+.</p>
               </li>
               <li>
                 <div class="spec-row-top">
                   <strong data-i18n="how.rule4Title">Compaction / Abort Churn</strong>
                   <span class="pill-sev pill-med">compaction_churn</span>
                 </div>
-                <p class="spec-row-desc" data-i18n="how.rule4Desc">
-                  2+ context compactions or 2+ aborted turns. High at 4+.
-                </p>
+                <p class="spec-row-desc" data-i18n="how.rule4Desc">2+ context compactions or 2+ aborted turns. High at 4+.</p>
               </li>
             </ul>
           </div>
@@ -2208,9 +2219,7 @@ $ echo $?
         <div class="pricing-controls">
           <div>
             <h2 id="pricing-title" data-i18n="pricing.title">Pricing</h2>
-            <p class="section-sub" data-i18n="pricing.sub">
-              Core is MIT-licensed. Both Pro options include the same local features on up to 5 machines.
-            </p>
+            <p class="section-sub" data-i18n="pricing.sub">Core is MIT-licensed. Both Pro options include the same local features on up to 5 machines.</p>
           </div>
           <div class="billing-switch" role="group" aria-label="Pro billing option" data-i18n-attr="aria-label:pricing.switchAria">
             <button class="bill-btn" type="button" id="bill-onetime" aria-pressed="true" data-i18n="pricing.billOnce">$29 one-time</button>
@@ -2461,7 +2470,7 @@ $ echo $?
     <div class="container footer-inner">
       <div data-i18n="footer.copy"><strong data-i18n-slot="brand">gitspend</strong> · v0.4.0 · MIT Core · Pure Go</div>
       <div class="footer-links">
-        <a href="./demo/" data-i18n="nav.demo">Demo</a>
+        <a href="/demo/" data-i18n="nav.demo">Demo</a>
         <a href="https://github.com/voidvenom/gitspend" rel="noopener noreferrer">GitHub</a>
         <a href="https://github.com/voidvenom/gitspend/releases" rel="noopener noreferrer" data-i18n="footer.releases">Releases</a>
         <a href="#checkout-pro" data-i18n="nav.activate">Activate Pro</a>
@@ -2473,7 +2482,7 @@ $ echo $?
 
   <div class="sr-only" aria-live="polite" id="live-announcer"></div>
 
-  <script src="./i18n.js" defer></script>
-  <script src="./site.js" defer></script>
+  <script src="/i18n.js?v=a45759485499" defer></script>
+  <script src="/site.js?v=680c43e0804e" defer></script>
 </body>
 </html>

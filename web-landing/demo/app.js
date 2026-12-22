@@ -379,6 +379,7 @@
   }
 
   function detectInitialLang() {
+    if (demoData && document.querySelector('link[hreflang="x-default"]')) return document.documentElement.lang;
     const stored = readStoredLang();
     if (stored) return stored;
     const list = Array.isArray(navigator.languages) && navigator.languages.length > 0
@@ -459,6 +460,11 @@
   function setLang(rawLang, persist, announce) {
     const next = normalizeLang(rawLang) || 'en';
     const changed = next !== state.lang;
+    const target = demoData && document.querySelector(`link[rel="alternate"][hreflang="${next}"]`);
+    if (target && changed) {
+      if (persist) window.location.assign(new URL(target.href).pathname + location.search + location.hash);
+      return;
+    }
     state.lang = next;
     if (persist) writeStoredLang(next);
     for (const btn of Array.from(activeCopyButtons)) {

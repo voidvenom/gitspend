@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Consommation de tokens par projet avec Claude Code et Codex | gitspend</title>
+  <meta name="description" content="Comparez la consommation locale de tokens entre dépôts, distinguez les entrées en cache des nouveaux tokens et découvrez pourquoi un projet coûte plus que ne le laisse penser son nombre de tokens.">
+  <link rel="canonical" href="https://gitspend.dev/fr/guides/claude-code-codex-usage/">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/guides/guide.css?v=43c90b247563">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Consommation de tokens par projet avec Claude Code et Codex | gitspend">
+  <meta property="og:description" content="Comparez la consommation locale de tokens entre dépôts, distinguez les entrées en cache des nouveaux tokens et découvrez pourquoi un projet coûte plus que ne le laisse penser son nombre de tokens.">
+  <meta property="og:url" content="https://gitspend.dev/fr/guides/claude-code-codex-usage/">
+  <meta property="og:image" content="https://gitspend.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "Comment suivre la consommation de tokens de Claude Code et Codex par projet ?",
+  "description": "Comparez la consommation locale de tokens entre dépôts, distinguez les entrées en cache des nouveaux tokens et découvrez pourquoi un projet coûte plus que ne le laisse penser son nombre de tokens.",
+  "mainEntityOfPage": "https://gitspend.dev/fr/guides/claude-code-codex-usage/",
+  "inLanguage": "fr",
+  "author": {
+    "@type": "Organization",
+    "name": "gitspend",
+    "url": "https://gitspend.dev/"
+  },
+  "image": "https://gitspend.dev/og-image.png"
+}
+  </script>
+  <link rel="alternate" hreflang="en" href="https://gitspend.dev/guides/claude-code-codex-usage/">
+  <link rel="alternate" hreflang="zh" href="https://gitspend.dev/zh/guides/claude-code-codex-usage/">
+  <link rel="alternate" hreflang="tr" href="https://gitspend.dev/tr/guides/claude-code-codex-usage/">
+  <link rel="alternate" hreflang="de" href="https://gitspend.dev/de/guides/claude-code-codex-usage/">
+  <link rel="alternate" hreflang="fr" href="https://gitspend.dev/fr/guides/claude-code-codex-usage/">
+  <link rel="alternate" hreflang="x-default" href="https://gitspend.dev/guides/claude-code-codex-usage/">
+  <meta property="og:locale" content="fr_FR">
+  <meta name="twitter:title" content="Consommation de tokens par projet avec Claude Code et Codex | gitspend">
+  <meta name="twitter:description" content="Comparez la consommation locale de tokens entre dépôts, distinguez les entrées en cache des nouveaux tokens et découvrez pourquoi un projet coûte plus que ne le laisse penser son nombre de tokens.">
+  <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+</head>
+<body>
+  <nav aria-label="Navigation principale"><a href="/fr/">gitspend</a><a href="/fr/demo/">Essayer la démo</a><a href="/fr/#install">Installer la CLI</a></nav>
+  <div class="languages" role="group" aria-label="Langue"><a href="/guides/claude-code-codex-usage/" hreflang="en" lang="en">EN</a><a href="/zh/guides/claude-code-codex-usage/" hreflang="zh" lang="zh">中文</a><a href="/tr/guides/claude-code-codex-usage/" hreflang="tr" lang="tr">TR</a><a href="/de/guides/claude-code-codex-usage/" hreflang="de" lang="de">DE</a><a href="/fr/guides/claude-code-codex-usage/" hreflang="fr" lang="fr" aria-current="page">FR</a></div>
+  <main>
+    <article>
+      <header><a href="/fr/#guides">Guides pratiques</a><h1>Comment suivre la consommation de tokens de Claude Code et Codex par projet ?</h1></header>
+      <p>Commencez par un rapport par dépôt. Le total quotidien indique quand la consommation a augmenté. En regroupant les mêmes sessions par dépôt, vous saurez où chercher en premier.</p>
+      <h2>Comparer les 30 derniers jours</h2>
+      <p><a href="/fr/#install">Installez gitspend Core</a> sur la machine où vous exécutez les agents. L’analyse locale ne nécessite aucune clé API de fournisseur.</p>
+      <pre><code>gitspend repos --days 30
+gitspend scan --days 30 --agent claude,codex --repo payments</code></pre>
+      <p>Remplacez <code>payments</code> par un dépôt figurant dans le premier rapport. La première commande inclut tous les agents pris en charge. La seconde limite l’analyse à Claude Code et Codex CLI. Les deux totaux peuvent donc différer si vous utilisez aussi OpenCode ou Gemini CLI.</p>
+      <h2>Pourquoi une session qui consomme moins de tokens peut-elle coûter plus cher ?</h2>
+      <p>Comparons deux sessions qui utilisent le même modèle et produisent le même nombre de tokens en sortie. Dans cet exemple, le fournisseur inclut les tokens en cache dans le total des tokens d’entrée.</p>
+      <table><caption>Exemple de répartition des tokens d’entrée</caption><thead><tr><th>Session</th><th>Total</th><th>En cache</th><th>Nouveaux</th></tr></thead><tbody><tr><th>A</th><td>100 000</td><td>90 000</td><td>10 000</td></tr><tr><th>B</th><td>40 000</td><td>5 000</td><td>35 000</td></tr></tbody></table>
+      <p>Avec des tarifs fictifs de 3 $ par million de nouveaux tokens et de 0,30 $ par million de tokens en cache, les entrées de la session A coûtent 0,057 $, contre 0,1065 $ pour la session B. La session B consomme moins de tokens, mais envoie 3,5 fois plus de nouveaux tokens en entrée.</p>
+      <p>Pour Codex, gitspend soustrait les tokens d’entrée en cache du total des tokens d’entrée avant d’appliquer le tarif de chaque catégorie. Additionner les relevés cumulatifs gonflerait également le résultat. Pour Claude Code, gitspend utilise les relevés de coûts enregistrés lorsqu’ils sont disponibles et élimine les doublons dans les données de consommation reçues en continu.</p>
+      <h2>Comparer les estimations à votre facture</h2>
+      <p>Recherchez la rubrique <strong>Unpriced Models</strong> dans les résultats de l’analyse. En l’absence de tarif, le coût estimé du modèle est nul, ce qui ne signifie pas que le modèle est gratuit. Le coût enregistré prime sur les estimations fondées sur les tarifs du catalogue. Le prix d’un abonnement forfaitaire peut différer du coût d’une utilisation équivalente de l’API. Consultez <a href="https://code.claude.com/docs/en/costs">la documentation de Claude Code sur les coûts</a>.</p>
+      <h2>Quel outil de suivi convient à votre façon de travailler ?</h2>
+      <p>Pour obtenir un rapport quotidien de consommation, essayez <a href="https://ccusage.com/">ccusage</a>. Pour une vue d’ensemble de plusieurs agents dans le terminal, consultez <a href="https://github.com/junhoyeo/tokscale">Tokscale</a>. Pour recevoir des alertes en temps réel pendant les sessions, consultez <a href="https://github.com/Maciek-roboblog/Claude-Code-Usage-Monitor">Claude Code Usage Monitor</a>.</p>
+      <p>Pour savoir ensuite quelle fonctionnalité a consommé le budget, ouvrez le dépôt et comparez la branche à sa branche de base. N’ajoutez pas cette estimation au total du projet : une même session peut figurer dans les deux rapports.</p>
+    </article>
+    <footer>À lire ensuite : <a href="/fr/guides/ai-cost-per-pull-request/">Calculateur du coût de l’IA par pull request</a></footer>
+  </main>
+</body>
+</html>

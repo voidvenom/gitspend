@@ -2,6 +2,10 @@
 body { max-width: 44rem; margin: auto; padding: 0 clamp(1rem, 5vw, 3rem); }
 nav { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 1.25rem 0; border-bottom: 1px solid #333d4d; font-size: .85rem; }
 nav a:first-child { margin-right: auto; font-size: 1.3rem; font-weight: 750; color: #f2f5f8; text-decoration: none; }
+.languages { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .75rem; font: .9rem system-ui, sans-serif; }
+.languages a { padding: .5rem; }
+.languages [aria-current] { color: #f2f5f8; text-decoration: none; font-weight: bold; }
+body { overflow-wrap: anywhere; }
 a, output { color: #4de0aa; text-underline-offset: .2em; }
 a:hover { color: white; }
 :focus-visible { outline: 2px solid #4de0aa; outline-offset: 4px; }

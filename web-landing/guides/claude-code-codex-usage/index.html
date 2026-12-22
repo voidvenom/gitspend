@@ -7,7 +7,7 @@
   <meta name="description" content="Compare local token usage across repositories, separate cached input from new tokens and find out why a project costs more than its token count suggests.">
   <link rel="canonical" href="https://gitspend.dev/guides/claude-code-codex-usage/">
   <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="../guide.css">
+  <link rel="stylesheet" href="/guides/guide.css?v=43c90b247563">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Claude Code &amp; Codex Token Usage by Project | gitspend">
   <meta property="og:description" content="Compare local token usage across repositories, separate cached input from new tokens and find out why a project costs more than its token count suggests.">
@@ -30,9 +30,20 @@
   "image": "https://gitspend.dev/og-image.png"
 }
   </script>
+  <link rel="alternate" hreflang="en" href="https://gitspend.dev/guides/claude-code-codex-usage/">
+  <link rel="alternate" hreflang="zh" href="https://gitspend.dev/zh/guides/claude-code-codex-usage/">
+  <link rel="alternate" hreflang="tr" href="https://gitspend.dev/tr/guides/claude-code-codex-usage/">
+  <link rel="alternate" hreflang="de" href="https://gitspend.dev/de/guides/claude-code-codex-usage/">
+  <link rel="alternate" hreflang="fr" href="https://gitspend.dev/fr/guides/claude-code-codex-usage/">
+  <link rel="alternate" hreflang="x-default" href="https://gitspend.dev/guides/claude-code-codex-usage/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:title" content="Claude Code &amp; Codex Token Usage by Project | gitspend">
+  <meta name="twitter:description" content="Compare local token usage across repositories, separate cached input from new tokens and find out why a project costs more than its token count suggests.">
+  <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
 </head>
 <body>
-  <nav aria-label="Main"><a href="/">gitspend</a><a href="/demo/">Try the demo</a><a href="/#install">Install CLI</a></nav>
+  <nav aria-label="Primary navigation"><a href="/">gitspend</a><a href="/demo/">Try the demo</a><a href="/#install">Install CLI</a></nav>
+  <div class="languages" role="group" aria-label="Language"><a href="/guides/claude-code-codex-usage/" hreflang="en" lang="en" aria-current="page">EN</a><a href="/zh/guides/claude-code-codex-usage/" hreflang="zh" lang="zh">中文</a><a href="/tr/guides/claude-code-codex-usage/" hreflang="tr" lang="tr">TR</a><a href="/de/guides/claude-code-codex-usage/" hreflang="de" lang="de">DE</a><a href="/fr/guides/claude-code-codex-usage/" hreflang="fr" lang="fr">FR</a></div>
   <main>
     <article>
       <header><a href="/#guides">Practical guides</a><h1>How to track Claude Code and Codex token usage by project</h1></header>
@@ -53,7 +64,7 @@ gitspend scan --days 30 --agent claude,codex --repo payments</code></pre>
       <p>For a daily usage report, try <a href="https://ccusage.com/">ccusage</a>. For a terminal overview across many agents, see <a href="https://github.com/junhoyeo/tokscale">Tokscale</a>. For live session warnings, see <a href="https://github.com/Maciek-roboblog/Claude-Code-Usage-Monitor">Claude Code Usage Monitor</a>.</p>
       <p>When the next question is which feature consumed the budget, open the repository and compare the branch with its base. Keep that estimate separate from the project total: the same session can appear in both reports.</p>
     </article>
-    <footer>Read next: <a href="../ai-cost-per-pull-request/">AI Cost per Pull Request Calculator</a></footer>
+    <footer>Read next: <a href="/guides/ai-cost-per-pull-request/">AI Cost per Pull Request Calculator</a></footer>
   </main>
 </body>
 </html>

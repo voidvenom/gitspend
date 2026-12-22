@@ -1,7 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://gitspend.dev/</loc></url>
   <url><loc>https://gitspend.dev/demo/</loc></url>
-  <url><loc>https://gitspend.dev/guides/claude-code-codex-usage/</loc></url>
   <url><loc>https://gitspend.dev/guides/ai-cost-per-pull-request/</loc></url>
+  <url><loc>https://gitspend.dev/guides/claude-code-codex-usage/</loc></url>
+  <url><loc>https://gitspend.dev/</loc></url>
+  <url><loc>https://gitspend.dev/zh/demo/</loc></url>
+  <url><loc>https://gitspend.dev/zh/guides/ai-cost-per-pull-request/</loc></url>
+  <url><loc>https://gitspend.dev/zh/guides/claude-code-codex-usage/</loc></url>
+  <url><loc>https://gitspend.dev/zh/</loc></url>
+  <url><loc>https://gitspend.dev/tr/demo/</loc></url>
+  <url><loc>https://gitspend.dev/tr/guides/ai-cost-per-pull-request/</loc></url>
+  <url><loc>https://gitspend.dev/tr/guides/claude-code-codex-usage/</loc></url>
+  <url><loc>https://gitspend.dev/tr/</loc></url>
+  <url><loc>https://gitspend.dev/de/demo/</loc></url>
+  <url><loc>https://gitspend.dev/de/guides/ai-cost-per-pull-request/</loc></url>
+  <url><loc>https://gitspend.dev/de/guides/claude-code-codex-usage/</loc></url>
+  <url><loc>https://gitspend.dev/de/</loc></url>
+  <url><loc>https://gitspend.dev/fr/demo/</loc></url>
+  <url><loc>https://gitspend.dev/fr/guides/ai-cost-per-pull-request/</loc></url>
+  <url><loc>https://gitspend.dev/fr/guides/claude-code-codex-usage/</loc></url>
+  <url><loc>https://gitspend.dev/fr/</loc></url>
 </urlset>

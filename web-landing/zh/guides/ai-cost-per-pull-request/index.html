@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>单个拉取请求的 AI 费用计算器 | gitspend</title>
+  <meta name="description" content="根据 Git 差异计算每 100 行变更的 AI 费用。先试算示例，再用 Claude Code 和 Codex 的会话记录在本地生成 PR 报告。">
+  <link rel="canonical" href="https://gitspend.dev/zh/guides/ai-cost-per-pull-request/">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/guides/guide.css?v=43c90b247563">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="单个拉取请求的 AI 费用计算器 | gitspend">
+  <meta property="og:description" content="根据 Git 差异计算每 100 行变更的 AI 费用。先试算示例，再用 Claude Code 和 Codex 的会话记录在本地生成 PR 报告。">
+  <meta property="og:url" content="https://gitspend.dev/zh/guides/ai-cost-per-pull-request/">
+  <meta property="og:image" content="https://gitspend.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "这个拉取请求花了多少 AI 编程费？",
+  "description": "根据 Git 差异计算每 100 行变更的 AI 费用。先试算示例，再用 Claude Code 和 Codex 的会话记录在本地生成 PR 报告。",
+  "mainEntityOfPage": "https://gitspend.dev/zh/guides/ai-cost-per-pull-request/",
+  "inLanguage": "zh",
+  "author": {
+    "@type": "Organization",
+    "name": "gitspend",
+    "url": "https://gitspend.dev/"
+  },
+  "image": "https://gitspend.dev/og-image.png"
+}
+  </script>
+  <link rel="alternate" hreflang="en" href="https://gitspend.dev/guides/ai-cost-per-pull-request/">
+  <link rel="alternate" hreflang="zh" href="https://gitspend.dev/zh/guides/ai-cost-per-pull-request/">
+  <link rel="alternate" hreflang="tr" href="https://gitspend.dev/tr/guides/ai-cost-per-pull-request/">
+  <link rel="alternate" hreflang="de" href="https://gitspend.dev/de/guides/ai-cost-per-pull-request/">
+  <link rel="alternate" hreflang="fr" href="https://gitspend.dev/fr/guides/ai-cost-per-pull-request/">
+  <link rel="alternate" hreflang="x-default" href="https://gitspend.dev/guides/ai-cost-per-pull-request/">
+  <meta property="og:locale" content="zh_CN">
+  <meta name="twitter:title" content="单个拉取请求的 AI 费用计算器 | gitspend">
+  <meta name="twitter:description" content="根据 Git 差异计算每 100 行变更的 AI 费用。先试算示例，再用 Claude Code 和 Codex 的会话记录在本地生成 PR 报告。">
+  <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+</head>
+<body>
+  <nav aria-label="主导航"><a href="/zh/">gitspend</a><a href="/zh/demo/">试用演示</a><a href="/zh/#install">安装 CLI</a></nav>
+  <div class="languages" role="group" aria-label="语言"><a href="/guides/ai-cost-per-pull-request/" hreflang="en" lang="en">EN</a><a href="/zh/guides/ai-cost-per-pull-request/" hreflang="zh" lang="zh" aria-current="page">中文</a><a href="/tr/guides/ai-cost-per-pull-request/" hreflang="tr" lang="tr">TR</a><a href="/de/guides/ai-cost-per-pull-request/" hreflang="de" lang="de">DE</a><a href="/fr/guides/ai-cost-per-pull-request/" hreflang="fr" lang="fr">FR</a></div>
+  <main>
+    <article>
+      <header><a href="/zh/#guides">实用指南</a><h1>这个拉取请求花了多少 AI 编程费？</h1></header>
+      <p>用该分支的预估费用除以新增行数与删除行数之和，再乘以 100。生成费用报告和查看差异时，请使用同一个基准分支。</p>
+      <form id="calculator" aria-labelledby="calc-title" data-invalid="请输入非负的费用，新增和删除行数均须为非负整数。" data-empty="没有变更行。只需报告总费用。" data-overflow="费用数值过大，无法计算。" data-rate="{cost} / 100 行变更">
+      <h2 id="calc-title">每 100 行变更的 AI 费用</h2>
+      <div class="fields">
+      <label>PR 总费用（美元）<input type="number" id="spend" value="20" min="0" step="any" required></label>
+      <label>新增行数<input type="number" id="added" value="180" min="0" required></label>
+      <label>删除行数<input type="number" id="deleted" value="70" min="0" required></label>
+      </div>
+      <output for="spend added deleted" aria-live="polite">$8.00 / 100 行变更</output>
+      <button type="reset">重置示例</button>
+      </form>
+      <noscript>交互式计算需要启用 JavaScript。你也可以用下方公式手动计算。</noscript>
+      <script src="/guides/ai-cost-per-pull-request/calculator.js?v=73a18482e0a6" defer></script>
+      <p>示例：两次会话的费用分别为 $12.50 和 $7.50。差异显示新增了 180 行，删除了 70 行。虽然文件只净增了 110 行，但变更行数为 250 行。</p>
+      <pre><code>($12.50 + $7.50) × 100 / 250 = $8.00</code></pre>
+      <h2>从 Git 和本地日志获取数据</h2>
+      <p>请先 <a href="/zh/#install">安装 gitspend Core</a>，再切换到功能分支。将 <code>main</code> 替换为该 PR 基准分支的最新引用。</p>
+      <pre><code>git diff --shortstat main...HEAD
+gitspend pr --base main --markdown</code></pre>
+      <p>第一条命令显示自两个分支的最近共同祖先以来的变更。第二条命令根据匹配的本地会话生成 Markdown 报告。分享前请检查报告，仓库名和分支名可能包含敏感信息。</p>
+      <h2>报告看起来不对怎么办？</h2>
+      <p><strong>没有匹配的会话：</strong> 请确认你在这台机器上运行过智能体、分支名一致，且工作时间在报告涵盖的时段内。本地扫描无法读取队友在另一台电脑上的日志。</p>
+      <p><strong>变更行数为零：</strong> 只报告总费用即可。调研、调试或后来撤销的改动都可能消耗 token，却不留下任何差异。请先用 <code>gitspend waste --days 30</code> 查看重试情况，再判断这次会话是否浪费了资源。</p>
+      <p><strong>每百行费用低得反常：</strong> 自动生成的锁文件可能占了变更总行数的大半。请比较同类变更。修复安全问题的一行代码，价值可能远高于大规模的机械式重构。</p>
+      <h2>用本地报告还是团队追踪？</h2>
+      <p>如果工作记录已保存在你的机器上，先看本地报告。若要让团队共同追踪代码托管平台上的拉取请求，可以比较 <a href="https://docs.langchain.com/langsmith/coding-agents">LangSmith</a> 和 <a href="https://langwatch.ai/docs/coding-agents/measure-pull-requests">LangWatch</a>的配置方式。连接私有仓库前，请先确认各项集成会收集哪些数据。</p>
+    </article>
+    <footer>继续阅读： <a href="/zh/guides/claude-code-codex-usage/">按项目查看 Claude Code 和 Codex 的 token 用量</a></footer>
+  </main>
+</body>
+</html>

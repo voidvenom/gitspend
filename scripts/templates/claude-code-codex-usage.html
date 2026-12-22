@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Claude Code &amp; Codex Token Usage by Project | gitspend</title>
+  <meta name="description" content="Compare local token usage across repositories, separate cached input from new tokens and find out why a project costs more than its token count suggests.">
+  <link rel="canonical" href="https://gitspend.dev/guides/claude-code-codex-usage/">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="../guide.css">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Claude Code &amp; Codex Token Usage by Project | gitspend">
+  <meta property="og:description" content="Compare local token usage across repositories, separate cached input from new tokens and find out why a project costs more than its token count suggests.">
+  <meta property="og:url" content="https://gitspend.dev/guides/claude-code-codex-usage/">
+  <meta property="og:image" content="https://gitspend.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "How to track Claude Code and Codex token usage by project",
+  "description": "Compare local token usage across repositories, separate cached input from new tokens and find out why a project costs more than its token count suggests.",
+  "mainEntityOfPage": "https://gitspend.dev/guides/claude-code-codex-usage/",
+  "inLanguage": "en",
+  "author": {
+    "@type": "Organization",
+    "name": "gitspend",
+    "url": "https://gitspend.dev/"
+  },
+  "image": "https://gitspend.dev/og-image.png"
+}
+  </script>
+</head>
+<body>
+  <nav aria-label="Main"><a href="/">gitspend</a><a href="/demo/">Try the demo</a><a href="/#install">Install CLI</a></nav>
+  <main>
+    <article>
+      <header><a href="/#guides">Practical guides</a><h1>How to track Claude Code and Codex token usage by project</h1></header>
+      <p>Start with a repository report. A daily total tells you when usage grew. Grouping the same sessions by repository tells you where to look first.</p>
+      <h2>Compare the last 30 days</h2>
+      <p><a href="/#install">Install gitspend Core</a> on the machine where you run the agents. No provider API key is needed for a local scan.</p>
+      <pre><code>gitspend repos --days 30
+gitspend scan --days 30 --agent claude,codex --repo payments</code></pre>
+      <p>Replace <code>payments</code> with a repository from the first report. The first command includes all supported agents. The second limits the scan to Claude Code and Codex CLI, so the two totals can differ if you also use OpenCode or Gemini CLI.</p>
+      <h2>Why can fewer tokens cost more?</h2>
+      <p>Compare two example sessions on the same model with equal output. The provider includes cached input in its input total in this example.</p>
+      <table><caption>Example input tokens</caption><thead><tr><th>Session</th><th>Total</th><th>Cached</th><th>New</th></tr></thead><tbody><tr><th>A</th><td>100,000</td><td>90,000</td><td>10,000</td></tr><tr><th>B</th><td>40,000</td><td>5,000</td><td>35,000</td></tr></tbody></table>
+      <p>At illustrative rates of $3 per million new tokens and $0.30 per million cached tokens, A costs $0.057 for input. B costs $0.1065. B uses fewer tokens but sends 3.5 times as much fresh input.</p>
+      <p>For Codex, gitspend subtracts cached input from the input total before pricing the two categories. Adding cumulative snapshots together would also inflate the result. For Claude Code, gitspend uses recorded cost snapshots where available and deduplicates streamed usage.</p>
+      <h2>Check estimates against your bill</h2>
+      <p>Look for <strong>Unpriced Models</strong> in the scan. A missing rate contributes zero to the estimate, which does not establish that the model is free. Recorded cost takes priority over catalog estimates. A flat subscription can have a different price from the equivalent API usage. See <a href="https://code.claude.com/docs/en/costs">Claude Code’s cost documentation</a>.</p>
+      <h2>Which tracker fits your workflow?</h2>
+      <p>For a daily usage report, try <a href="https://ccusage.com/">ccusage</a>. For a terminal overview across many agents, see <a href="https://github.com/junhoyeo/tokscale">Tokscale</a>. For live session warnings, see <a href="https://github.com/Maciek-roboblog/Claude-Code-Usage-Monitor">Claude Code Usage Monitor</a>.</p>
+      <p>When the next question is which feature consumed the budget, open the repository and compare the branch with its base. Keep that estimate separate from the project total: the same session can appear in both reports.</p>
+    </article>
+    <footer>Read next: <a href="../ai-cost-per-pull-request/">AI Cost per Pull Request Calculator</a></footer>
+  </main>
+</body>
+</html>

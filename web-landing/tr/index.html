@@ -1,0 +1,2488 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title data-i18n="meta.title">Claude Code ve Codex Maliyet Takibi: Git ve PR | gitspend</title>
+  <meta name="description" content="Claude Code, Codex CLI, OpenCode ve Gemini CLI token kullanımını proje bazında takip et. Ücretsiz CLI ile PR maliyetini hesapla, pahalı tekrarları bul." data-i18n-attr="content:meta.description" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="https://gitspend.dev/tr/" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="gitspend" />
+  <meta property="og:title" content="Claude Code ve Codex Maliyet Takibi: Git ve PR | gitspend" data-i18n-attr="content:meta.title" />
+  <meta property="og:description" content="Claude Code, Codex CLI, OpenCode ve Gemini CLI token kullanımını proje bazında takip et. Ücretsiz CLI ile PR maliyetini hesapla, pahalı tekrarları bul." data-i18n-attr="content:meta.description" />
+  <meta property="og:url" content="https://gitspend.dev/tr/" />
+  <meta property="og:image" content="https://gitspend.dev/og-image.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="147 oturumluk gitspend raporu: $355.78 harcama, $95.81 işaretli israf, 100 değişen satır başına $0.62." data-i18n-attr="content:meta.ogAlt" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Claude Code ve Codex Maliyet Takibi: Git ve PR | gitspend" data-i18n-attr="content:meta.title" />
+  <meta name="twitter:description" content="Claude Code, Codex CLI, OpenCode ve Gemini CLI token kullanımını proje bazında takip et. Ücretsiz CLI ile PR maliyetini hesapla, pahalı tekrarları bul." data-i18n-attr="content:meta.description" />
+  <meta name="twitter:image" content="https://gitspend.dev/og-image.png" />
+  <meta name="twitter:image:alt" content="147 oturumluk gitspend raporu: $355.78 harcama, $95.81 işaretli israf, 100 değişen satır başına $0.62." data-i18n-attr="content:meta.ogAlt" />
+
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32" />
+  <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preload" as="style" id="google-fonts-preload" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=JetBrains+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600&display=swap" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=JetBrains+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600&display=swap" /></noscript>
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://gitspend.dev/#website",
+      "url": "https://gitspend.dev/",
+      "name": "gitspend",
+      "inLanguage": [
+        "en",
+        "zh",
+        "tr",
+        "de",
+        "fr"
+      ],
+      "about": {
+        "@id": "https://gitspend.dev/#software"
+      }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://gitspend.dev/tr/#software",
+      "name": "gitspend",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Linux, macOS, Windows",
+      "featureList": [
+        "Claude Code ve Codex token kullanımını projeye göre izle",
+        "Pull request başına yapay zekâ maliyetini hesapla",
+        "İsraf dedektörleri"
+      ],
+      "softwareVersion": "0.4.0",
+      "license": "https://opensource.org/licenses/MIT",
+      "url": "https://gitspend.dev/tr/",
+      "image": "https://gitspend.dev/og-image.png",
+      "sameAs": "https://github.com/voidvenom/gitspend",
+      "downloadUrl": "https://github.com/voidvenom/gitspend/releases/tag/v0.4.0",
+      "description": "Claude Code, Codex CLI, OpenCode ve Gemini CLI token kullanımını proje bazında takip et. Ücretsiz CLI ile PR maliyetini hesapla, pahalı tekrarları bul.",
+      "offers": [
+        {
+          "@type": "Offer",
+          "name": "Core (MIT)",
+          "price": "0",
+          "priceCurrency": "USD",
+          "description": "Free local CLI for Claude Code, Codex CLI, OpenCode, and Gemini CLI. Includes PR cost attribution, waste rules, TUI, and localhost web UI."
+        },
+        {
+          "@type": "Offer",
+          "name": "Pro (One-Time)",
+          "price": "29",
+          "priceCurrency": "USD",
+          "description": "One-time license for up to 5 machines with final CSV, Markdown, and HTML exports, exit-2 CI guard enforcement, and Claude Code PreToolUse hook."
+        },
+        {
+          "@type": "Offer",
+          "name": "Pro (Monthly)",
+          "price": "9",
+          "priceCurrency": "USD",
+          "priceSpecification": {
+            "@type": "UnitPriceSpecification",
+            "price": "9",
+            "priceCurrency": "USD",
+            "unitCode": "MON"
+          },
+          "description": "Monthly license for up to 5 machines with final CSV, Markdown, and HTML exports, exit-2 CI guard enforcement, and Claude Code PreToolUse hook."
+        }
+      ],
+      "inLanguage": "tr"
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://gitspend.dev/tr/#product-demo",
+      "name": "gitspend 30 saniyelik ürün tanıtımı",
+      "description": "Sentetik verilerle 30 saniyelik sessiz tanıtım: gitspend scan, waste, pr ve guard CLI çıktıları, filtreli ve israf sinyalli yerel web paneli ve 5 dilli arayüz.",
+      "thumbnailUrl": "https://gitspend.dev/gitspend-demo.png",
+      "contentUrl": "https://gitspend.dev/gitspend-demo.mp4",
+      "uploadDate": "2026-12-22",
+      "duration": "PT30S",
+      "about": {
+        "@id": "https://gitspend.dev/tr/#software"
+      },
+      "inLanguage": "tr"
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://gitspend.dev/tr/#faq",
+      "isPartOf": {
+        "@id": "https://gitspend.dev/#website"
+      },
+      "about": {
+        "@id": "https://gitspend.dev/#software"
+      },
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Tek bir pull request maliyetini nasıl ölçerim?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "İlgili dala geçip gitspend pr --base main --markdown komutunu çalıştırın. Eşleşen yerel oturumları Git diff ile toplar; toplam harcama, israf ve $/100 LOC değerlerini yazdırır."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Sabit ücretli Claude Max veya ChatGPT Pro planlarında ne olur?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "gitspend, herkese açık model ücretleriyle API eşdeğeri maliyet hesaplar. Önbellek isabet oranını, israf döngülerini ve en çok tüketim yapan depoları yine görebilirsiniz."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Core ile Pro arasındaki fark nedir?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Core; tarama, PR eşleştirmesi, israf kuralları, TUI, localhost web arayüzü, guard --dry-run ve filigranlı HTML önizlemeleri içerir. Pro; en fazla 5 makinede nihai CSV, Markdown ve HTML dışa aktarım, çıkış-2 guard denetimi ve Claude Code kancasını açar."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "İade politikası nedir?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Anahtar oluşturulduktan sonra satışlar kesindir. Önce kendi yerel günlüklerinizde Core'u deneyin. Mükerrer çekim veya fatura hataları için support@gitspend.dev adresine yazın."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "gitspend istemleri veya kodu yükler mi?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Hayır. Ayrıştırıcılar yalnızca zaman damgası, dosya yolu, dal adı, model kimliği, token ve maliyet sayacı, diff satır sayısı ve hata sayısını tutar. OpenCode salt okunur açılır ve gitspend serve yalnızca 127.0.0.1 adresine bağlanır."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Token'ları çift saymaktan nasıl kaçınır?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Claude Code, cost-state anlık görüntülerini ve sonrasındaki farkları kullanır veya akış satırlarını message.id ile tekilleştirir. Codex CLI, kümülatif total_token_usage maksimumunu alır ve cached_input_tokens değerini çıkarır."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Lisans etkinleştirme nasıl çalışır?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "gitspend license activate komutunu çalıştırıp gizli isteme Polar anahtarınızı yapıştırın. ~/.config/gitspend/license.json konumuna imzalı bir Ed25519 sertifikası kaydedilir. Aylık planlarda yenileme sonrası aynı makinede yeniden çalıştırmak ek yuva tüketmeden sertifikayı yeniler."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "license activate komutu neden yok?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "gitspend version komutunu çalıştırın. v0.4.0 veya üzerine yükseltin ve yeni ikili dosyanın PATH içinde ilk sırada olduğundan emin olun."
+          }
+        }
+      ],
+      "inLanguage": "tr"
+    }
+  ]
+}
+  </script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0B0D10;
+      --surface-1: #11151B;
+      --surface-2: #171C24;
+      --surface-3: #1E2530;
+      --border: #232A35;
+      --border-strong: #333D4D;
+      --text: #F2F5F8;
+      --text-2: #C4CCD8;
+      --muted: #919CAB;
+      --emerald: #34D399;
+      --emerald-hover: #4DE0AA;
+      --emerald-dim: rgba(52, 211, 153, 0.12);
+      --emerald-border: rgba(52, 211, 153, 0.36);
+      --emerald-ink: #042814;
+      --amber: #FBBF24;
+      --amber-dim: rgba(251, 191, 36, 0.13);
+      --amber-border: rgba(251, 191, 36, 0.34);
+      --orange: #F97316;
+      --red: #FCA5A5;
+      --red-solid: #EF4444;
+      --red-dim: rgba(239, 68, 68, 0.14);
+      --red-border: rgba(248, 113, 113, 0.38);
+      --sky: #7DD3FC;
+      --font-display: "Bricolage Grotesque", "Public Sans", "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      --font-sans: "Public Sans", "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 14px;
+      --radius-pill: 999px;
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.58;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow-x: clip;
+    }
+
+    main:focus { outline: none; }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+    }
+
+    p code, li code, td code, details code {
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      color: var(--text);
+    }
+
+    ::selection {
+      background: rgba(52, 211, 153, 0.28);
+      color: var(--text);
+    }
+
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: 6px;
+      border: 2px solid var(--bg);
+    }
+
+    a {
+      color: var(--text);
+      text-underline-offset: 3px;
+      text-decoration-color: var(--border-strong);
+      transition: color 150ms var(--ease-out), text-decoration-color 150ms var(--ease-out);
+    }
+    a:hover {
+      color: var(--emerald);
+      text-decoration-color: var(--emerald);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--emerald);
+      outline-offset: 2px;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 12px;
+      z-index: 100;
+      background: var(--emerald);
+      color: var(--emerald-ink);
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .skip-link:focus { left: 16px; color: var(--emerald-ink); text-decoration: none; }
+    .skip-link:hover { background: var(--emerald-hover); color: var(--emerald-ink); text-decoration: none; }
+
+    .container {
+      width: 100%;
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+      font-family: var(--font-mono);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .full-width { width: 100%; }
+
+    .honeypot {
+      position: absolute;
+      left: -9999px;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .grid-cell,
+    .hero-top > *,
+    .example-sides > *,
+    .proof-grid > *,
+    .split-deep > *,
+    .pricing-grid > *,
+    .install-split > *,
+    .faq-grid > *,
+    .cmd-strip > * {
+      min-width: 0;
+    }
+
+    /* Header & navigation */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(11, 13, 16, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 64px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      text-decoration: none;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.22rem;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+    .brand:hover { color: var(--text); }
+
+    .brand-ver {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--muted);
+      padding-left: 2px;
+      white-space: nowrap;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: clamp(10px, 1.3vw, 18px);
+      min-width: 0;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: clamp(12px, 1.4vw, 20px);
+    }
+
+    .nav-links a {
+      font-size: 0.9rem;
+      color: var(--text-2);
+      text-decoration: none;
+      font-weight: 500;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .nav-links a:hover { color: var(--text); }
+
+    .nav-links .nav-cta {
+      display: inline-flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 6px 13px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 600;
+      transition: border-color 140ms var(--ease-out), color 140ms var(--ease-out);
+    }
+    .nav-links .nav-cta:hover {
+      border-color: var(--emerald);
+      color: var(--emerald);
+    }
+
+    .nav-utils {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .menu-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 36px;
+      padding: 0;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-1);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .menu-btn:hover {
+      border-color: var(--emerald);
+      color: var(--emerald);
+    }
+    .menu-btn .icon-close { display: none; }
+    .site-header.is-drawer-open .menu-btn .icon-menu { display: none; }
+    .site-header.is-drawer-open .menu-btn .icon-close { display: block; }
+
+    /* Top-right language switcher */
+    .lang-switcher {
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .lang-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-1);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 140ms var(--ease-out), color 140ms var(--ease-out);
+    }
+    .lang-trigger:hover {
+      border-color: var(--emerald);
+      color: var(--emerald);
+    }
+    .lang-chev {
+      transition: transform 140ms var(--ease-out);
+    }
+    .lang-trigger[aria-expanded="true"] .lang-chev {
+      transform: rotate(180deg);
+    }
+
+    .lang-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      z-index: 70;
+      min-width: 164px;
+      margin: 0;
+      padding: 5px;
+      list-style: none;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
+    }
+    .lang-menu[hidden] { display: none; }
+
+    .lang-menu [role="option"] {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.86rem;
+      color: var(--text-2);
+      white-space: nowrap;
+    }
+    .lang-menu [role="option"]:hover,
+    .lang-menu [role="option"]:focus {
+      background: var(--surface-3);
+      color: var(--text);
+      outline: none;
+    }
+    .lang-menu [role="option"][aria-selected="true"] {
+      color: var(--emerald);
+      font-weight: 600;
+    }
+    .lang-menu [role="option"][aria-selected="true"]::after {
+      content: "";
+      margin-left: auto;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--emerald);
+    }
+    .lang-opt-short {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      min-width: 28px;
+      color: var(--muted);
+    }
+    .lang-menu [role="option"][aria-selected="true"] .lang-opt-short {
+      color: var(--emerald);
+    }
+
+    /* Mobile drawer */
+    .nav-drawer {
+      border-top: 1px solid var(--border);
+      background: var(--surface-1);
+      padding: 12px 16px 18px;
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45);
+    }
+    .nav-drawer[hidden] { display: none; }
+    .nav-drawer-list {
+      display: grid;
+      gap: 4px;
+    }
+    .nav-drawer a {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      text-decoration: none;
+      color: var(--text-2);
+      font-size: 0.96rem;
+      font-weight: 500;
+    }
+    .nav-drawer a:hover {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+    .nav-drawer .drawer-cta {
+      margin-top: 8px;
+      justify-content: center;
+      background: var(--emerald);
+      color: var(--emerald-ink);
+      font-weight: 600;
+    }
+    .nav-drawer .drawer-cta:hover {
+      background: var(--emerald-hover);
+      color: var(--emerald-ink);
+    }
+
+    /* Typography */
+    h1, h2, h3 {
+      font-family: var(--font-display);
+      letter-spacing: -0.025em;
+      color: var(--text);
+      margin: 0;
+      text-wrap: balance;
+    }
+
+    h1 {
+      font-size: clamp(2.15rem, 4.2vw, 3.35rem);
+      line-height: 1.06;
+      font-weight: 700;
+      max-width: 15ch;
+    }
+    html[lang="zh"] h1 {
+      max-width: 18ch;
+      text-wrap: auto;
+      line-height: 1.18;
+    }
+
+    h2 {
+      font-size: clamp(1.65rem, 2.9vw, 2.2rem);
+      line-height: 1.14;
+      font-weight: 700;
+    }
+
+    h3 {
+      font-size: 1.1rem;
+      line-height: 1.28;
+      font-weight: 600;
+    }
+
+    .lead {
+      font-size: clamp(1rem, 1.3vw, 1.1rem);
+      color: var(--text-2);
+      max-width: 52ch;
+      margin: 16px 0 0;
+      line-height: 1.6;
+    }
+
+    .section { padding: 76px 0 0; }
+    .section-tight { padding: 48px 0 0; }
+
+    section[id], div[id="checkout-pro"], article[id] {
+      scroll-margin-top: 80px;
+    }
+
+    .section-head { margin-bottom: 24px; max-width: 66ch; }
+    .section-sub {
+      color: var(--muted);
+      margin: 8px 0 0;
+      font-size: 0.96rem;
+      max-width: 60ch;
+    }
+
+    /* Buttons & copy rows */
+    .btn-primary, .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: 9px;
+      font-weight: 600;
+      font-size: 0.94rem;
+      text-decoration: none;
+      text-align: center;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), color 140ms var(--ease-out);
+    }
+    .btn-primary {
+      background: var(--emerald);
+      color: var(--emerald-ink);
+      border: 1px solid var(--emerald);
+    }
+    .btn-primary:hover {
+      background: var(--emerald-hover);
+      color: var(--emerald-ink);
+    }
+    .btn-secondary {
+      background: var(--surface-1);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+    }
+    .btn-secondary:hover {
+      border-color: var(--text-2);
+      color: var(--text);
+    }
+    .btn-secondary:disabled,
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .copy-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface-1);
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 7px 8px 7px 12px;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .copy-row code {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text);
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: none;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+    .copy-row code::-webkit-scrollbar { display: none; }
+    .copy-row code::before {
+      content: "$ ";
+      color: var(--emerald);
+      user-select: none;
+    }
+
+    .copy-btn {
+      flex-shrink: 0;
+      min-height: 30px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text-2);
+      font-family: var(--font-sans);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 140ms var(--ease-out), color 140ms var(--ease-out);
+    }
+    .copy-btn:hover,
+    .copy-btn.is-copied {
+      border-color: var(--emerald);
+      color: var(--emerald);
+    }
+
+    .microcopy {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin: 10px 0 0;
+      line-height: 1.5;
+    }
+
+    /* Hero */
+    .hero { padding: 48px 0 0; }
+
+    .hero-top {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.02fr);
+      gap: 32px;
+      align-items: center;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .hero-install {
+      margin-top: 14px;
+      max-width: 100%;
+    }
+    .hero-install .copy-row {
+      gap: 8px;
+      padding: 7px 7px 7px 11px;
+    }
+    .hero-install .copy-row code {
+      font-size: 0.72rem;
+    }
+
+    .spec-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      margin: 14px 0 0;
+      padding: 0;
+      list-style: none;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .spec-facts {
+      margin: 6px 0 0;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .spec-strip li {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .spec-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--emerald);
+      flex-shrink: 0;
+    }
+
+    /* Video showcase (16:9) */
+    .walkthrough { margin: 0; }
+
+    .video-frame {
+      position: relative;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: 0 0 0 1px var(--border-strong);
+      aspect-ratio: 16 / 9;
+    }
+    .video-frame video {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .video-frame video:focus-visible {
+      outline: 2px solid var(--emerald);
+      outline-offset: -2px;
+    }
+
+    .video-play-btn {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      padding: 0;
+      background: rgba(7, 9, 12, 0.16);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: background-color 180ms var(--ease-out);
+    }
+    .video-play-btn[hidden] { display: none; }
+    .video-play-btn:hover { background: rgba(7, 9, 12, 0.3); }
+
+    .video-play-badge {
+      display: grid;
+      place-items: center;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: rgba(11, 13, 16, 0.88);
+      backdrop-filter: blur(6px);
+      border: 1.5px solid var(--emerald);
+      color: var(--emerald);
+      transition: transform 180ms var(--ease-out), background-color 180ms var(--ease-out), color 180ms var(--ease-out);
+    }
+    .video-play-badge svg { margin-left: 2px; }
+    .video-play-btn:hover .video-play-badge {
+      transform: scale(1.06);
+      background: var(--emerald);
+      color: var(--emerald-ink);
+    }
+
+    .walkthrough figcaption {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .demo-toggle {
+      padding: 2px 0;
+      border: 0;
+      background: none;
+      color: var(--emerald);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+    .demo-toggle[hidden] { display: none; }
+
+    /* Sample PR: Core vs Pro */
+    .plan-example {
+      margin-top: 44px;
+      border-block: 1px solid var(--border);
+      padding: 24px 0;
+    }
+
+    .example-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px 18px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .example-head h2 {
+      font-size: 1.42rem;
+      letter-spacing: -0.015em;
+    }
+    .example-head code {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .example-sides {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .example-side { padding-right: 32px; }
+    .example-side + .example-side {
+      padding: 0 0 0 32px;
+      border-left: 1px solid var(--border);
+    }
+    .example-side h3 {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 1.15rem;
+    }
+    .example-side h3 small {
+      font: 500 0.84rem var(--font-mono);
+      color: var(--muted);
+      letter-spacing: normal;
+    }
+    .example-side-pro h3,
+    .example-side-pro output {
+      color: var(--emerald);
+    }
+    .example-side p {
+      margin: 8px 0 0;
+      color: var(--text-2);
+      font-size: 0.92rem;
+    }
+
+    .example-result {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+      min-height: 40px;
+      font-size: 0.92rem;
+      color: var(--text-2);
+    }
+    .example-result strong,
+    .example-result output {
+      font: 600 1.55rem var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+    .example-side-pro .example-result output { color: var(--emerald); }
+    .example-result label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .example-result select {
+      padding: 5px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    /* CLI output deck */
+    .deck {
+      background: var(--surface-1);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .deck-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .deck-tabs {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .deck-tab {
+      min-height: 34px;
+      padding: 5px 11px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out), border-color 140ms var(--ease-out);
+    }
+    .deck-tab:hover { color: var(--text); background: var(--surface-3); }
+    .deck-tab[aria-selected="true"] {
+      background: var(--bg);
+      color: var(--emerald);
+      border-color: var(--emerald-border);
+    }
+
+    .deck-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .deck-meta a {
+      color: var(--emerald);
+      font-weight: 500;
+      text-decoration: none;
+    }
+    .deck-meta a:hover { text-decoration: underline; }
+
+    .deck-panel {
+      padding: 18px 20px 20px;
+      background: #0C0F14;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      line-height: 1.56;
+      overflow-x: auto;
+    }
+    .deck-panel[hidden] { display: none; }
+
+    .term-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .term-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .term-cmd { color: var(--emerald); }
+    .term-dim { color: var(--muted); }
+    .term-bright { color: var(--text); font-weight: 600; }
+    .term-amber { color: var(--amber); }
+    .term-red { color: var(--red); }
+    .term-sky { color: var(--sky); }
+
+    .term-pre {
+      margin: 0;
+      white-space: pre;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--text-2);
+    }
+
+    .pr-preview-card {
+      font-family: var(--font-sans);
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      color: var(--text);
+      overflow-x: auto;
+    }
+    .pr-card-title {
+      margin: 0 0 12px;
+      font-family: var(--font-display);
+      font-size: 0.98rem;
+      font-weight: 600;
+    }
+
+    .mini-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      margin-bottom: 12px;
+    }
+    .mini-table th, .mini-table td {
+      text-align: left;
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .mini-table th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.78rem;
+    }
+    .mini-table td:first-child { font-weight: 600; color: var(--text); }
+    .pr-models {
+      margin: 0 0 10px;
+      font-size: 0.85rem;
+      color: var(--text-2);
+    }
+    .pr-alert {
+      font-size: 0.84rem;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--amber-dim);
+      border: 1px solid var(--amber-border);
+      color: var(--text);
+    }
+
+    .pill-sev {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+    .pill-high {
+      background: var(--red-dim);
+      color: var(--red);
+      border: 1px solid var(--red-border);
+    }
+    .pill-med {
+      background: var(--amber-dim);
+      color: var(--amber);
+      border: 1px solid var(--amber-border);
+    }
+
+    /* 30-day benchmark strip */
+    .proof-band {
+      margin-top: 20px;
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+    }
+
+    .proof-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .proof-lead { font-size: clamp(1.3rem, 2vw, 1.5rem); line-height: 1.2; }
+    .proof-note {
+      font-size: 0.92rem;
+      color: var(--text-2);
+      margin: 8px 0 0;
+    }
+
+    .stack-meter {
+      display: flex;
+      height: 12px;
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+      background: var(--surface-3);
+      margin-bottom: 12px;
+    }
+    .seg-unflagged { width: 73.1%; background: var(--emerald); }
+    .seg-zerodiff { width: 19.6%; background: var(--amber); }
+    .seg-compaction { width: 3.7%; background: var(--orange); }
+    .seg-errors { width: 3.6%; background: var(--red-solid); }
+
+    .meter-legend {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px 16px;
+      font-size: 0.82rem;
+      color: var(--text-2);
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .legend-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+    .swatch-emerald { background: var(--emerald); }
+    .swatch-amber { background: var(--amber); }
+    .swatch-orange { background: var(--orange); }
+    .swatch-red { background: var(--red-solid); }
+
+    /* Comparison table */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 8px 10px;
+    }
+    .compare-table thead th:first-child { border-top-left-radius: 8px; }
+    .compare-table thead th:last-child { border-top-right-radius: 8px; }
+
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.91rem;
+      min-width: 640px;
+    }
+    .compare-table th, .compare-table td {
+      padding: 13px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    .compare-table thead th {
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 0.92rem;
+      white-space: nowrap;
+    }
+    .compare-table th.col-gitspend,
+    .compare-table td.col-gitspend {
+      background: rgba(52, 211, 153, 0.05);
+    }
+    .compare-table tbody tr:last-child td { border-bottom: none; }
+    .compare-table tbody td:first-child { font-weight: 600; color: var(--text); }
+
+    .status-yes { color: var(--emerald); font-weight: 600; }
+    .status-no { color: var(--muted); }
+    .status-partial { color: var(--text-2); }
+
+    /* How it works (hairline-divided panels, no nested cards) */
+    .split-deep {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+    }
+
+    .spec-list {
+      list-style: none;
+      padding: 0;
+      margin: 14px 0 0;
+    }
+    .spec-list li {
+      padding: 12px 0;
+      border-top: 1px solid var(--border);
+    }
+    .spec-list li:last-child { padding-bottom: 0; }
+
+    .spec-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      margin-bottom: 4px;
+    }
+    .spec-row-desc {
+      margin: 0;
+      font-size: 0.89rem;
+      color: var(--text-2);
+      line-height: 1.52;
+    }
+
+    .cmd-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .cmd-tile {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+    .cmd-tile code {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--emerald);
+      margin-bottom: 4px;
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: none;
+    }
+    .cmd-tile code::-webkit-scrollbar { display: none; }
+    .cmd-tile span {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    /* Pricing */
+    .pricing-controls {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    .billing-switch {
+      display: inline-flex;
+      background: var(--surface-1);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .bill-btn {
+      min-height: 36px;
+      padding: 6px 14px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+    }
+    .bill-btn[aria-pressed="true"] {
+      background: var(--surface-3);
+      color: var(--text);
+    }
+
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .tier-card {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .tier-card.tier-pro {
+      border-color: var(--emerald-border);
+    }
+
+    .tier-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .tier-badge {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--emerald-dim);
+      color: var(--emerald);
+      border: 1px solid var(--emerald-border);
+      white-space: nowrap;
+    }
+    .tier-badge-muted {
+      background: var(--surface-2);
+      color: var(--muted);
+      border-color: var(--border);
+    }
+
+    .tier-price {
+      font-family: var(--font-display);
+      font-size: 2.1rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      margin: 6px 0;
+    }
+    .tier-price small {
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .tier-for {
+      font-size: 0.9rem;
+      color: var(--text-2);
+      margin: 6px 0 0;
+    }
+
+    .tier-list {
+      list-style: none;
+      padding: 14px 0 0;
+      margin: 14px 0 0;
+      border-top: 1px solid var(--border);
+      display: grid;
+      gap: 9px;
+      font-size: 0.89rem;
+      color: var(--text-2);
+    }
+    .tier-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .check-ico {
+      flex-shrink: 0;
+      margin-top: 3px;
+      color: var(--emerald);
+    }
+
+    /* Waitlist form */
+    .waitlist-form {
+      display: grid;
+      gap: 10px;
+    }
+    .waitlist-form label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 4px;
+    }
+    .waitlist-form input,
+    .waitlist-form select {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 0.89rem;
+    }
+    .waitlist-form input::placeholder { color: var(--muted); }
+
+    .waitlist-status {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--emerald-border);
+      background: var(--emerald-dim);
+      font-size: 0.82rem;
+      color: var(--text);
+      line-height: 1.48;
+    }
+    .waitlist-status[hidden] { display: none; }
+    .waitlist-status.is-error {
+      border-color: var(--red-border);
+      background: var(--red-dim);
+      color: var(--red);
+    }
+    .waitlist-status a { color: var(--emerald); font-weight: 600; }
+
+    /* Install & activate (single clean band, hairline split) */
+    .install-band {
+      background: var(--surface-1);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+    }
+
+    .install-split {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .install-col { padding-right: 32px; }
+    .install-col + .install-col {
+      padding-left: 32px;
+      border-left: 1px solid var(--border);
+    }
+    .install-col h3 { font-size: 1.2rem; margin-bottom: 6px; }
+    .install-col .col-sub {
+      margin: 0 0 14px;
+      font-size: 0.91rem;
+      color: var(--text-2);
+    }
+    .cmd-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin: 14px 0 6px;
+    }
+    .cmd-label:first-of-type { margin-top: 0; }
+    .install-col .copy-row { background: var(--bg); border-color: var(--border); }
+
+    .quick-cmds {
+      margin-top: 10px;
+      display: grid;
+      gap: 6px;
+    }
+    .quick-cmds code {
+      display: block;
+      padding: 6px 10px;
+      border-radius: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text-2);
+      font-size: 0.78rem;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+    .quick-cmds code::before {
+      content: "$ ";
+      color: var(--emerald);
+      user-select: none;
+    }
+
+    .col-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    /* FAQ */
+    .faq-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      align-items: start;
+    }
+    .faq-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    details.faq-item {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 18px;
+    }
+    details.faq-item[open] { border-color: var(--border-strong); }
+    details.faq-item summary {
+      cursor: pointer;
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 0.98rem;
+      color: var(--text);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    details.faq-item summary::-webkit-details-marker { display: none; }
+    details.faq-item summary::after {
+      content: "+";
+      font-family: var(--font-mono);
+      font-size: 1.1rem;
+      color: var(--emerald);
+      flex-shrink: 0;
+    }
+    details.faq-item[open] summary::after { content: "−"; }
+    details.faq-item p {
+      margin: 10px 0 0;
+      font-size: 0.9rem;
+      color: var(--text-2);
+      line-height: 1.58;
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 72px;
+      padding: 24px 0 36px;
+      border-top: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    .footer-links {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .footer-links a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+    .footer-links a:hover { color: var(--text); }
+
+    /* Responsive */
+    @media (max-width: 980px) {
+      .nav-links { display: none; }
+      .menu-btn { display: inline-flex; }
+      .hero-top {
+        grid-template-columns: 1fr;
+        gap: 28px;
+      }
+      .hero-install { max-width: 100%; }
+      .proof-grid,
+      .split-deep,
+      .pricing-grid,
+      .install-split,
+      .faq-grid {
+        grid-template-columns: 1fr;
+      }
+      .install-col { padding-right: 0; }
+      .install-col + .install-col {
+        padding-left: 0;
+        padding-top: 24px;
+        margin-top: 24px;
+        border-left: 0;
+        border-top: 1px solid var(--border);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .container { padding: 0 16px; }
+      .nav-bar { min-height: 58px; gap: 10px; }
+      .brand-ver { display: none; }
+      .hero { padding-top: 28px; }
+      .section { padding-top: 56px; }
+      .section-tight { padding-top: 36px; }
+      .plan-example { margin-top: 32px; }
+      .example-sides { grid-template-columns: 1fr; }
+      .example-side { padding: 0 0 18px; }
+      .example-side + .example-side {
+        padding: 18px 0 0;
+        border-left: 0;
+        border-top: 1px solid var(--border);
+      }
+      .hero-actions .btn-primary {
+        flex: 1 1 100%;
+      }
+      .hero-actions .btn-secondary {
+        flex: 1 1 calc(50% - 5px);
+        padding: 10px 12px;
+        font-size: 0.9rem;
+      }
+      .meter-legend,
+      .cmd-strip {
+        grid-template-columns: 1fr;
+      }
+      .deck-panel { padding: 14px; font-size: 0.75rem; }
+      .proof-band,
+      .panel,
+      .tier-card,
+      .install-band {
+        padding: 20px 18px;
+      }
+      .video-play-badge { width: 48px; height: 48px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <link rel="alternate" hreflang="en" href="https://gitspend.dev/">
+  <link rel="alternate" hreflang="zh" href="https://gitspend.dev/zh/">
+  <link rel="alternate" hreflang="tr" href="https://gitspend.dev/tr/">
+  <link rel="alternate" hreflang="de" href="https://gitspend.dev/de/">
+  <link rel="alternate" hreflang="fr" href="https://gitspend.dev/fr/">
+  <link rel="alternate" hreflang="x-default" href="https://gitspend.dev/">
+  <meta property="og:locale" content="tr_TR">
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="nav.skip">İçeriğe geç</a>
+
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a class="brand" href="#top" aria-label="gitspend ana sayfa" data-i18n-attr="aria-label:nav.home">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="20" height="20" rx="5" stroke="#34D399" stroke-width="1.75"/>
+          <path d="M6.5 9h4M8.5 7v4M6.5 16.5h11" stroke="#34D399" stroke-width="1.75" stroke-linecap="round"/>
+          <path d="M15.5 7.2v6.4M13.8 8.7c0-.8.8-1.3 1.7-1.3 1 0 1.7.5 1.7 1.2s-.8 1.1-1.7 1.4c-.9.3-1.7.6-1.7 1.4 0 .8.8 1.3 1.7 1.3 1 0 1.7-.5 1.7-1.3" stroke="#F2F5F8" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        <span>gitspend</span>
+        <span class="brand-ver">v0.4.0</span>
+      </a>
+
+      <div class="nav-right">
+        <nav class="nav-links" aria-label="Ana gezinme" data-i18n-attr="aria-label:nav.primary">
+          <a href="#compare" data-i18n="nav.compare">Core / Pro</a>
+          <a href="#how-it-works" data-i18n="nav.how">Nasıl çalışır</a>
+          <a href="#pricing" data-i18n="nav.pricing">Fiyatlar</a>
+          <a href="#faq" data-i18n="nav.faq">SSS</a>
+          <a href="/tr/demo/" data-i18n="nav.demo">Demo</a>
+          <a href="https://github.com/voidvenom/gitspend" rel="noopener noreferrer">GitHub</a>
+          <a class="nav-cta" href="#install" data-i18n="nav.install">Kur</a>
+        </nav>
+
+        <div class="nav-utils">
+          <button type="button" class="menu-btn" id="nav-menu-btn" aria-expanded="false" aria-controls="nav-drawer" aria-label="Menüyü aç/kapat" data-i18n-attr="aria-label:nav.menu">
+            <svg class="icon-menu" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16"/>
+            </svg>
+            <svg class="icon-close" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6l-12 12"/>
+            </svg>
+          </button>
+
+          <div class="lang-switcher" data-lang-switcher>
+            <button type="button" class="lang-trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Dil" data-i18n-attr="aria-label:lang.label">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9.5"/>
+                <path d="M2.5 12h19M12 2.5a14.5 14.5 0 0 1 0 19M12 2.5a14.5 14.5 0 0 0 0 19"/>
+              </svg>
+              <span data-lang-code>TR</span>
+              <svg class="lang-chev" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 4.5L6 7.5L9 4.5"/>
+              </svg>
+            </button>
+            <ul class="lang-menu" role="listbox" tabindex="-1" aria-label="Dil seçin" data-i18n-attr="aria-label:lang.select" hidden>
+              <li role="option" data-lang-option="en" aria-selected="false" tabindex="-1"><span class="lang-opt-short">EN</span><span>English</span></li>
+              <li role="option" data-lang-option="zh" aria-selected="false" tabindex="-1"><span class="lang-opt-short">中文</span><span>简体中文</span></li>
+              <li role="option" data-lang-option="tr" aria-selected="true" tabindex="-1"><span class="lang-opt-short">TR</span><span>Türkçe</span></li>
+              <li role="option" data-lang-option="de" aria-selected="false" tabindex="-1"><span class="lang-opt-short">DE</span><span>Deutsch</span></li>
+              <li role="option" data-lang-option="fr" aria-selected="false" tabindex="-1"><span class="lang-opt-short">FR</span><span>Français</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="nav-drawer" id="nav-drawer" aria-label="Mobil gezinme" data-i18n-attr="aria-label:nav.mobile" hidden>
+      <div class="container nav-drawer-list">
+        <a href="#compare" data-i18n="nav.compare">Core / Pro</a>
+        <a href="#how-it-works" data-i18n="nav.how">Nasıl çalışır</a>
+        <a href="#pricing" data-i18n="nav.pricing">Fiyatlar</a>
+        <a href="#faq" data-i18n="nav.faq">SSS</a>
+        <a href="/tr/demo/" data-i18n="nav.demo">Demo</a>
+        <a href="https://github.com/voidvenom/gitspend" rel="noopener noreferrer">GitHub</a>
+        <a href="#checkout-pro" data-i18n="nav.activate">Pro'yu etkinleştir</a>
+        <a class="drawer-cta" href="#install" data-i18n="nav.install">Kur</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="hero" id="top">
+      <div class="container">
+        <div class="hero-top">
+          <div>
+            <h1 data-i18n="hero.title">Bu PR’ın yapay zekâ maliyeti ne kadar?</h1>
+            <p class="lead" data-i18n="hero.lead">Claude Code, Codex CLI, OpenCode ve Gemini CLI token kullanımını projeye ve Git dalına göre izle. Değişen 100 satırın maliyetini ve pahalı tekrarları gör. İstemler cihazında kalır.</p>
+            <div class="hero-actions">
+              <a class="btn-primary" href="#install" data-i18n="hero.ctaInstall">CLI'yı kur</a>
+              <a class="btn-secondary" href="/tr/demo/" data-i18n="hero.ctaDemo">Demoyu aç</a>
+              <a class="btn-secondary" href="#pricing" data-i18n="hero.ctaPricing">Pro · $29</a>
+            </div>
+            <div class="hero-install">
+              <div class="copy-row">
+                <code id="hero-install-cmd">go install github.com/voidvenom/gitspend/cmd/gitspend@latest</code>
+                <button class="copy-btn" type="button" data-copy="hero-install-cmd" data-i18n="btn.copy" aria-label="Kurulum komutunu kopyala" data-i18n-attr="aria-label:btn.copyInstallAria">Kopyala</button>
+              </div>
+            </div>
+            <ul class="spec-strip" aria-label="Desteklenen ajanlar ve derleme bilgileri" data-i18n-attr="aria-label:hero.specsAria">
+              <li><span class="spec-dot" aria-hidden="true"></span>Claude Code</li>
+              <li><span class="spec-dot" aria-hidden="true"></span>Codex CLI</li>
+              <li><span class="spec-dot" aria-hidden="true"></span><span data-i18n="hero.specOpenCode">OpenCode (SQLite ro)</span></li>
+              <li><span class="spec-dot" aria-hidden="true"></span>Gemini CLI</li>
+            </ul>
+            <p class="spec-facts" data-i18n="hero.specFacts">1.541 model ücreti · MIT Core · CGO_ENABLED=0</p>
+          </div>
+
+          <figure class="walkthrough">
+            <div class="video-frame">
+              <video id="product-demo" width="1280" height="720" controls playsinline muted preload="none"
+                poster="/gitspend-demo.png"
+                aria-label="gitspend 30 saniyelik ürün tanıtımı"
+                data-i18n-attr="aria-label:demo.aria"
+                aria-describedby="demo-description">
+                <source src="/gitspend-demo.webm" type="video/webm" />
+                <source src="/gitspend-demo.mp4" type="video/mp4" />
+                <a href="/gitspend-demo.mp4" data-i18n="demo.download">30 sn demoyu indir (MP4)</a>
+              </video>
+              <button type="button" class="video-play-btn" id="demo-play-overlay" aria-controls="product-demo" aria-label="30 sn demoyu oynat" data-i18n-attr="aria-label:demo.play" hidden>
+                <span class="video-play-badge" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor">
+                    <path d="M4.2 2.8a.75.75 0 0 1 1.13-.65l8.1 5.2a.75.75 0 0 1 0 1.26l-8.1 5.2A.75.75 0 0 1 4.2 13.2V2.8z"/>
+                  </svg>
+                </span>
+              </button>
+            </div>
+            <figcaption>
+              <button type="button" class="demo-toggle" id="demo-toggle" aria-controls="product-demo" hidden>Play 30s demo</button>
+              <span data-i18n="demo.caption">Örnek veri · 0:30 · Sessiz</span>
+            </figcaption>
+            <p class="sr-only" id="demo-description" data-i18n="demo.description">Sentetik verilerle 30 saniyelik sessiz tanıtım: gitspend scan, waste, pr ve guard CLI çıktıları, filtreli ve israf sinyalli yerel web paneli ve 5 dilli arayüz.</p>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-tight" id="output" aria-label="CLI çıktı önizlemesi" data-i18n-attr="aria-label:deck.aria">
+      <div class="container">
+        <div class="deck">
+          <div class="deck-bar">
+            <div class="deck-tabs" role="tablist" aria-label="gitspend komutları" data-i18n-attr="aria-label:deck.tabsAria">
+              <button class="deck-tab" role="tab" id="tab-scan" aria-selected="true" aria-controls="panel-scan" type="button">gitspend scan</button>
+              <button class="deck-tab" role="tab" id="tab-waste" aria-selected="false" aria-controls="panel-waste" type="button">gitspend waste</button>
+              <button class="deck-tab" role="tab" id="tab-pr" aria-selected="false" aria-controls="panel-pr" type="button">gitspend pr --markdown</button>
+              <button class="deck-tab" role="tab" id="tab-guard" aria-selected="false" aria-controls="panel-guard" type="button">gitspend guard</button>
+            </div>
+            <div class="deck-meta">
+              <span data-i18n="deck.meta">30 günlük tarama · örnek depo adları</span>
+              <a href="/tr/demo/" data-i18n="deck.openDemo">Canlı panel demosu</a>
+            </div>
+          </div>
+
+          <div class="deck-panel" role="tabpanel" id="panel-scan" aria-labelledby="tab-scan">
+            <div class="term-head">
+              <span class="term-cmd" id="cmd-scan">$ gitspend scan --days 30</span>
+              <button class="copy-btn" type="button" data-copy="cmd-scan" data-i18n="btn.copy" aria-label="Tarama komutunu kopyala" data-i18n-attr="aria-label:btn.copyScanAria">Kopyala</button>
+            </div>
+<pre class="term-pre"><span class="term-bright">gitspend — Git-Aware AI Coding Spend &amp; Waste Report (last 30 days)</span>
+====================================================================
+Total Spend:      <span class="term-bright">$355.78</span>        Est. Waste:    <span class="term-amber">$95.81 (26.9%)</span>
+Sessions:         <span class="term-bright">147</span>            Cache Hit:     <span class="term-bright">97.1%</span>
+Lines Changed:    <span class="term-sky">+49641/-7473</span>   Cost/100 LOC:  <span class="term-bright">$0.62</span>
+Tokens:           1.42B total (20.6M in / 7.9M out / 1.37B cache-read)
+
+<span class="term-bright">By Agent</span>
+--------
+AGENT       SESSIONS      SPEND      WASTE       TOKENS      LINES +/-
+claude            69    $232.20     <span class="term-amber">$29.99</span>       697.8M   +20490/-1047
+codex             73    $123.58     <span class="term-amber">$65.82</span>       640.0M   +29151/-6426
+opencode           5      $0.00      $0.00        83.4M               -
+
+<span class="term-bright">Top Repositories</span> <span class="term-dim">(illustrative repo names)</span>
+----------------
+REPO                       SESS      SPEND      WASTE     LINES +/-  $/100LOC TOP AGENT
+acme/payments-api            42    $138.40     <span class="term-amber">$38.10</span>  +18420/-3110     $0.64    claude
+acme/checkout-worker         31     $89.20     <span class="term-amber">$32.45</span>   +9810/-1920     $0.76     codex
+acme/cli-runner              19     $48.60      $3.90   +8400/-1140     $0.51    claude
+
+<span class="term-dim">Unpriced Models ($0 / unknown): codex-auto-review (run gitspend pricing sync or pricing.json)</span></pre>
+          </div>
+
+          <div class="deck-panel" role="tabpanel" id="panel-waste" aria-labelledby="tab-waste" hidden>
+            <div class="term-head">
+              <span class="term-cmd" id="cmd-waste">$ gitspend waste --days 30</span>
+              <button class="copy-btn" type="button" data-copy="cmd-waste" data-i18n="btn.copy" aria-label="İsraf komutunu kopyala" data-i18n-attr="aria-label:btn.copyWasteAria">Kopyala</button>
+            </div>
+<pre class="term-pre"><span class="term-bright">Runaway Loop &amp; Waste Report (last 30 days)</span>
+==========================================
+Flagged sessions: <span class="term-amber">10 / 147</span>  |  Est. Waste: <span class="term-amber">$95.81 / $355.78 (26.9%)</span>
+
+1. acme/checkout-worker [codex] branch=feat/webhook-retry model=gpt-5.4
+   Spend: $24.60  |  Est. Waste: <span class="term-red">$17.22</span>  |  Turns: 28  |  Lines: -
+   - <span class="term-red">[HIGH] High-Cost Zero-Diff Spin (~$17.22)</span>: $24.60 spent across 28 turns with 0 lines added/removed
+     Tip: Point the agent directly to target files/symbols or start a fresh session instead of letting it wander without edits.
+
+2. acme/payments-api [claude] branch=fix/idempotency-lock model=claude-sonnet-4
+   Spend: $13.80  |  Est. Waste: <span class="term-amber">$6.54</span>  |  Turns: 19  |  Lines: +112/-38
+   - <span class="term-amber">[MEDIUM] Tool Error Loop (~$6.54)</span>: 9 tool errors (max streak: 5 consecutive failures)
+     Tip: Break out after 3 failed retries, inspect test/build output manually, or provide a tighter repro command.</pre>
+          </div>
+
+          <div class="deck-panel" role="tabpanel" id="panel-pr" aria-labelledby="tab-pr" hidden>
+            <div class="term-head">
+              <span class="term-cmd" id="cmd-pr">$ gitspend pr --dir . --markdown</span>
+              <div class="term-head-actions">
+                <button class="copy-btn" type="button" id="pr-view-toggle" aria-pressed="false">Show Markdown</button>
+                <button class="copy-btn" type="button" data-copy="cmd-pr" data-i18n="btn.copy" aria-label="PR komutunu kopyala" data-i18n-attr="aria-label:btn.copyPrAria">Kopyala</button>
+              </div>
+            </div>
+            <div class="pr-preview-card" id="pr-rendered">
+              <p class="pr-card-title"><code>gitspend</code> · <code>acme/payments-api</code> (<code>feat/idempotency-key</code> → <code>main</code>)</p>
+              <table class="mini-table">
+                <thead>
+                  <tr>
+                    <th scope="col" data-i18n="deck.pr.colMetric">Metrik</th>
+                    <th scope="col" data-i18n="deck.pr.colValue">Değer</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td data-i18n="deck.pr.spend">AI harcaması</td>
+                    <td class="tabular" data-i18n="deck.pr.spendVal"><strong data-i18n-slot="amount">$14.80</strong> (israf: $3.10)</td>
+                  </tr>
+                  <tr>
+                    <td data-i18n="deck.pr.sessions">Eşleşen oturum</td>
+                    <td class="tabular">4</td>
+                  </tr>
+                  <tr>
+                    <td data-i18n="deck.pr.diff">Dal Diff'i</td>
+                    <td class="tabular" data-i18n="deck.pr.diffVal">+418/-92 · 9 dosya · 6 commit</td>
+                  </tr>
+                  <tr>
+                    <td>$/100 LOC</td>
+                    <td class="tabular">$2.90</td>
+                  </tr>
+                  <tr>
+                    <td data-i18n="deck.pr.cache">Önbellek isabet oranı</td>
+                    <td class="tabular">96.4%</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p class="pr-models">
+                <strong data-i18n="deck.pr.models">Modeller:</strong>
+                <code>claude-sonnet-4</code> $10.20 (18.4M) · <code>gpt-5.4</code> $4.60 (6.9M)
+              </p>
+              <div class="pr-alert" data-i18n="deck.pr.alert"><span class="pill-sev pill-med" data-i18n-slot="sev" data-i18n="sev.medium">ORTA</span> Araç hata döngüsü (~$3.10): 8 araç hatası (maks. seri: 4)</div>
+            </div>
+            <pre class="term-pre" id="pr-raw" hidden>### `gitspend` AI Spend &amp; Efficiency — `acme/payments-api` (`feat/idempotency-key` -&gt; `main`)
+
+| Metric | Value |
+| :--- | :--- |
+| **AI Spend** | **$14.80** (Est. waste: $3.10) |
+| **Matched Sessions** | 4 |
+| **Branch Diff** | `+418/-92` across 9 files (6 commits) |
+| **Cost / 100 LOC** | $2.90 |
+| **Cache Hit Rate** | 96.4% |
+
+**Models Used:**
+- `claude-sonnet-4`: $10.20 (18.4M tokens)
+- `gpt-5.4`: $4.60 (6.9M tokens)
+
+&gt; **Runaway / Waste Alerts:**
+&gt; - **Tool Error Loop** (`medium`, ~$3.10): 8 tool errors (max streak: 4 consecutive failures)</pre>
+          </div>
+
+          <div class="deck-panel" role="tabpanel" id="panel-guard" aria-labelledby="tab-guard" hidden>
+            <div class="term-head">
+              <span class="term-cmd" id="cmd-guard">$ gitspend guard --max-daily 25 --max-waste-pct 25 --repo payments-api</span>
+              <button class="copy-btn" type="button" data-copy="cmd-guard" data-i18n="btn.copy" aria-label="Guard komutunu kopyala" data-i18n-attr="aria-label:btn.copyGuardAria">Kopyala</button>
+            </div>
+<pre class="term-pre"><span class="term-red">gitspend guard: FAIL (1 policy violation(s))</span>
+Evaluated: 42 session(s)  |  Total Spend: $138.40  |  Est. Waste: <span class="term-amber">$38.10 (27.5%)</span>
+Peaks:     Session $24.60  |  Daily $18.40  |  Errors 9
+
+<span class="term-bright">Violations:</span>
+  - <span class="term-red">[max_waste_pct]</span> waste ratio 27.5% exceeded limit 25.0% ($38.10 / $138.40)
+
+$ echo $?
+<span class="term-red">2</span>
+
+<span class="term-dim"># Exit codes: 0 pass/dry-run · 1 runtime error · 2 limit breached (Pro) · 3 license error</span></pre>
+          </div>
+        </div>
+
+        <section class="proof-band" id="benchmark" aria-labelledby="benchmark-title">
+          <div class="proof-grid">
+            <div>
+              <h2 class="proof-lead" id="benchmark-title" data-i18n="bench.title">147 oturum · 38 depo · 81 dal</h2>
+              <p class="proof-note" data-i18n="bench.body">30 günlük bir taramada gitspend, API eşdeğeri harcamada <strong data-i18n-slot="ratio" data-i18n="bench.ratio">$355.78 içinde $95.81 (26.9%)</strong> tutarını işaretledi. Yedi sıfır diff oturumu $69.60 tuttu. Sıfır diff kuralı, 8+ tur ve $1.50+ harcamada maliyetin %70'ini işaretler; inceleme veya araştırma oturumları da bunu tetikleyebilir.</p>
+            </div>
+            <div>
+              <div class="stack-meter" role="img" aria-label="Harcama dağılımı: %73.1 işaretsiz, %19.6 sıfır diff döngüsü, %3.7 sıkıştırma tekrarı, %3.6 araç hata döngüsü" data-i18n-attr="aria-label:bench.meterAria">
+                <div class="seg-unflagged"></div>
+                <div class="seg-zerodiff"></div>
+                <div class="seg-compaction"></div>
+                <div class="seg-errors"></div>
+              </div>
+              <div class="meter-legend">
+                <div class="legend-item">
+                  <span class="legend-name"><span class="swatch swatch-emerald" aria-hidden="true"></span><span data-i18n="bench.unflagged">İşaretsiz</span></span>
+                  <span class="tabular">$259.97</span>
+                </div>
+                <div class="legend-item">
+                  <span class="legend-name"><span class="swatch swatch-amber" aria-hidden="true"></span><span data-i18n="bench.zerodiff">Sıfır diff döngüsü</span></span>
+                  <span class="tabular">$69.60</span>
+                </div>
+                <div class="legend-item">
+                  <span class="legend-name"><span class="swatch swatch-orange" aria-hidden="true"></span><span data-i18n="bench.compaction">Sıkıştırma tekrarı</span></span>
+                  <span class="tabular">$13.29</span>
+                </div>
+                <div class="legend-item">
+                  <span class="legend-name"><span class="swatch swatch-red" aria-hidden="true"></span><span data-i18n="bench.errors">Araç hata döngüsü</span></span>
+                  <span class="tabular">$12.91</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="plan-example" id="compare" aria-labelledby="example-title">
+          <div class="example-head">
+            <h2 id="example-title" data-i18n="example.title">Örnek PR: <code data-i18n-slot="branch">checkout / feat/express-pay</code></h2>
+            <code data-i18n="example.meta">2 oturum · $12.50 + $7.50 · 250 satır · $8.00 / 100 LOC</code>
+          </div>
+          <div class="example-sides">
+            <div class="example-side">
+              <h3>
+                <span>Core</span>
+                <small data-i18n="example.coreTag">Ücretsiz · MIT</small>
+              </h3>
+              <div class="example-result">
+                <span data-i18n="example.coreLabel">Tahmini harcama</span>
+                <strong>$20.00</strong>
+              </div>
+              <p data-i18n="example.coreDesc">PR diff eşleştirmesi, filigranlı HTML önizleme ve <code data-i18n-slot="cmd">guard --dry-run</code> (çıkış 0).</p>
+            </div>
+            <div class="example-side example-side-pro">
+              <h3>
+                <span>Pro</span>
+                <small data-i18n="example.proTag">$29 tek seferlik · $9/ay</small>
+              </h3>
+              <div class="example-result">
+                <label for="example-markup">
+                  <span data-i18n="example.markupLabel">Kâr payı</span>
+                  <select id="example-markup" disabled>
+                    <option value="0">0%</option>
+                    <option value="10" selected>10%</option>
+                    <option value="15">15%</option>
+                    <option value="20">20%</option>
+                    <option value="25">25%</option>
+                  </select>
+                </label>
+                <output for="example-markup" id="example-total" aria-label="Müşteri toplamı" data-i18n-attr="aria-label:example.totalAria">$22.00</output>
+              </div>
+              <p data-i18n="example.proDesc">Nihai HTML, CSV veya Markdown dökümü. Günlük harcama $15'i geçince çıkış kodu 2 döner.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="section" id="alternatives" aria-labelledby="alt-title">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="alt-title" data-i18n="alt.title">Karşılaştırma</h2>
+        </div>
+
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Özellik karşılaştırma tablosu" data-i18n-attr="aria-label:alt.aria">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th scope="col" data-i18n="alt.colFeature">Özellik</th>
+                <th scope="col" data-i18n="alt.colCounters">Token sayaçları</th>
+                <th scope="col" data-i18n="alt.colProxies">Bulut LLM proxy'leri</th>
+                <th scope="col" class="col-gitspend">gitspend</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-i18n="alt.r1Feature">Dal ve PR maliyeti ($/100 LOC)</td>
+                <td class="" data-i18n="alt.r1Counter">Günlük veya proje bazında kullanım</td>
+                <td class="status-no" data-i18n="alt.r1Proxy">Manuel etiketler</td>
+                <td class="col-gitspend status-yes" data-i18n="alt.r1Gs">Git diff ile otomatik</td>
+              </tr>
+              <tr>
+                <td data-i18n="alt.r2Feature">İsraf dedektörleri</td>
+                <td class="" data-i18n="alt.r2Counter">Araca göre değişir</td>
+                <td class="status-partial" data-i18n="alt.r2Proxy">Özel kurallar</td>
+                <td class="col-gitspend status-yes" data-i18n="alt.r2Gs">4 yerleşik kural</td>
+              </tr>
+              <tr>
+                <td data-i18n="alt.r3Feature">Ajanlar</td>
+                <td class="" data-i18n="alt.r3Counter">Bir veya daha fazla</td>
+                <td class="status-partial" data-i18n="alt.r3Proxy">Proxy URL veya SDK</td>
+                <td class="col-gitspend status-yes">Claude, Codex, OpenCode, Gemini</td>
+              </tr>
+              <tr>
+                <td data-i18n="alt.r4Feature">Veri işleme</td>
+                <td class="status-yes" data-i18n="alt.r4Counter">Yerel</td>
+                <td class="status-no" data-i18n="alt.r4Proxy">Üçüncü taraf sunucu</td>
+                <td class="col-gitspend status-yes" data-i18n="alt.r4Gs">Yerel, yalnızca meta veri, 127.0.0.1</td>
+              </tr>
+              <tr>
+                <td data-i18n="alt.r5Feature">Çalışma zamanı</td>
+                <td class="status-partial">Node / npm</td>
+                <td class="status-partial">Docker / SaaS</td>
+                <td class="col-gitspend status-yes" data-i18n="alt.r5Gs">Statik Go ikili dosyası (CGO_ENABLED=0)</td>
+              </tr>
+              <tr>
+                <td data-i18n="alt.r6Feature">Dökümler ve CI kapısı</td>
+                <td class="" data-i18n="alt.r6Counter">Araca göre değişir</td>
+                <td class="" data-i18n="alt.r6Proxy">Plana göre değişir</td>
+                <td class="col-gitspend status-yes" data-i18n="alt.r6Gs">Pro: CSV/MD/HTML + çıkış 2 koruması</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="how-it-works" aria-labelledby="how-title">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="how-title" data-i18n="how.title">Nasıl çalışır</h2>
+          <p class="section-sub" data-i18n="how.sub">Oturumlar Git dallarıyla dal adı, commit penceresi ve zaman damgası üzerinden eşleşir. Kayıtlı maliyetler önceliklidir; aksi halde token'lar gömülü katalog ücretleriyle çarpılır.</p>
+        </div>
+
+        <div class="split-deep">
+          <div class="panel">
+            <h3 data-i18n="how.rulesTitle">İsraf kuralları</h3>
+            <ul class="spec-list">
+              <li>
+                <div class="spec-row-top">
+                  <strong data-i18n="how.rule1Title">Araç hata döngüsü</strong>
+                  <span class="pill-sev pill-high">error_loop</span>
+                </div>
+                <p class="spec-row-desc" data-i18n="how.rule1Desc">Seri <code data-i18n-slot="s">&gt;= 4</code> veya toplam <code data-i18n-slot="t">&gt;= 8</code> araç hatası. 6+ seri veya 15+ toplamda yüksek.</p>
+              </li>
+              <li>
+                <div class="spec-row-top">
+                  <strong data-i18n="how.rule2Title">Sıfır diff döngüsü</strong>
+                  <span class="pill-sev pill-high">zero_diff_burn</span>
+                </div>
+                <p class="spec-row-desc" data-i18n="how.rule2Desc">Harcama <code data-i18n-slot="c">&gt;= $1.50</code>, 8+ tur, 0 satır değişikliği. Maliyetin %70'ini işaretler. $5.00+ için yüksek.</p>
+              </li>
+              <li>
+                <div class="spec-row-top">
+                  <strong data-i18n="how.rule3Title">Önbellek ıska vergisi</strong>
+                  <span class="pill-sev pill-med">low_cache_hit</span>
+                </div>
+                <p class="spec-row-desc" data-i18n="how.rule3Desc">200K+ girdi tokeni ve $0.50+ harcamada önbellek isabeti <code data-i18n-slot="r">&lt; 35%</code>. &lt; %15 ve $3.00+ için yüksek.</p>
+              </li>
+              <li>
+                <div class="spec-row-top">
+                  <strong data-i18n="how.rule4Title">Sıkıştırma / iptal tekrarı</strong>
+                  <span class="pill-sev pill-med">compaction_churn</span>
+                </div>
+                <p class="spec-row-desc" data-i18n="how.rule4Desc">2+ bağlam sıkıştırması veya 2+ iptal edilen tur. 4+ için yüksek.</p>
+              </li>
+            </ul>
+          </div>
+
+          <div class="panel">
+            <h3 data-i18n="how.parseTitle">Günlük ayrıştırma ve gizlilik</h3>
+            <ul class="spec-list">
+              <li>
+                <div class="spec-row-top"><strong>Claude Code</strong><code>~/.claude/projects/*/*.jsonl</code></div>
+                <p class="spec-row-desc" data-i18n="how.p1"><code data-i18n-slot="cs">cost-state</code> anlık görüntülerini ve sonrasındaki farkları kullanır veya akış satırlarını <code data-i18n-slot="mid">message.id</code> ile tekilleştirir.</p>
+              </li>
+              <li>
+                <div class="spec-row-top"><strong>Codex CLI</strong><code>~/.codex/sessions/**/*.jsonl(.zst)</code></div>
+                <p class="spec-row-desc" data-i18n="how.p2">Maksimum <code data-i18n-slot="tot">total_token_usage</code> değerini alır ve <code data-i18n-slot="inp">input_tokens</code> içinden <code data-i18n-slot="cache">cached_input_tokens</code> çıkarır.</p>
+              </li>
+              <li>
+                <div class="spec-row-top"><strong>OpenCode</strong><code>~/.local/share/opencode/opencode.db</code></div>
+                <p class="spec-row-desc" data-i18n="how.p3">Salt okunur açar (<code data-i18n-slot="dsn">?mode=ro&amp;_pragma=busy_timeout(2000)</code>) ve <code data-i18n-slot="v2">session_v2</code> ile <code data-i18n-slot="v1">session</code> tablolarını birleştirir.</p>
+              </li>
+              <li>
+                <div class="spec-row-top"><strong>Gemini CLI</strong><code>~/.gemini/tmp/*/chats/*.json</code></div>
+                <p class="spec-row-desc" data-i18n="how.p4">Token sayılarını, model kimliklerini, turları ve hata sayılarını okur.</p>
+              </li>
+              <li>
+                <div class="spec-row-top"><strong data-i18n="how.p5Title">Fiyat kataloğu</strong><code data-i18n="how.p5Count">1.541 model</code></div>
+                <p class="spec-row-desc" data-i18n="how.p5">1.431 LiteLLM + 110 OpenRouter ücreti. <code data-i18n-slot="sync">gitspend pricing sync</code> ile güncelleyin veya <code data-i18n-slot="cfg">pricing.json</code> ile geçersiz kılın. Bilinmeyen modeller $0 olarak görünür.</p>
+              </li>
+              <li>
+                <div class="spec-row-top"><strong data-i18n="how.p6Title">Gizlilik</strong><code>127.0.0.1</code></div>
+                <p class="spec-row-desc" data-i18n="how.p6">İstemleri, asistan yanıtlarını, dosya içeriklerini ve API anahtarlarını akış sırasında atar. <code data-i18n-slot="srv">gitspend serve</code> yalnızca localhost'a bağlanır.</p>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="cmd-strip" aria-label="Diğer CLI komutları" data-i18n-attr="aria-label:how.cmdsAria">
+          <div class="cmd-tile">
+            <code>gitspend tui --days 30</code>
+            <span data-i18n="how.cmd1">4 sekmeli terminal paneli</span>
+          </div>
+          <div class="cmd-tile">
+            <code>gitspend serve --port 7420</code>
+            <span data-i18n="how.cmd2">Yerel web arayüzü (CDN yok)</span>
+          </div>
+          <div class="cmd-tile">
+            <code>gitspend export --format html --preview</code>
+            <span data-i18n="how.cmd3">Filigranlı HTML önizleme</span>
+          </div>
+          <div class="cmd-tile">
+            <code>gitspend guard --max-daily 25 --dry-run</code>
+            <span data-i18n="how.cmd4">Bütçe denemesi (çıkış 0)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="pricing" aria-labelledby="pricing-title">
+      <div class="container">
+        <div class="pricing-controls">
+          <div>
+            <h2 id="pricing-title" data-i18n="pricing.title">Fiyatlar</h2>
+            <p class="section-sub" data-i18n="pricing.sub">Core, MIT lisanslıdır. Her iki Pro seçeneği de en fazla 5 makinede aynı yerel özellikleri sunar.</p>
+          </div>
+          <div class="billing-switch" role="group" aria-label="Pro faturalandırma seçeneği" data-i18n-attr="aria-label:pricing.switchAria">
+            <button class="bill-btn" type="button" id="bill-onetime" aria-pressed="true" data-i18n="pricing.billOnce">$29 tek seferlik</button>
+            <button class="bill-btn" type="button" id="bill-monthly" aria-pressed="false" data-i18n="pricing.billMonth">$9 / ay</button>
+          </div>
+        </div>
+
+        <div class="pricing-grid">
+          <article class="tier-card">
+            <div>
+              <div class="tier-head">
+                <h3>Core</h3>
+                <span class="tier-badge tier-badge-muted">MIT</span>
+              </div>
+              <div class="tier-price tabular">$0 <small data-i18n="pricing.core.unit">sonsuza dek</small></div>
+              <p class="tier-for" data-i18n="pricing.core.for">Yerel takip ve PR maliyet analizi.</p>
+              <ul class="tier-list">
+                <li>
+                  <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span data-i18n="pricing.core.f1">Claude Code, Codex (.jsonl.zst), OpenCode, Gemini CLI</span>
+                </li>
+                <li>
+                  <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span data-i18n="pricing.core.f2"><code data-i18n-slot="cmds">scan</code>, <code data-i18n-slot="r">repos</code>, <code data-i18n-slot="w">waste</code> ve <code data-i18n-slot="p">pr --markdown</code> ($/100 LOC)</span>
+                </li>
+                <li>
+                  <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span data-i18n="pricing.core.f3">Terminal TUI, localhost web arayüzü ve JSON çıktısı</span>
+                </li>
+                <li>
+                  <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span data-i18n="pricing.core.f4">Özel fiyatlandırma, <code data-i18n-slot="g">guard --dry-run</code>, HTML önizleme</span>
+                </li>
+              </ul>
+            </div>
+            <a class="btn-secondary full-width" href="#install" data-i18n="pricing.core.cta">Core kur</a>
+          </article>
+
+          <article class="tier-card tier-pro" id="pro-tier">
+            <div>
+              <div class="tier-head">
+                <h3>Pro</h3>
+                <span class="tier-badge" data-i18n="pricing.pro.badge">5 makineye kadar</span>
+              </div>
+              <div class="tier-price tabular" aria-live="polite">
+                <span id="pro-price-amount">$29</span>
+                <small id="pro-price-sub">one-time</small>
+              </div>
+              <p class="tier-for" data-i18n="pricing.pro.for">Müşteri dökümleri ve zorunlu bütçe kontrolleri.</p>
+              <ul class="tier-list">
+                <li>
+                  <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span data-i18n="pricing.pro.f1">Core'daki her şey</span>
+                </li>
+                <li>
+                  <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span data-i18n="pricing.pro.f2">Nihai CSV, Markdown ve yazdırmaya hazır HTML dışa aktarım</span>
+                </li>
+                <li>
+                  <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span data-i18n="pricing.pro.f3"><code data-i18n-slot="g">gitspend guard</code> ile CI kapısı (ihlalde çıkış 2)</span>
+                </li>
+                <li>
+                  <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span data-i18n="pricing.pro.f4">Claude Code <code data-i18n-slot="h">PreToolUse</code> bütçe kancası</span>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <a class="btn-primary full-width" id="pro-cta-btn" href="https://buy.polar.sh/polar_cl_loBOe0jA5p0WKVvJAb2B9kO05VNxizkWzHuTD0TwkuX" target="_blank" rel="noopener noreferrer">Buy Pro · $29 once</a>
+              <p class="microcopy" data-i18n="pricing.pro.note">Polar üzerinden USD. Anahtar sonrası satış kesindir. <a href="#checkout-pro" data-i18n-slot="link" data-i18n="pricing.pro.noteLink">Etkinleştirme adımları</a>.</p>
+            </div>
+          </article>
+
+          <article class="tier-card" id="team-waitlist">
+            <div>
+              <div class="tier-head">
+                <h3>Team Sync</h3>
+                <span class="tier-badge tier-badge-muted" data-i18n="pricing.team.badge">Planlanan</span>
+              </div>
+              <div class="tier-price tabular">$29–$49 <small data-i18n="pricing.team.unit">/ ay</small></div>
+              <p class="tier-for" data-i18n="pricing.team.for">Henüz yayında değil. 5 kullanıcıya kadar $29/ay, 15'e kadar $49/ay (ek kullanıcı +$5).</p>
+              <ul class="tier-list">
+                <li>
+                  <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span data-i18n="pricing.team.f1">İsteğe bağlı yalnızca sayısal eşitleme (depo özeti, dal, harcama, israf, LOC)</span>
+                </li>
+                <li>
+                  <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span data-i18n="pricing.team.f2">Ortak depo bütçe sınırları, Slack ve Telegram uyarıları</span>
+                </li>
+              </ul>
+            </div>
+
+            <form class="waitlist-form" id="team-waitlist-form" method="get" action="https://github.com/voidvenom/gitspend/issues/new" data-api-endpoint="https://api.gitspend.dev/v1/waitlist" novalidate>
+              <input type="text" name="website" id="waitlist-website" class="honeypot" tabindex="-1" autocomplete="off" aria-hidden="true" />
+              <div>
+                <label for="waitlist-email" data-i18n="waitlist.emailLabel">İş e-postası</label>
+                <input id="waitlist-email" type="email" autocomplete="email" placeholder="you@company.com" data-i18n-attr="placeholder:waitlist.emailPlaceholder" required />
+              </div>
+              <div>
+                <label for="waitlist-size" data-i18n="waitlist.sizeLabel">Ekip boyutu</label>
+                <select id="waitlist-size" name="team_size">
+                  <option value="2-5" data-i18n="waitlist.size1">2–5 ($29/ay)</option>
+                  <option value="6-15" data-i18n="waitlist.size2">6–15 ($49/ay)</option>
+                  <option value="16+">16+</option>
+                </select>
+              </div>
+              <button class="btn-secondary full-width" type="submit" id="waitlist-submit">Join waitlist</button>
+              <p class="microcopy" id="waitlist-disclosure" hidden data-i18n="waitlist.disclosure">Bekleme listesi API'si çevrimdışı. Gönderim yalnızca ekip boyutunu içeren herkese açık bir GitHub issue taslağı açar; e-posta yerelde kalır.</p>
+              <div class="waitlist-status" id="waitlist-status" role="status" aria-live="polite" hidden></div>
+            </form>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="install" aria-labelledby="install-title">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="install-title" data-i18n="install.title">Kur ve etkinleştir</h2>
+        </div>
+
+        <div class="install-band">
+          <div class="install-split">
+            <div class="install-col">
+              <h3 data-i18n="install.coreTitle">Core kur (v0.4.0)</h3>
+              <p class="col-sub" data-i18n="install.coreSub">Kaynaktan kurulum için Go 1.27.5+ gerekir. Hazır ikili dosyalar Go olmadan Linux, macOS ve Windows (amd64/arm64) üzerinde çalışır.</p>
+
+              <div class="cmd-label">
+                <span data-i18n="install.viaGo">Go ile kur</span>
+                <span class="tabular">CGO_ENABLED=0</span>
+              </div>
+              <div class="copy-row">
+                <code id="install-cmd-section">go install github.com/voidvenom/gitspend/cmd/gitspend@latest</code>
+                <button class="copy-btn" type="button" data-copy="install-cmd-section" data-i18n="btn.copy" aria-label="Kurulum komutunu kopyala" data-i18n-attr="aria-label:btn.copyInstallAria">Kopyala</button>
+              </div>
+
+              <div class="quick-cmds" aria-label="Başlangıç komutları" data-i18n-attr="aria-label:install.quickAria">
+                <code>gitspend scan --days 30</code>
+                <code>gitspend pr --base main --markdown</code>
+                <code>gitspend serve --port 7420</code>
+              </div>
+
+              <div class="col-actions">
+                <a class="btn-primary" href="https://github.com/voidvenom/gitspend/releases/tag/v0.4.0" rel="noopener noreferrer" data-i18n="install.download">İkili dosyaları indir</a>
+                <a class="btn-secondary" href="https://github.com/voidvenom/gitspend" rel="noopener noreferrer">GitHub</a>
+              </div>
+            </div>
+
+            <div class="install-col" id="checkout-pro">
+              <h3 data-i18n="install.proTitle">Pro'yu etkinleştir</h3>
+              <p class="col-sub" data-i18n="install.proSub">Ödeme sonrası Polar bir <code data-i18n-slot="prefix">GSP-PRO</code> anahtarı oluşturur. Görüntülemek için ödeme e-postanızla <a href="https://polar.sh/voidvenom/portal" target="_blank" rel="noopener noreferrer" data-i18n-slot="portal" data-i18n="install.portalLink">Polar portalına</a> giriş yapın.</p>
+
+              <div class="cmd-label">
+                <span data-i18n="install.step1">1. Etkileşimli istem (en fazla 5 makine)</span>
+              </div>
+              <div class="copy-row">
+                <code id="activate-pro-cmd">gitspend license activate</code>
+                <button class="copy-btn" type="button" data-copy="activate-pro-cmd" data-i18n="btn.copy" aria-label="Etkinleştirme komutunu kopyala" data-i18n-attr="aria-label:btn.copyActivateAria">Kopyala</button>
+              </div>
+
+              <div class="cmd-label">
+                <span data-i18n="install.step2">2. CI / gizli anahtar yöneticisi</span>
+              </div>
+              <div class="copy-row">
+                <code id="activate-stdin-cmd">gitspend license activate --key-stdin</code>
+                <button class="copy-btn" type="button" data-copy="activate-stdin-cmd" data-i18n="btn.copy" aria-label="Stdin etkinleştirme komutunu kopyala" data-i18n-attr="aria-label:btn.copyStdinAria">Kopyala</button>
+              </div>
+
+              <p class="microcopy" data-i18n="install.proNote">İmzalı sertifikayı <code data-i18n-slot="path">~/.config/gitspend/license.json</code> konumuna kaydeder. <code data-i18n-slot="status">gitspend license status</code> ile doğrulayın. Destek: <a href="mailto:support@gitspend.dev" data-i18n-slot="mail">support@gitspend.dev</a>.</p>
+
+              <div class="col-actions">
+                <a class="btn-secondary" href="https://polar.sh/voidvenom/portal" target="_blank" rel="noopener noreferrer" data-i18n="install.portalBtn">Polar portalını aç</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="guides" aria-labelledby="guides-title">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="guides-title" data-i18n="guides.label">Uygulamalı rehberler</h2>
+        </div>
+        <p><a href="/tr/guides/claude-code-codex-usage/" hreflang="tr" data-i18n="guides.usage">Claude Code ve Codex token kullanımını projeye göre izle</a></p>
+        <p><a href="/tr/guides/ai-cost-per-pull-request/" hreflang="tr" data-i18n="guides.pr">Pull request başına yapay zekâ maliyetini hesapla</a></p>
+      </div>
+    </section>
+
+    <section class="section" id="faq" aria-labelledby="faq-title">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="faq-title" data-i18n="faq.title">SSS</h2>
+        </div>
+
+        <div class="faq-grid">
+          <div class="faq-col">
+            <details class="faq-item" open>
+              <summary data-i18n="faq.q1">Tek bir pull request maliyetini nasıl ölçerim?</summary>
+              <p data-i18n="faq.a1">İlgili dala geçip <code data-i18n-slot="cmd">gitspend pr --base main --markdown</code> komutunu çalıştırın. Eşleşen yerel oturumları Git diff ile toplar; toplam harcama, israf ve $/100 LOC değerlerini yazdırır.</p>
+            </details>
+
+            <details class="faq-item">
+              <summary data-i18n="faq.q2">Sabit ücretli Claude Max veya ChatGPT Pro planlarında ne olur?</summary>
+              <p data-i18n="faq.a2">gitspend, herkese açık model ücretleriyle API eşdeğeri maliyet hesaplar. Önbellek isabet oranını, israf döngülerini ve en çok tüketim yapan depoları yine görebilirsiniz.</p>
+            </details>
+
+            <details class="faq-item">
+              <summary data-i18n="faq.q3">Core ile Pro arasındaki fark nedir?</summary>
+              <p data-i18n="faq.a3">Core; tarama, PR eşleştirmesi, israf kuralları, TUI, localhost web arayüzü, <code data-i18n-slot="dry">guard --dry-run</code> ve filigranlı HTML önizlemeleri içerir. Pro; en fazla 5 makinede nihai CSV, Markdown ve HTML dışa aktarım, çıkış-2 guard denetimi ve Claude Code kancasını açar.</p>
+            </details>
+
+            <details class="faq-item">
+              <summary data-i18n="faq.q4">İade politikası nedir?</summary>
+              <p data-i18n="faq.a4">Anahtar oluşturulduktan sonra satışlar kesindir. Önce kendi yerel günlüklerinizde Core'u deneyin. Mükerrer çekim veya fatura hataları için <a href="mailto:support@gitspend.dev" data-i18n-slot="mail">support@gitspend.dev</a> adresine yazın.</p>
+            </details>
+          </div>
+
+          <div class="faq-col">
+            <details class="faq-item" open>
+              <summary data-i18n="faq.q5">gitspend istemleri veya kodu yükler mi?</summary>
+              <p data-i18n="faq.a5">Hayır. Ayrıştırıcılar yalnızca zaman damgası, dosya yolu, dal adı, model kimliği, token ve maliyet sayacı, diff satır sayısı ve hata sayısını tutar. OpenCode salt okunur açılır ve <code data-i18n-slot="srv">gitspend serve</code> yalnızca <code data-i18n-slot="ip">127.0.0.1</code> adresine bağlanır.</p>
+            </details>
+
+            <details class="faq-item">
+              <summary data-i18n="faq.q6">Token'ları çift saymaktan nasıl kaçınır?</summary>
+              <p data-i18n="faq.a6">Claude Code, <code data-i18n-slot="cs">cost-state</code> anlık görüntülerini ve sonrasındaki farkları kullanır veya akış satırlarını <code data-i18n-slot="mid">message.id</code> ile tekilleştirir. Codex CLI, kümülatif <code data-i18n-slot="tot">total_token_usage</code> maksimumunu alır ve <code data-i18n-slot="cache">cached_input_tokens</code> değerini çıkarır.</p>
+            </details>
+
+            <details class="faq-item">
+              <summary data-i18n="faq.q7">Lisans etkinleştirme nasıl çalışır?</summary>
+              <p data-i18n="faq.a7"><code data-i18n-slot="act">gitspend license activate</code> komutunu çalıştırıp gizli isteme Polar anahtarınızı yapıştırın. <code data-i18n-slot="path">~/.config/gitspend/license.json</code> konumuna imzalı bir Ed25519 sertifikası kaydedilir. Aylık planlarda yenileme sonrası aynı makinede yeniden çalıştırmak ek yuva tüketmeden sertifikayı yeniler.</p>
+            </details>
+
+            <details class="faq-item">
+              <summary data-i18n="faq.q8">license activate komutu neden yok?</summary>
+              <p data-i18n="faq.a8"><code data-i18n-slot="ver">gitspend version</code> komutunu çalıştırın. v0.4.0 veya üzerine yükseltin ve yeni ikili dosyanın <code data-i18n-slot="path">PATH</code> içinde ilk sırada olduğundan emin olun.</p>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div data-i18n="footer.copy"><strong data-i18n-slot="brand">gitspend</strong> · v0.4.0 · MIT Core · Saf Go</div>
+      <div class="footer-links">
+        <a href="/tr/demo/" data-i18n="nav.demo">Demo</a>
+        <a href="https://github.com/voidvenom/gitspend" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/voidvenom/gitspend/releases" rel="noopener noreferrer" data-i18n="footer.releases">Sürümler</a>
+        <a href="#checkout-pro" data-i18n="nav.activate">Pro'yu etkinleştir</a>
+        <a href="mailto:support@gitspend.dev" data-i18n="footer.support">Destek</a>
+        <a href="https://github.com/voidvenom/gitspend/blob/main/LICENSE" rel="noopener noreferrer" data-i18n="footer.license">MIT Lisansı</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="sr-only" aria-live="polite" id="live-announcer"></div>
+
+  <script src="/i18n.js?v=a45759485499" defer></script>
+  <script src="/site.js?v=680c43e0804e" defer></script>
+</body>
+</html>
