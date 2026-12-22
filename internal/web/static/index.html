@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <title>gitspend — Local AI Spend</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230b0d10'/%3E%3Crect x='2' y='2' width='20' height='20' rx='4' fill='none' stroke='%2334d399' stroke-width='1.75'/%3E%3Cpath d='M6.5 9h4M8.5 7v4M6.5 16.5h11' stroke='%2334d399' stroke-width='1.75' stroke-linecap='round'/%3E%3Cpath d='M15.5 7.2v6.4M13.8 8.7c0-.8.8-1.3 1.7-1.3 1 0 1.7.5 1.7 1.2s-.8 1.1-1.7 1.4c-.9.3-1.7.6-1.7 1.4 0 .8.8 1.3 1.7 1.3 1 0 1.7-.5 1.7-1.3' fill='none' stroke='%23f2f4f7' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-lockup">
+          <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" rx="5" stroke="#34d399" stroke-width="1.75" />
+            <path d="M6.5 9h4M8.5 7v4M6.5 16.5h11" stroke="#34d399" stroke-width="1.75" stroke-linecap="round" />
+            <path d="M15.5 7.2v6.4M13.8 8.7c0-.8.8-1.3 1.7-1.3 1 0 1.7.5 1.7 1.2s-.8 1.1-1.7 1.4c-.9.3-1.7.6-1.7 1.4 0 .8.8 1.3 1.7 1.3 1 0 1.7-.5 1.7-1.3" stroke="#f0f2f5" stroke-width="1.4" stroke-linecap="round" />
+          </svg>
+          <h1>gitspend</h1>
+        </div>
+        <span class="meta-chip plan-chip hidden" id="plan-badge" role="status"></span>
+        <span class="meta-chip" id="window-pill" data-i18n="chip.loading">Loading</span>
+        <span class="meta-chip meta-chip-privacy" id="source-chip" data-i18n="chip.local">Local · metadata-only</span>
+        <span class="meta-updated" id="meta-updated" data-i18n="meta.loading">Loading sessions…</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-secondary" id="export-json-btn" title="Download filtered JSON snapshot" data-i18n-attr="title:a11y.export_json">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span data-i18n="btn.export_json">Export JSON</span>
+        </button>
+        <button type="button" class="btn btn-primary" id="copy-md-btn" title="Copy PR Markdown for current view" data-i18n-attr="title:a11y.copy_md">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="9" width="13" height="13" rx="2" />
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+          </svg>
+          <span id="copy-md-label" data-i18n="btn.copy_md">Copy PR Markdown</span>
+        </button>
+      </div>
+
+      <div class="lang-switch">
+        <svg class="lang-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M3.6 9h16.8M3.6 15h16.8" />
+          <path d="M12 3a13 13 0 0 0 0 18M12 3a13 13 0 0 1 0 18" />
+        </svg>
+        <select id="lang-select" aria-label="Language" data-i18n-attr="aria-label:a11y.language">
+          <option value="en">EN</option>
+          <option value="zh">中文</option>
+          <option value="tr">TR</option>
+          <option value="de">DE</option>
+          <option value="fr">FR</option>
+        </select>
+        <svg class="lang-caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4.5 6.5L8 10l3.5-3.5" />
+        </svg>
+      </div>
+    </header>
+
+    <div class="sr-only" id="live-status" aria-live="polite"></div>
+
+    <div class="error-banner hidden" id="error-banner" role="alert">
+      <div class="error-text" id="error-text" data-i18n="error.load_default">Unable to load local sessions.</div>
+      <button type="button" class="btn btn-secondary" id="retry-btn" data-i18n="btn.retry">Retry</button>
+    </div>
+
+    <div class="empty-banner hidden" id="empty-banner" role="status">
+      <strong data-i18n="empty.title">No sessions found in this window.</strong>
+      <span id="empty-hint"></span>
+    </div>
+
+    <section class="filter-bar" aria-label="Dashboard filters" data-i18n-attr="aria-label:a11y.filters">
+      <div class="agent-pills" id="agent-pills" role="group" aria-label="Filter by agent" data-i18n-attr="aria-label:a11y.agent_filter">
+        <button type="button" class="filter-pill is-active" data-agent="" aria-pressed="true" data-i18n="filter.all">All</button>
+        <button type="button" class="filter-pill" data-agent="claude" aria-pressed="false"><span class="dot dot-claude"></span>Claude</button>
+        <button type="button" class="filter-pill" data-agent="codex" aria-pressed="false"><span class="dot dot-codex"></span>Codex</button>
+        <button type="button" class="filter-pill" data-agent="opencode" aria-pressed="false"><span class="dot dot-opencode"></span>OpenCode</button>
+        <button type="button" class="filter-pill" data-agent="gemini" aria-pressed="false"><span class="dot dot-gemini"></span>Gemini</button>
+      </div>
+
+      <div class="filter-inputs">
+        <label class="select-wrap">
+          <span class="sr-only" data-i18n="a11y.repo_filter">Filter by repository</span>
+          <select id="repo-filter" aria-label="Filter by repository" data-i18n-attr="aria-label:a11y.repo_filter">
+            <option value="" data-i18n="filter.all_repos">All repositories</option>
+          </select>
+        </label>
+
+        <div class="search-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input id="search-input" type="search" placeholder="Search repo, branch, model…" aria-label="Search sessions and signals" data-i18n-attr="placeholder:filter.search_placeholder,aria-label:a11y.search" />
+        </div>
+
+        <button type="button" class="filter-pill" id="waste-only-btn" aria-pressed="false" data-i18n="filter.waste_only">Waste only</button>
+        <button type="button" class="filter-pill active-chip hidden" id="branch-chip-btn" title="Clear branch filter" data-i18n-attr="title:a11y.clear_branch"></button>
+        <button type="button" class="filter-pill active-chip hidden" id="date-chip-btn" title="Clear date filter" data-i18n-attr="title:a11y.clear_date"></button>
+        <button type="button" class="btn-link hidden" id="reset-filters-btn" data-i18n="btn.reset">Reset</button>
+      </div>
+
+      <div class="scope-count" id="scope-count">0</div>
+    </section>
+
+    <section class="telemetry-strip" id="telemetry-strip" aria-label="Summary metrics" data-i18n-attr="aria-label:a11y.summary">
+      <div class="metric-cell">
+        <div class="metric-label" data-i18n="kpi.spend">Total spend</div>
+        <div class="metric-value metric-skeleton" id="kpi-spend">—</div>
+        <div class="metric-sub" id="kpi-spend-sub" data-i18n="kpi.loading">Loading…</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label" data-i18n="kpi.waste">Est. waste</div>
+        <div class="metric-value metric-skeleton" id="kpi-waste">—</div>
+        <div class="metric-sub" id="kpi-waste-sub" data-i18n="kpi.loading">Loading…</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label" data-i18n="kpi.cache">Cache hit</div>
+        <div class="metric-value val-good metric-skeleton" id="kpi-cache">—</div>
+        <div class="metric-sub" id="kpi-cache-sub" data-i18n="kpi.loading">Loading…</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label" data-i18n="kpi.cost_loc">$/100 LOC</div>
+        <div class="metric-value val-accent metric-skeleton" id="kpi-loc">—</div>
+        <div class="metric-sub" id="kpi-loc-sub" data-i18n="kpi.loading">Loading…</div>
+      </div>
+      <div class="metric-cell">
+        <div class="metric-label" data-i18n="kpi.flagged">Flagged</div>
+        <div class="metric-value metric-skeleton" id="kpi-alerts">—</div>
+        <div class="metric-sub" id="kpi-alerts-sub" data-i18n="kpi.loading">Loading…</div>
+      </div>
+    </section>
+
+    <section class="primary-grid">
+      <div class="panel chart-panel">
+        <div class="panel-header">
+          <div>
+            <h2 data-i18n="chart.title">Daily spend</h2>
+            <p class="panel-note" data-i18n="chart.note">Click a bar to filter by day.</p>
+          </div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-swatch swatch-spend"></span><span data-i18n="chart.legend_base">Base</span></span>
+            <span class="legend-item"><span class="legend-swatch swatch-waste"></span><span data-i18n="chart.legend_waste">Waste</span></span>
+          </div>
+        </div>
+        <div class="chart-stage" id="daily-chart-stage">
+          <svg id="daily-svg" class="daily-svg" viewBox="0 0 760 216" role="img" aria-label="Daily spend and waste chart" data-i18n-attr="aria-label:a11y.daily_chart"></svg>
+          <div class="chart-tooltip hidden" id="chart-tooltip" role="status"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 data-i18n="agents.title">By agent</h2>
+            <p class="panel-note" data-i18n="agents.note">Click a row to filter.</p>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-i18n="col.agent">Agent</th>
+                <th class="num" data-i18n="col.sess">Sess</th>
+                <th class="num" data-i18n="col.spend">Spend</th>
+                <th data-i18n="col.share">Share</th>
+                <th class="num" data-i18n="col.waste">Waste</th>
+              </tr>
+            </thead>
+            <tbody id="agents-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel section-block">
+      <div class="panel-header panel-header-wrap">
+        <div>
+          <h2 data-i18n="waste.title">Waste</h2>
+          <p class="panel-note" id="waste-summary-note" data-i18n="waste.note_default">Error loops, zero-diff spins, cache misses, compaction churn.</p>
+        </div>
+        <div class="severity-tabs" id="severity-tabs" role="group" aria-label="Filter waste by severity" data-i18n-attr="aria-label:a11y.severity_filter">
+          <button type="button" class="filter-pill is-active" data-sev="" aria-pressed="true" data-i18n="filter.all">All</button>
+          <button type="button" class="filter-pill" data-sev="high" aria-pressed="false" data-i18n="sev.high">High</button>
+          <button type="button" class="filter-pill" data-sev="medium" aria-pressed="false" data-i18n="sev.medium">Medium</button>
+          <button type="button" class="filter-pill hidden" data-sev="low" aria-pressed="false" data-i18n="sev.low">Low</button>
+        </div>
+      </div>
+      <div class="waste-grid" id="waste-grid"></div>
+    </section>
+
+    <section class="panel section-block">
+      <div class="panel-header panel-header-wrap">
+        <div>
+          <h2 data-i18n="branches.title">Branches</h2>
+          <p class="panel-note" data-i18n="branches.note">Click a row to filter.</p>
+        </div>
+        <div class="table-meta" id="repos-count"></div>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table" id="repos-table">
+          <thead>
+            <tr>
+              <th data-i18n="col.repo">Repo</th>
+              <th data-i18n="col.branch">Branch</th>
+              <th class="num" aria-sort="none"><button type="button" class="sort-btn" data-table="repos" data-col="sessions"><span data-i18n="col.sess">Sess</span><span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="num" aria-sort="descending"><button type="button" class="sort-btn is-sorted" data-table="repos" data-col="spend"><span data-i18n="col.spend">Spend</span><span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th data-i18n="col.share">Share</th>
+              <th class="num" aria-sort="none"><button type="button" class="sort-btn" data-table="repos" data-col="waste"><span data-i18n="col.waste">Waste</span><span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="num" aria-sort="none"><button type="button" class="sort-btn" data-table="repos" data-col="loc"><span data-i18n="col.lines">Lines +/-</span><span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="num" aria-sort="none"><button type="button" class="sort-btn" data-table="repos" data-col="costloc"><span data-i18n="col.cost_loc">$/100 LOC</span><span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th data-i18n="col.agent">Agent</th>
+              <th class="num" data-i18n="col.pr">PR</th>
+            </tr>
+          </thead>
+          <tbody id="repos-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel section-block">
+      <div class="panel-header panel-header-wrap">
+        <div>
+          <h2 data-i18n="sessions.title">Sessions</h2>
+          <p class="panel-note" data-i18n="sessions.note">Select a row for details.</p>
+        </div>
+        <div class="table-meta" id="sessions-count"></div>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table" id="sessions-table">
+          <thead>
+            <tr>
+              <th aria-sort="descending"><button type="button" class="sort-btn is-sorted" data-table="sessions" data-col="time"><span data-i18n="col.time">Time</span><span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th data-i18n="col.agent">Agent</th>
+              <th data-i18n="col.repo">Repo</th>
+              <th data-i18n="col.branch">Branch</th>
+              <th data-i18n="col.model">Model</th>
+              <th class="num" aria-sort="none"><button type="button" class="sort-btn" data-table="sessions" data-col="spend"><span data-i18n="col.spend">Spend</span><span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="num" aria-sort="none"><button type="button" class="sort-btn" data-table="sessions" data-col="waste"><span data-i18n="col.waste">Waste</span><span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="num" aria-sort="none"><button type="button" class="sort-btn" data-table="sessions" data-col="loc"><span data-i18n="col.lines">Lines +/-</span><span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th class="num" aria-sort="none"><button type="button" class="sort-btn" data-table="sessions" data-col="tokens"><span data-i18n="col.tokens">Tokens</span><span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th data-i18n="col.status">Status</th>
+            </tr>
+          </thead>
+          <tbody id="sessions-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel branch-review" id="branch-review" aria-labelledby="branch-review-title">
+      <div class="branch-review-header">
+        <div>
+          <h2 id="branch-review-title" data-i18n="review.title">Branch review</h2>
+          <p class="panel-note" id="review-scope">Select a branch, or run <code>gitspend serve --base main</code> for a PR.</p>
+        </div>
+        <label class="branch-field" for="review-branch">
+          <span data-i18n="review.select_label">Repo and branch</span>
+          <select id="review-branch" disabled>
+            <option data-i18n="review.loading_opt">Loading…</option>
+          </select>
+        </label>
+      </div>
+      <p class="panel-note branch-empty" id="review-empty" role="status" data-i18n="review.loading_empty">Loading branch totals…</p>
+      <div class="hidden" id="review-content">
+        <dl class="branch-totals" aria-live="polite">
+          <div><dt data-i18n="review.spend">Spend</dt><dd id="review-spend"></dd></div>
+          <div><dt data-i18n="review.sessions">Sessions</dt><dd id="review-sessions"></dd></div>
+          <div><dt data-i18n="review.waste">Est. waste</dt><dd id="review-waste"></dd></div>
+        </dl>
+        <div class="branch-actions">
+          <div class="branch-action">
+            <h3><span data-i18n="review.preview_title">Statement preview</span> <span class="feature-chip" data-i18n="chip.pro">Pro</span></h3>
+            <p class="panel-note" data-i18n="review.preview_note">Watermarked draft. Final exports require Pro.</p>
+            <button id="review-preview-toggle" type="button" class="btn btn-secondary" aria-controls="review-preview" aria-expanded="false" data-i18n="btn.show_preview">Show preview</button>
+            <section class="branch-preview hidden" id="review-preview" aria-labelledby="review-preview-title">
+              <p class="branch-preview-mark" data-i18n="review.preview_mark">PREVIEW · NOT FOR CLIENT USE</p>
+              <h4 id="review-preview-title" data-i18n="review.preview_heading">AI spend statement</h4>
+              <p class="branch-preview-context" id="review-preview-context"></p>
+              <dl class="branch-preview-lines">
+                <div><dt data-i18n="review.preview_spend">Total spend</dt><dd id="review-preview-spend"></dd></div>
+                <div><dt data-i18n="review.preview_waste">Est. waste included</dt><dd id="review-preview-waste"></dd></div>
+                <div><dt data-i18n="review.preview_sessions">Sessions</dt><dd id="review-preview-sessions"></dd></div>
+                <div><dt data-i18n="review.preview_markup">Optional markup (10%)</dt><dd id="review-preview-markup"></dd></div>
+                <div><dt data-i18n="review.preview_total">Sample total</dt><dd id="review-preview-total"></dd></div>
+              </dl>
+            </section>
+          </div>
+          <div class="branch-action">
+            <h3 data-i18n="review.budget_title">Budget check</h3>
+            <p class="panel-note" id="review-budget-help" data-i18n="review.budget_note">Simulated only. Enforce limits in CLI with Pro.</p>
+            <label class="branch-field branch-budget-field" for="review-budget">
+              <span data-i18n="review.budget_label">Limit (USD)</span>
+              <input id="review-budget" type="number" min="0.01" step="any" inputmode="decimal" placeholder="25" aria-describedby="review-budget-help" data-i18n-attr="placeholder:review.budget_placeholder" />
+            </label>
+            <p class="branch-budget-result" id="review-budget-result" role="status"></p>
+          </div>
+        </div>
+        <div class="branch-insight">
+          <p class="panel-note" id="review-insight"></p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <dialog id="session-dialog" class="session-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-shell">
+      <div class="dialog-head">
+        <div class="dialog-head-text">
+          <h2 id="dialog-title" data-i18n="dialog.title">Session</h2>
+          <p class="panel-note mono" id="dialog-subtitle"></p>
+        </div>
+        <button type="button" class="btn btn-secondary" id="dialog-close-btn" aria-label="Close inspector" data-i18n="btn.close" data-i18n-attr="aria-label:a11y.close_inspector">Close</button>
+      </div>
+      <div class="dialog-body" id="dialog-body"></div>
+    </div>
+  </dialog>
+
+  <script src="./i18n.js" defer></script>
+  <script src="./app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+# Binaries
+/gitspend
+/gitspend-*
+/dist/
+/bin/
+*.exe
+
+# Test & coverage
+coverage.out
+*.test
+
+# Exported report artifacts (keep static HTML assets trackable)
+*.pdf
+*.csv
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Local workbench configs & runtime agent state (keep AGENTS.md and CLAUDE.md trackable)
+.mcp.json
+opencode.json
+.codex/
+.claude/
+.omc/
+.serena/
+.agents/bin/
+.agents/skills/
+/.agents/product-marketing.md
+/.planning/
+/.omx/
+/.wrangler/
+skills-lock.json
+
+# Operator configuration, private keys and database backups
+.env
+.env.*
+*.env
+*admin*.json
+*.pem
+*.key
+*.p12
+*.pfx
+id_ed25519
+id_rsa
+*.sqlite
+*.sqlite-*
+*.sqlite.*
+*.sqlite3
+*.sqlite3-*
+*.sqlite3.*
+*.db
+*.db-*
+*.db.*
+*.gpg
+*.age
+*.bundle
+/backups/
+pricing.local.json
+
+# Security scan outputs (may include host metadata)
+/.security-reports/
+
+# Keep non-client components out of public releases.
+/cmd/gitspend-*/
+/internal/admin*/
+/internal/api*/
+/deploy/
+/scripts/security/
+/docs/DEPLOY_PAGES.md
+/docs/LAUNCH.md
+/docs/ROADMAP.md
+/docs/PRICING.md

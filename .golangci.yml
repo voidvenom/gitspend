@@ -1,0 +1,157 @@
+version: "2"
+
+run:
+  concurrency: 4
+  timeout: 5m
+  tests: true
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 50
+
+linters:
+  enable:
+    # correctness
+    - govet
+    - staticcheck
+    - unused
+    - errcheck
+    - errorlint
+    - nilerr
+    - forcetypeassert
+    - copyloopvar
+    - durationcheck
+    - reassign
+    # style
+    - gocritic
+    - revive
+    - whitespace
+    - godot
+    - misspell
+    - dupword
+    - predeclared
+    - errname
+    - asciicheck
+    # complexity
+    - gocyclo
+    - nestif
+    - funlen
+    - dupl
+    # performance
+    - perfsprint
+    - unconvert
+    - ineffassign
+    - goconst
+    # security & resources
+    - gosec
+    - bidichk
+    - bodyclose
+    - noctx
+    - containedctx
+    - fatcontext
+    - sqlclosecheck
+    - rowserrcheck
+    # logging
+    - sloglint
+    - loggercheck
+    # testing
+    - testifylint
+    - thelper
+    - usetesting
+    # modernization & meta
+    - modernize
+    - exptostd
+    - intrange
+    - usestdlibvars
+    - exhaustive
+    - nolintlint
+
+  disable:
+    - lll # line length handled by gofumpt/readability
+    - wsl_v5 # overly opinionated blank-line grouping across existing/UI code; whitespace handles trailing/redundant blank lines
+    - paralleltest # CLI/env tests use t.Setenv and stdout/stderr capture, which cannot use t.Parallel()
+    - prealloc # high false-positive rate; optimize only after profiling
+    - wrapcheck # noisy on internal helpers; errorlint handles %w wrapping
+    - err113 # forces package-level sentinel errors where contextual fmt.Errorf is clearer
+    - mnd # flags obvious numeric literals in pricing tables, UI layout, and thresholds
+    - iface # too opinionated for small focused packages
+    - nakedret # covered by funlen
+    - noinlineerr # idiomatic Go allows `if err := ...; err != nil {}`
+    - gocognit # redundant with gocyclo + nestif
+    - cyclop # redundant with gocyclo
+    - depguard # no external allow/deny list needed beyond stdlib/go.mod review and mekiki
+    - goheader # no mandatory file header policy
+    - importas # no custom import aliases required
+    - funcorder # too opinionated for method ordering
+    - godoclint # overlaps with godot and revive
+    - varnamelen # short idiomatic Go names (s, i, r, w) are preferred
+    - exhaustruct # breaks Go zero-value struct initialization idiom
+    - gochecknoglobals # cobra commands and pricing/flag defaults use package-level vars
+    - gochecknoinits # valid where needed
+    - unparam # false positives on interface implementations and cobra handlers
+    - makezero # flags pre-sized slices intentionally indexed or copied
+    - testpackage # white-box tests in same package are valid for internal packages
+    - embeddedstructfieldcheck # minor style preference
+    - iotamixing # rare edge case
+    - unqueryvet # SQLite metadata queries are small and explicit
+    - recvcheck # overlaps with gocritic
+    - mirror # rare hits
+    - protogetter # protobuf-only
+    - spancheck # OpenTelemetry-only
+    - zerologlint # zerolog-only
+
+  exclusions:
+    paths:
+      - vendor$
+      - third_party$
+      - testutils$
+      - examples$
+    rules:
+      - path: _test\.go$
+        linters:
+          - gocyclo
+          - funlen
+          - dupl
+          - goconst
+          - gosec
+      - path: internal/model/types\.go$
+        text: "stutters"
+        linters:
+          - revive
+
+  settings:
+    dupl:
+      threshold: 100
+    errcheck:
+      check-type-assertions: true
+    exhaustive:
+      default-signifies-exhaustive: true
+    funlen:
+      lines: 120
+      statements: 80
+    goconst:
+      min-len: 3
+      min-occurrences: 4
+    gocyclo:
+      min-complexity: 20
+    nestif:
+      min-complexity: 6
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+  settings:
+    gofumpt:
+      extra:
+        group-params: true
+        clothe-returns: true
+  exclusions:
+    generated: lax
+    paths:
+      - third_party$
+      - builtin$
+      - examples$
