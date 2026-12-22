@@ -5,7 +5,7 @@
   window.GITSPEND_I18N = {
   "en": {
     "page.title": "gitspend — Local AI Spend",
-    "page.title_demo": "gitspend — Dashboard Demo",
+    "page.title_demo": "AI Coding Cost Dashboard Demo | gitspend",
     "a11y.language": "Language",
     "a11y.filters": "Dashboard filters",
     "a11y.agent_filter": "Filter by agent",
@@ -218,7 +218,7 @@
   },
   "zh": {
     "page.title": "gitspend — 本地 AI 开销",
-    "page.title_demo": "gitspend — 仪表盘演示",
+    "page.title_demo": "AI 编程成本仪表盘演示 | gitspend",
     "a11y.language": "语言",
     "a11y.filters": "仪表盘筛选器",
     "a11y.agent_filter": "按智能体筛选",
@@ -431,7 +431,7 @@
   },
   "tr": {
     "page.title": "gitspend — Yerel AI Harcaması",
-    "page.title_demo": "gitspend — Panel Demosu",
+    "page.title_demo": "Yapay Zekâ Kodlama Maliyeti Paneli | gitspend Demo",
     "a11y.language": "Dil",
     "a11y.filters": "Panel filtreleri",
     "a11y.agent_filter": "Ajana göre filtrele",
@@ -644,7 +644,7 @@
   },
   "de": {
     "page.title": "gitspend — Lokale KI-Ausgaben",
-    "page.title_demo": "gitspend — Dashboard-Demo",
+    "page.title_demo": "KI-Coding-Kosten im Dashboard | gitspend Demo",
     "a11y.language": "Sprache",
     "a11y.filters": "Dashboard-Filter",
     "a11y.agent_filter": "Nach Agent filtern",
@@ -857,7 +857,7 @@
   },
   "fr": {
     "page.title": "gitspend — Dépenses IA locales",
-    "page.title_demo": "gitspend — Démo du tableau",
+    "page.title_demo": "Coût du code IA : tableau de bord | Démo gitspend",
     "a11y.language": "Langue",
     "a11y.filters": "Filtres du tableau de bord",
     "a11y.agent_filter": "Filtrer par agent",

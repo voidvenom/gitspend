@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title data-i18n="meta.title">gitspend — AI coding cost by Git branch and PR</title>
-  <meta name="description" content="Local Go CLI for Claude Code, Codex CLI, OpenCode, and Gemini CLI logs. Maps token spend to Git branches ($/100 LOC) and flags waste loops." data-i18n-attr="content:meta.description" />
+  <title data-i18n="meta.title">Claude Code &amp; Codex Cost Tracker by Git Branch and PR | gitspend</title>
+  <meta name="description" content="Track Claude Code, Codex CLI, OpenCode and Gemini CLI token usage by project. Estimate cost per pull request and spot costly retries locally with a free CLI." data-i18n-attr="content:meta.description" />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <link rel="canonical" href="https://gitspend.dev/" />
 
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="gitspend" />
-  <meta property="og:title" content="gitspend — AI coding cost by Git branch and PR" data-i18n-attr="content:meta.title" />
-  <meta property="og:description" content="Local Go CLI for Claude Code, Codex CLI, OpenCode, and Gemini CLI logs. Maps token spend to Git branches ($/100 LOC) and flags waste loops." data-i18n-attr="content:meta.description" />
+  <meta property="og:title" content="Claude Code &amp; Codex Cost Tracker by Git Branch and PR | gitspend" data-i18n-attr="content:meta.title" />
+  <meta property="og:description" content="Track Claude Code, Codex CLI, OpenCode and Gemini CLI token usage by project. Estimate cost per pull request and spot costly retries locally with a free CLI." data-i18n-attr="content:meta.description" />
   <meta property="og:url" content="https://gitspend.dev/" />
   <meta property="og:image" content="https://gitspend.dev/og-image.png" />
   <meta property="og:image:type" content="image/png" />
@@ -20,8 +20,8 @@
   <meta property="og:image:alt" content="gitspend report for 147 sessions: $355.78 spend, $95.81 flagged waste, $0.62 per 100 changed lines." data-i18n-attr="content:meta.ogAlt" />
 
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="gitspend — AI coding cost by Git branch and PR" data-i18n-attr="content:meta.title" />
-  <meta name="twitter:description" content="Local Go CLI for Claude Code, Codex CLI, OpenCode, and Gemini CLI logs. Maps token spend to Git branches ($/100 LOC) and flags waste loops." data-i18n-attr="content:meta.description" />
+  <meta name="twitter:title" content="Claude Code &amp; Codex Cost Tracker by Git Branch and PR | gitspend" data-i18n-attr="content:meta.title" />
+  <meta name="twitter:description" content="Track Claude Code, Codex CLI, OpenCode and Gemini CLI token usage by project. Estimate cost per pull request and spot costly retries locally with a free CLI." data-i18n-attr="content:meta.description" />
   <meta name="twitter:image" content="https://gitspend.dev/og-image.png" />
   <meta name="twitter:image:alt" content="gitspend report for 147 sessions: $355.78 spend, $95.81 flagged waste, $0.62 per 100 changed lines." data-i18n-attr="content:meta.ogAlt" />
 
@@ -51,6 +51,7 @@
         "name": "gitspend",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Linux, macOS, Windows",
+        "featureList": ["Token usage by repository", "Pull request cost estimates", "Retry and cache waste detection"],
         "softwareVersion": "0.4.0",
         "license": "https://opensource.org/licenses/MIT",
         "url": "https://gitspend.dev/",
@@ -87,6 +88,17 @@
             "description": "Monthly license for up to 5 machines with final CSV, Markdown, and HTML exports, exit-2 CI guard enforcement, and Claude Code PreToolUse hook."
           }
         ]
+      },
+      {
+        "@type": "VideoObject",
+        "@id": "https://gitspend.dev/#product-demo",
+        "name": "gitspend: track AI coding costs by branch and pull request",
+        "description": "A 30-second walkthrough of the local AI spending dashboard and Git cost reports.",
+        "thumbnailUrl": "https://gitspend.dev/gitspend-demo.png",
+        "contentUrl": "https://gitspend.dev/gitspend-demo.mp4",
+        "uploadDate": "2026-12-22",
+        "duration": "PT30S",
+        "about": { "@id": "https://gitspend.dev/#software" }
       },
       {
         "@type": "FAQPage",
@@ -1745,9 +1757,9 @@
       <div class="container">
         <div class="hero-top">
           <div>
-            <h1 data-i18n="hero.title">What did this pull request cost?</h1>
+            <h1 data-i18n="hero.title">What did AI coding cost on this PR?</h1>
             <p class="lead" data-i18n="hero.lead">
-              Local CLI for Claude Code, Codex CLI, OpenCode, and Gemini CLI logs. Maps token spend to Git branches ($/100 LOC) and flags waste loops. Prompts stay on disk.
+              Track token usage by project and Git branch across Claude Code, Codex CLI, OpenCode and Gemini CLI. See the cost per 100 changed lines and find expensive retries. Your prompts stay local.
             </p>
             <div class="hero-actions">
               <a class="btn-primary" href="#install" data-i18n="hero.ctaInstall">Install CLI</a>
@@ -2047,19 +2059,19 @@ $ echo $?
             <tbody>
               <tr>
                 <td data-i18n="alt.r1Feature">Branch &amp; PR cost ($/100 LOC)</td>
-                <td class="status-no" data-i18n="alt.r1Counter">Daily totals only</td>
+                <td class="" data-i18n="alt.r1Counter">Usage by day or project</td>
                 <td class="status-no" data-i18n="alt.r1Proxy">Manual tags</td>
                 <td class="col-gitspend status-yes" data-i18n="alt.r1Gs">Automatic via Git diff</td>
               </tr>
               <tr>
                 <td data-i18n="alt.r2Feature">Waste detectors</td>
-                <td class="status-no" data-i18n="alt.r2Counter">None</td>
+                <td class="" data-i18n="alt.r2Counter">Varies by tool</td>
                 <td class="status-partial" data-i18n="alt.r2Proxy">Custom rules</td>
                 <td class="col-gitspend status-yes" data-i18n="alt.r2Gs">4 built-in rules</td>
               </tr>
               <tr>
                 <td data-i18n="alt.r3Feature">Agents</td>
-                <td class="status-partial" data-i18n="alt.r3Counter">Usually 1 (Claude)</td>
+                <td class="" data-i18n="alt.r3Counter">One or more</td>
                 <td class="status-partial" data-i18n="alt.r3Proxy">Proxy URL or SDK</td>
                 <td class="col-gitspend status-yes">Claude, Codex, OpenCode, Gemini</td>
               </tr>
@@ -2077,8 +2089,8 @@ $ echo $?
               </tr>
               <tr>
                 <td data-i18n="alt.r6Feature">Statements &amp; CI gate</td>
-                <td class="status-no" data-i18n="alt.r6Counter">None</td>
-                <td class="status-partial" data-i18n="alt.r6Proxy">Enterprise plan</td>
+                <td class="" data-i18n="alt.r6Counter">Varies by tool</td>
+                <td class="" data-i18n="alt.r6Proxy">Varies by plan</td>
                 <td class="col-gitspend status-yes" data-i18n="alt.r6Gs">Pro: CSV/MD/HTML + exit 2 guard</td>
               </tr>
             </tbody>
@@ -2377,6 +2389,16 @@ $ echo $?
             </div>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section class="section" id="guides" aria-labelledby="guides-title">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="guides-title" data-i18n="guides.label">Practical guides</h2>
+        </div>
+        <p><a href="/guides/claude-code-codex-usage/" hreflang="en" data-i18n="guides.usage">Track Claude Code and Codex token usage by project</a></p>
+        <p><a href="/guides/ai-cost-per-pull-request/" hreflang="en" data-i18n="guides.pr">Calculate AI cost per pull request</a></p>
       </div>
     </section>
 

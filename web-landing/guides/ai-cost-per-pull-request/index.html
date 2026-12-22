@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Cost per Pull Request Calculator | gitspend</title>
+  <meta name="description" content="Calculate AI cost per 100 changed lines from a Git diff. Try a worked example, then generate a local PR report from Claude Code and Codex sessions.">
+  <link rel="canonical" href="https://gitspend.dev/guides/ai-cost-per-pull-request/">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="../guide.css">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="AI Cost per Pull Request Calculator | gitspend">
+  <meta property="og:description" content="Calculate AI cost per 100 changed lines from a Git diff. Try a worked example, then generate a local PR report from Claude Code and Codex sessions.">
+  <meta property="og:url" content="https://gitspend.dev/guides/ai-cost-per-pull-request/">
+  <meta property="og:image" content="https://gitspend.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "What did AI coding cost on this pull request?",
+  "description": "Calculate AI cost per 100 changed lines from a Git diff. Try a worked example, then generate a local PR report from Claude Code and Codex sessions.",
+  "mainEntityOfPage": "https://gitspend.dev/guides/ai-cost-per-pull-request/",
+  "inLanguage": "en",
+  "author": {
+    "@type": "Organization",
+    "name": "gitspend",
+    "url": "https://gitspend.dev/"
+  },
+  "image": "https://gitspend.dev/og-image.png"
+}
+  </script>
+</head>
+<body>
+  <nav aria-label="Main"><a href="/">gitspend</a><a href="/demo/">Try the demo</a><a href="/#install">Install CLI</a></nav>
+  <main>
+    <article>
+      <header><a href="/#guides">Practical guides</a><h1>What did AI coding cost on this pull request?</h1></header>
+      <p>Divide the estimated spend for the branch by the sum of added and deleted lines, then multiply by 100. Use the same base branch for the cost report and the diff.</p>
+      <form id="calculator" aria-labelledby="calc-title">
+      <h2 id="calc-title">AI cost per 100 changed lines</h2>
+      <div class="fields">
+      <label>PR spend ($)<input type="number" id="spend" value="20" min="0" step="any" required></label>
+      <label>Added lines<input type="number" id="added" value="180" min="0" required></label>
+      <label>Deleted lines<input type="number" id="deleted" value="70" min="0" required></label>
+      </div>
+      <output for="spend added deleted" aria-live="polite">$8.00 per 100 changed lines</output>
+      <button type="reset">Reset example</button>
+      </form>
+      <noscript>Interactive calculation requires JavaScript. Use the formula below to calculate manually.</noscript>
+      <script src="./calculator.js" defer></script>
+      <p>Example: two sessions cost $12.50 and $7.50. The diff adds 180 lines and removes 70. That’s 250 changed lines, even though the file grew by only 110 lines.</p>
+      <pre><code>($12.50 + $7.50) × 100 / 250 = $8.00</code></pre>
+      <h2>Get the numbers from Git and your local logs</h2>
+      <p>With <a href="/#install">gitspend Core installed</a>, check out the feature branch. Replace <code>main</code> with the up-to-date base ref for your PR.</p>
+      <pre><code>git diff --shortstat main...HEAD
+gitspend pr --base main --markdown</code></pre>
+      <p>The first command shows changes since the merge base. The second produces a Markdown report from matching local sessions. Review it before sharing: repository and branch names may be sensitive.</p>
+      <h2>What if the report looks wrong?</h2>
+      <p><strong>No matching sessions:</strong> check that you ran the agent on this machine, the branch name matches, and the work falls in the report window. A teammate’s logs on another laptop won’t appear in a local scan.</p>
+      <p><strong>Zero changed lines:</strong> report the total spend alone. Research, debugging or a reverted change can consume tokens without leaving a diff. Use <code>gitspend waste --days 30</code> to investigate retries before calling the session waste.</p>
+      <p><strong>A suspiciously low rate:</strong> a generated lockfile can dominate the denominator. Compare similar kinds of changes. A one-line security fix can be worth far more than a large mechanical refactor.</p>
+      <h2>Local report or team tracing?</h2>
+      <p>For work already recorded on your machine, start with the local report. For shared tracing tied to hosted pull requests, compare the setup in <a href="https://docs.langchain.com/langsmith/coding-agents">LangSmith</a> and <a href="https://langwatch.ai/docs/coding-agents/measure-pull-requests">LangWatch</a>. Check what each integration collects before connecting a private repository.</p>
+    </article>
+    <footer>Read next: <a href="../claude-code-codex-usage/">Claude Code &amp; Codex Token Usage by Project</a></footer>
+  </main>
+</body>
+</html>

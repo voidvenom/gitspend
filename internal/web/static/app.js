@@ -24,7 +24,7 @@
 
   const EN_FALLBACK = {
     'page.title': 'gitspend — Local AI Spend',
-    'page.title_demo': 'gitspend — Dashboard Demo',
+    'page.title_demo': 'AI Coding Cost Dashboard Demo | gitspend',
     'a11y.language': 'Language',
     'a11y.filters': 'Dashboard filters',
     'a11y.agent_filter': 'Filter by agent',
