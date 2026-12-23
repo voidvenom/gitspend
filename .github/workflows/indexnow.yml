@@ -1,0 +1,47 @@
+name: IndexNow
+
+on:
+  push:
+    branches: [main]
+    paths: ['web-landing/**/index.html', 'web-landing/sitemap.xml']
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Previous deployed commit SHA (leave empty for initial sitemap submission)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  checks: read
+
+jobs:
+  notify:
+    if: github.repository == 'voidvenom/gitspend' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require this revision's successful production deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..30}; do
+            result=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" \
+              --jq '[.check_runs[] | select(.app.id == 85455 and .name == "Workers Builds: gitspend")] | max_by(.id).conclusion // "pending"')
+            case "$result" in
+              success) exit 0 ;;
+              pending) sleep 15 ;;
+              *) echo "Cloudflare build: $result"; exit 1 ;;
+            esac
+          done
+          echo 'Cloudflare deployment not confirmed'; exit 1
+      - name: Submit changed canonical URLs
+        env:
+          BASE: ${{ github.event.before || inputs.base }}
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: python3 scripts/indexnow.py --base "$BASE" --submit
