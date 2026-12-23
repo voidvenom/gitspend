@@ -4,6 +4,7 @@ import json
 import os
 import re
 import subprocess
+import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -46,10 +47,19 @@ def submit(urls):
     if not re.fullmatch('[a-f0-9]{32}', key):
         raise ValueError('Expected a 32-character IndexNow proof')
     # Keep the challenge out of command arguments and diagnostic output.
-    result = subprocess.run(['curl', '--silent', '--fail', '--max-time', '20', '--config', '-'],
-                            input=f'url = "{ORIGIN}/{key}.txt"', capture_output=True, text=True)
-    if result.returncode or result.stdout != key:
-        raise RuntimeError('Production ownership proof is unavailable')
+    # The build check can finish before the new version reaches this edge.
+    for delay in (0, 5, 15, 30):
+        time.sleep(delay)
+        result = subprocess.run(['curl', '--silent', '--max-time', '10', '--config', '-',
+                                 '--write-out', '%{response_code}'],
+                                input=f'url = "{ORIGIN}/{key}.txt"\n', capture_output=True, text=True)
+        if result.returncode:
+            raise RuntimeError(f'Ownership check failed: curl exit {result.returncode}')
+        status = result.stdout[-3:]
+        if status != '404':
+            break
+    if status != '200' or result.stdout[:-3] != key:
+        raise RuntimeError(f'Production ownership proof mismatch (HTTP {status})')
     payload = json.dumps({'host': HOST, 'key': key, 'urlList': sorted(urls)})
     response = subprocess.run(['curl', '--silent', '--max-time', '30', '--output', '/dev/null',
                                '--write-out', '%{response_code}', '--header', 'Content-Type: application/json; charset=utf-8',

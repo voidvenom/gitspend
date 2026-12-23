@@ -255,9 +255,9 @@ gitspend hook uninstall --agent claude
 
 ### `pricing` — Catalog & Model Rate Lookup
 
-The embedded catalog is a snapshot of **1,541 model rates** from LiteLLM (1,431) and OpenRouter (110). If gitspend has neither a reported cost nor a matching rate, it counts $0 for that usage. Check `Unpriced Models` before relying on a total. Unknown prices can understate spend.
+The v0.4.0 binary includes **1,541 model rates** from LiteLLM (1,431) and OpenRouter (110). If gitspend has neither a reported cost nor a matching rate, it counts $0 for that usage. Check `Unpriced Models` before relying on a total. Unknown prices can understate spend.
 
-Lookup precedence: `~/.config/gitspend/pricing.json` (`override`) → `~/.config/gitspend/catalog.json` (user synced cache) → embedded `catalog.json`.
+A sync replaces the local snapshot; it does not merge missing models from the binary. Entries in `~/.config/gitspend/pricing.json` override both catalogs. On v0.4.0, sync to get Sonnet 5.6 and Opus 5.6 rates. Check the matched source with `gitspend pricing show claude-sonnet-5-6`.
 
 ```bash
 # Refresh ~/.config/gitspend/catalog.json from live LiteLLM + OpenRouter feeds
@@ -332,6 +332,8 @@ Create `~/.config/gitspend/pricing.json` to add unpriced models or override buil
 | Enforced `guard` policy gate (`exit 2`), GitHub Actions workflow template (`examples/github-actions/gitspend-guard.yml`), & Claude Code `PreToolUse` hook (`hook install --agent claude`) | — | Yes | Yes |
 | Device activation (up to 5 machines) | — | Yes | Yes |
 | Opt-in metadata sync, repo budget caps & Slack/Telegram alerts | — | — | Planned |
+
+The one-time license includes 12 months of v1.x updates. Monthly subscriptions can be canceled in the [Polar customer portal](https://polar.sh/voidvenom/portal).
 
 > [Compare plans](https://gitspend.dev/#pricing) or [activate a purchase](https://gitspend.dev/#checkout-pro). Try the free previews first. [Sales are final once a key is issued](https://gitspend.dev/#faq).
 

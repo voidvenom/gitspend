@@ -644,12 +644,13 @@
   // --- Pro billing switch (safe textContent, no innerHTML) ---
   const monthlyLink = document.getElementById('pro-monthly-link');
   const renewal = document.getElementById('pro-renewal');
+  const updates = document.getElementById('pro-updates');
   const btnOneTime = document.getElementById('bill-onetime');
   const btnMonthly = document.getElementById('bill-monthly');
   const proAmount = document.getElementById('pro-price-amount');
   const proSub = document.getElementById('pro-price-sub');
   const proCta = document.getElementById('pro-cta-btn');
-  if (btnOneTime && btnMonthly && proAmount && proSub && proCta && monthlyLink && renewal && getDict(currentLang)) {
+  if (btnOneTime && btnMonthly && proAmount && proSub && proCta && monthlyLink && renewal && updates && getDict(currentLang)) {
     const onceURL = proCta.href;
     monthlyLink.hidden = true;
     btnOneTime.closest('.billing-switch').hidden = false;
@@ -657,6 +658,7 @@
     function renderProMode() {
       const isOneTime = proMode === 'onetime';
       renewal.hidden = isOneTime;
+      updates.hidden = !isOneTime;
       btnOneTime.setAttribute('aria-pressed', isOneTime ? 'true' : 'false');
       btnMonthly.setAttribute('aria-pressed', isOneTime ? 'false' : 'true');
       if (isOneTime) {
