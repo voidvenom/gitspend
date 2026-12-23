@@ -255,12 +255,14 @@ gitspend hook uninstall --agent claude
 
 ### `pricing` — Catalog & Model Rate Lookup
 
+[Weekly pricing builds](https://github.com/voidvenom/gitspend/actions/workflows/pricing.yml) fetch LiteLLM and OpenRouter, check the calculator rates and run tests against the new snapshot. The `pricing-candidate` artifact contains `catalog.json` and a list of added, changed and removed models. Review removals before replacing the embedded snapshot. These builds do not change installed copies or publish a CLI release.
+
 The v0.4.0 binary includes **1,541 model rates** from LiteLLM (1,431) and OpenRouter (110). If gitspend has neither a reported cost nor a matching rate, it counts $0 for that usage. Check `Unpriced Models` before relying on a total. Unknown prices can understate spend.
 
 A sync replaces the local snapshot; it does not merge missing models from the binary. Entries in `~/.config/gitspend/pricing.json` override both catalogs. On v0.4.0, sync to get Sonnet 5.6 and Opus 5.6 rates. Check the matched source with `gitspend pricing show claude-sonnet-5-6`.
 
 ```bash
-# Refresh ~/.config/gitspend/catalog.json from live LiteLLM + OpenRouter feeds
+# Refresh your local snapshot when needed. Scans never download rates.
 gitspend pricing sync
 
 # Inspect exact per-1M rates and catalog source for a model identifier

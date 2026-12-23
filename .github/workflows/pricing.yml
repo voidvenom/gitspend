@@ -1,0 +1,44 @@
+name: Refresh model pricing
+
+on:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    if: github.repository == 'voidvenom/gitspend' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CGO_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Fetch and verify both price feeds
+        shell: bash
+        run: |
+          set -euo pipefail
+          go run ./cmd/gitspend pricing sync --out "$RUNNER_TEMP/catalog.json"
+          python3 -B scripts/compare-catalog.py "$RUNNER_TEMP/catalog.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Exercise candidate as the embedded catalog
+        run: |
+          cp "$RUNNER_TEMP/catalog.json" internal/pricing/catalog.json
+          go test -count=1 ./internal/pricing ./internal/parser ./internal/report ./internal/cli
+      - name: Publish tested snapshot and delta for review
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pricing-candidate
+          path: |
+            ${{ runner.temp }}/catalog.json
+            ${{ runner.temp }}/changes.json
+          if-no-files-found: error
+          retention-days: 30
