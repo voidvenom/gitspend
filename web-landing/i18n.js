@@ -1058,7 +1058,7 @@
     "lang.changed": "Langue définie sur {lang}",
     "lang.label": "Langue",
     "lang.select": "Choisir la langue",
-    "meta.description": "Suivez les tokens de Claude Code, Codex CLI, OpenCode et Gemini CLI par projet. Estimez le coût de chaque PR et repérez les essais coûteux avec une CLI locale gratuite.",
+    "meta.description": "Suivez les tokens de Claude Code, Codex CLI, OpenCode et Gemini CLI par projet. Estimez le coût par PR et repérez les essais coûteux en local.",
     "meta.ogAlt": "Rapport gitspend sur 147 sessions : $355.78 de dépenses, $95.81 de gaspillage signalé, $0.62 pour 100 lignes modifiées.",
     "meta.title": "Claude Code et Codex : coût par branche Git et PR | gitspend",
     "nav.activate": "Activer Pro",

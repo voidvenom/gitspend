@@ -1,6 +1,6 @@
 {
   "AI Cost per Pull Request Calculator | gitspend": "Calculateur du coût de l’IA par pull request | gitspend",
-  "Calculate AI cost per 100 changed lines from a Git diff. Try a worked example, then generate a local PR report from Claude Code and Codex sessions.": "Calculez le coût de l’IA pour 100 lignes modifiées à partir d’un diff Git. Essayez l’exemple chiffré, puis générez en local un rapport sur votre PR à partir des sessions Claude Code et Codex.",
+  "Calculate AI cost per 100 changed lines from a Git diff. Try a worked example, then generate a local PR report from Claude Code and Codex sessions.": "Calculez le coût de l’IA pour 100 lignes modifiées dans un diff Git. Créez un rapport de PR en local à partir des sessions Claude Code et Codex.",
   "gitspend": "gitspend",
   "Try the demo": "Essayer la démo",
   "Install CLI": "Installer la CLI",
@@ -37,8 +37,8 @@
   ". Check what each integration collects before connecting a private repository.": ". Vérifiez les données collectées par chaque intégration avant de connecter un dépôt privé.",
   "Read next:": "À lire ensuite :",
   "Claude Code & Codex Token Usage by Project": "Consommation de tokens par projet avec Claude Code et Codex",
-  "Claude Code & Codex Token Usage by Project | gitspend": "Consommation de tokens par projet avec Claude Code et Codex | gitspend",
-  "Compare local token usage across repositories, separate cached input from new tokens and find out why a project costs more than its token count suggests.": "Comparez la consommation locale de tokens entre dépôts, distinguez les entrées en cache des nouveaux tokens et découvrez pourquoi un projet coûte plus que ne le laisse penser son nombre de tokens.",
+  "Claude Code & Codex Token Usage by Project | gitspend": "Claude Code et Codex : tokens par projet | gitspend",
+  "Compare local token usage across repositories, separate cached input from new tokens and find out why a project costs more than its token count suggests.": "Comparez les tokens par dépôt avec Claude Code et Codex. Distinguez les entrées en cache des nouveaux tokens pour comprendre les écarts de coût.",
   "How to track Claude Code and Codex token usage by project": "Comment suivre la consommation de tokens de Claude Code et Codex par projet ?",
   "Start with a repository report. A daily total tells you when usage grew. Grouping the same sessions by repository tells you where to look first.": "Commencez par un rapport par dépôt. Le total quotidien indique quand la consommation a augmenté. En regroupant les mêmes sessions par dépôt, vous saurez où chercher en premier.",
   "Compare the last 30 days": "Comparer les 30 derniers jours",

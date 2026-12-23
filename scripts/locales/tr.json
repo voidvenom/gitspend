@@ -1,6 +1,6 @@
 {
   "AI Cost per Pull Request Calculator | gitspend": "Pull Request Başına Yapay Zekâ Maliyeti Hesaplayıcı | gitspend",
-  "Calculate AI cost per 100 changed lines from a Git diff. Try a worked example, then generate a local PR report from Claude Code and Codex sessions.": "Git farkından değişen her 100 satırın yapay zekâ maliyetini hesaplayın. Çözümlü örneği deneyin, ardından Claude Code ve Codex oturumlarından yerel bir PR raporu oluşturun.",
+  "Calculate AI cost per 100 changed lines from a Git diff. Try a worked example, then generate a local PR report from Claude Code and Codex sessions.": "Git diff ile değişen her 100 satırın yapay zekâ maliyetini hesaplayın. Claude Code ve Codex oturumlarından yerel bir PR raporu oluşturun.",
   "gitspend": "gitspend",
   "Try the demo": "Demoyu deneyin",
   "Install CLI": "CLI’yi kurun",
@@ -38,7 +38,7 @@
   "Read next:": "Sıradaki rehber:",
   "Claude Code & Codex Token Usage by Project": "Projeye Göre Claude Code ve Codex Token Kullanımı",
   "Claude Code & Codex Token Usage by Project | gitspend": "Projeye Göre Claude Code ve Codex Token Kullanımı | gitspend",
-  "Compare local token usage across repositories, separate cached input from new tokens and find out why a project costs more than its token count suggests.": "Depoların yerel token kullanımını karşılaştırın, önbellekteki girdileri yeni tokenlardan ayırın ve bir projenin neden token sayısına göre beklediğinizden daha pahalıya geldiğini öğrenin.",
+  "Compare local token usage across repositories, separate cached input from new tokens and find out why a project costs more than its token count suggests.": "Claude Code ve Codex’in token kullanımını depo bazında karşılaştırın. Önbellekten gelen ve yeni girdi tokenlarının maliyeti nasıl etkilediğini görün.",
   "How to track Claude Code and Codex token usage by project": "Claude Code ve Codex token kullanımı projeye göre nasıl takip edilir?",
   "Start with a repository report. A daily total tells you when usage grew. Grouping the same sessions by repository tells you where to look first.": "Depo raporuyla başlayın. Günlük toplamlar, kullanımın ne zaman arttığını gösterir. Aynı oturumları depoya göre grupladığınızda önce hangi depoyu incelemeniz gerektiğini görürsünüz.",
   "Compare the last 30 days": "Son 30 günü karşılaştırın",

@@ -104,8 +104,11 @@ def guide_pages(lang, labels, translations):
     for slug, article in articles.items():
         recommendations = next(group for group in GROUPS if slug in group)
         related = ''.join(f'<li>{link(other)}</li>' for other in recommendations if other != slug)
+        title = article['title']
+        if 'gitspend' not in title.casefold():
+            title += ' | gitspend'
         pages[f'/guides/{slug}/'] = SHELL.substitute(
-            title=escape(article['title']), heading=escape(article['heading']),
+            title=escape(title), heading=escape(article['heading']),
             description=escape(article['description']),
             intro=f'<p>{escape(article["intro"])}</p>' if 'intro' in article else '',
             tool=estimator(TOOLS[slug], text) if slug in TOOLS else '',

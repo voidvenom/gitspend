@@ -1,6 +1,6 @@
 {
   "AI Cost per Pull Request Calculator | gitspend": "Rechner für KI-Kosten pro Pull Request | gitspend",
-  "Calculate AI cost per 100 changed lines from a Git diff. Try a worked example, then generate a local PR report from Claude Code and Codex sessions.": "Berechne die KI-Kosten pro 100 geänderte Zeilen anhand eines Git-Diffs. Probiere das Rechenbeispiel aus und erstelle dann lokal einen PR-Bericht aus Sitzungen mit Claude Code und Codex.",
+  "Calculate AI cost per 100 changed lines from a Git diff. Try a worked example, then generate a local PR report from Claude Code and Codex sessions.": "Berechne per Git-Diff die KI-Kosten pro 100 geänderte Zeilen. Erstelle lokal einen PR-Bericht aus Sitzungen mit Claude Code und Codex.",
   "gitspend": "gitspend",
   "Try the demo": "Demo ausprobieren",
   "Install CLI": "CLI installieren",
@@ -38,7 +38,7 @@
   "Read next:": "Weiterlesen:",
   "Claude Code & Codex Token Usage by Project": "Tokenverbrauch von Claude Code und Codex nach Projekt",
   "Claude Code & Codex Token Usage by Project | gitspend": "Tokenverbrauch von Claude Code und Codex nach Projekt | gitspend",
-  "Compare local token usage across repositories, separate cached input from new tokens and find out why a project costs more than its token count suggests.": "Vergleiche den lokalen Tokenverbrauch verschiedener Repositorys, unterscheide zwischengespeicherte von neuen Eingabetoken und finde heraus, warum ein Projekt mehr kostet, als die Tokenzahl vermuten lässt.",
+  "Compare local token usage across repositories, separate cached input from new tokens and find out why a project costs more than its token count suggests.": "Vergleiche den Tokenverbrauch je Repository. Sieh, wie neue und zwischengespeicherte Eingaben die Kosten von Claude Code und Codex beeinflussen.",
   "How to track Claude Code and Codex token usage by project": "So erfasst du den Tokenverbrauch von Claude Code und Codex nach Projekt",
   "Start with a repository report. A daily total tells you when usage grew. Grouping the same sessions by repository tells you where to look first.": "Beginne mit einem Bericht nach Repository. Die Tagessummen zeigen dir, wann der Verbrauch gestiegen ist. Gruppierst du dieselben Sitzungen nach Repository, siehst du, wo du zuerst nachsehen solltest.",
   "Compare the last 30 days": "Die letzten 30 Tage vergleichen",

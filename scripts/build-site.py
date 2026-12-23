@@ -251,6 +251,7 @@ def main():
         pages[path] = template.read_text()
     sitemap = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     outputs = {}
+    titles = {}
     for lang in LANGS:
         translations = {} if lang == 'en' else json.loads((SOURCE / 'locales' / f'{lang}.json').read_text())
         directory, articles = guide_pages(lang, home[lang], translations)
@@ -265,6 +266,12 @@ def main():
                 labels = dashboard[lang] | {'nav.pricing': labels['nav.pricing'], 'nav.install': labels['nav.install']}
             page = Page(path, lang, labels, guide)
             outputs[SITE / route(lang, path).strip('/') / 'index.html'] = page.render(source)
+            title = page.title.strip()
+            if not title or len(title) >= 70:
+                raise ValueError(f'{page.url}: expected a title of 1–69 characters, got {len(title)}: {title}')
+            if title in titles:
+                raise ValueError(f'Duplicate title for {page.url} and {titles[title]}: {title}')
+            titles[title] = page.url
             sitemap.append(f'  <url><loc>{page.url}</loc></url>')
     for file, html in outputs.items():
         file.parent.mkdir(parents=True, exist_ok=True)
