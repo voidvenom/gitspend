@@ -7,7 +7,7 @@
   <meta name="description" content="Berechne Eingabe, Ausgabe, Cache-Treffer und Schreibkosten für 5 Minuten oder 1 Stunde separat. Wann lohnt sich der Cache?">
   <link rel="canonical" href="https://gitspend.dev/de/guides/claude-code-cost-calculator/">
   <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/guides/guide.css?v=e8876be0c913">
+  <link rel="stylesheet" href="/guides/guide.css?v=0d7c04abf499">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Claude Code Kostenrechner | gitspend">
   <meta property="og:description" content="Berechne Eingabe, Ausgabe, Cache-Treffer und Schreibkosten für 5 Minuten oder 1 Stunde separat. Wann lohnt sich der Cache?">
@@ -27,6 +27,12 @@
   "inLanguage": "de",
   "headline": "Claude Code: Kosten mit Cache-Schreibvorgängen",
   "mainEntityOfPage": "https://gitspend.dev/de/guides/claude-code-cost-calculator/",
+  "isPartOf": {
+    "@id": "https://gitspend.dev/#website"
+  },
+  "mentions": {
+    "@id": "https://gitspend.dev/de/#software"
+  },
   "description": "Berechne Eingabe, Ausgabe, Cache-Treffer und Schreibkosten für 5 Minuten oder 1 Stunde separat. Wann lohnt sich der Cache?"
 }
   </script>
@@ -40,9 +46,11 @@
   <meta name="twitter:title" content="Claude Code Kostenrechner | gitspend">
   <meta name="twitter:description" content="Berechne Eingabe, Ausgabe, Cache-Treffer und Schreibkosten für 5 Minuten oder 1 Stunde separat. Wann lohnt sich der Cache?">
   <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+  <meta property="og:image:alt" content="gitspend-Bericht für 147 Sitzungen: $355.78 Ausgaben, $95.81 markierte Verschwendung, $0.62 pro 100 geänderte Zeilen.">
+  <meta name="twitter:image:alt" content="gitspend-Bericht für 147 Sitzungen: $355.78 Ausgaben, $95.81 markierte Verschwendung, $0.62 pro 100 geänderte Zeilen.">
 </head>
 <body>
-  <nav aria-label="Hauptnavigation"><a href="/de/">gitspend</a><a href="/de/demo/">Demo ausprobieren</a><a href="/de/#install">CLI installieren</a></nav>
+  <nav aria-label="Hauptnavigation"><a href="/de/">gitspend</a><a href="/de/demo/">Demo ausprobieren</a><a href="/de/#pricing" data-i18n="nav.pricing">Preise</a><a href="/de/#install">CLI installieren</a></nav>
   <div class="languages" role="group" aria-label="Sprache"><a href="/guides/claude-code-cost-calculator/" hreflang="en" lang="en">EN</a><a href="/zh/guides/claude-code-cost-calculator/" hreflang="zh" lang="zh">中文</a><a href="/tr/guides/claude-code-cost-calculator/" hreflang="tr" lang="tr">TR</a><a href="/de/guides/claude-code-cost-calculator/" hreflang="de" lang="de" aria-current="page">DE</a><a href="/fr/guides/claude-code-cost-calculator/" hreflang="fr" lang="fr">FR</a></div>
   <main>
     <article>
@@ -55,6 +63,11 @@
         <button type="reset">Beispiel zurücksetzen</button>
       </form>
       <p class="fineprint">Standardpreise für Text in USD, ohne Tools, regionale Aufschläge, Rabatte oder Abos. Eingaben bleiben in diesem Tab. Preisquellen (2026-12-23): <a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic</a>.</p>
+      <details class="fineprint"><summary>Die CLI v0.4.0 enthält keine Preise für Sonnet 5.6 oder Opus 5.6. Den lokalen Katalog von LiteLLM und OpenRouter aktualisieren und beide Modelle prüfen:</summary>
+        <pre><code>gitspend pricing sync
+gitspend pricing show claude-sonnet-5-6
+gitspend pricing show claude-opus-5-6</code></pre>
+      </details>
       <script src="/guides/estimate.js?v=6b6ec3749309" defer></script>
       <h2>Wann spart der Cache Geld?</h2><p>Fünf Minuten Speicherzeit kosten das 1,25-Fache der normalen Eingabe, eine Stunde das Doppelte. Bei Sonnet 5.6 kosten eine Million Tokens mit fünf Minuten Speicherzeit und einmaligem Lesen 2,60 USD. Zweimaliges Senden ohne Cache kostet 4 USD. Bei einer Stunde lohnen sich erst zwei Lesevorgänge.</p>
       <h2>Echte Nutzung prüfen</h2>

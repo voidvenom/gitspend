@@ -2,12 +2,19 @@
 body { max-width: 44rem; margin: auto; padding: 0 clamp(1rem, 5vw, 3rem); }
 nav { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 1.25rem 0; border-bottom: 1px solid #333d4d; font-size: .85rem; }
 nav a:first-child { margin-right: auto; font-size: 1.3rem; font-weight: 750; color: #f2f5f8; text-decoration: none; }
+@media (max-width: 32rem) {
+  nav { gap: .45rem 1rem; padding-block: .8rem; }
+  nav a:first-child { flex-basis: 100%; }
+  nav a { padding-block: .25rem; }
+}
 .languages { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .75rem; font: .9rem system-ui, sans-serif; }
 .languages a { padding: .5rem; }
 .languages [aria-current] { color: #f2f5f8; text-decoration: none; font-weight: bold; }
 body { overflow-wrap: anywhere; }
 article li, footer li { margin-block: .6rem; }
 .fineprint { color: #a7b3c5; font-size: .9rem; }
+.fineprint summary { cursor: pointer; }
+.fineprint summary::marker { color: #4de0aa; }
 #estimator { margin-block: 1.5rem .5rem; }
 #estimator .models:not(:empty) { margin-bottom: 1rem; }
 #estimator select { display: block; width: 100%; margin-top: .3rem; padding: .65rem; border: 1px solid #687485; border-radius: .35rem; background: #171c24; color: #f2f5f8; font-size: 1rem; }

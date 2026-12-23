@@ -61,13 +61,21 @@ def estimator(kind, text):
     note = text['note'] if providers else text['local']
     if refs:
         note += f' {text["source"]} (2026-12-23): {refs}.'
+    catalog = ''
+    if 'claude' in providers:
+        catalog = f'''
+      <details class="fineprint"><summary>{escape(text['catalog'])}</summary>
+        <pre><code>gitspend pricing sync
+gitspend pricing show claude-sonnet-5-6
+gitspend pricing show claude-opus-5-6</code></pre>
+      </details>'''
     return f'''<form id="estimator" data-labels="{escape(json.dumps(data, ensure_ascii=False))}" aria-labelledby="page-title">
         <div class="fields models">{''.join(models)}</div>
         <div class="fields">{''.join(controls)}</div>
         <output aria-live="polite" aria-atomic="true"></output>
         <button type="reset">{text['reset']}</button>
       </form>
-      <p class="fineprint">{note}</p>
+      <p class="fineprint">{note}</p>{catalog}
       <script src="/guides/estimate.js" defer></script>'''
 
 

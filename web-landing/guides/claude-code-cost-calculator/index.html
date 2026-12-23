@@ -7,7 +7,7 @@
   <meta name="description" content="Price Claude input, output, cache hits and 5-minute or 1-hour cache writes separately. See how many reads it takes to recover a cache write.">
   <link rel="canonical" href="https://gitspend.dev/guides/claude-code-cost-calculator/">
   <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/guides/guide.css?v=e8876be0c913">
+  <link rel="stylesheet" href="/guides/guide.css?v=0d7c04abf499">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Claude Code Cost Calculator | gitspend">
   <meta property="og:description" content="Price Claude input, output, cache hits and 5-minute or 1-hour cache writes separately. See how many reads it takes to recover a cache write.">
@@ -27,6 +27,12 @@
   "inLanguage": "en",
   "headline": "Estimate Claude Code costs with cache writes",
   "mainEntityOfPage": "https://gitspend.dev/guides/claude-code-cost-calculator/",
+  "isPartOf": {
+    "@id": "https://gitspend.dev/#website"
+  },
+  "mentions": {
+    "@id": "https://gitspend.dev/#software"
+  },
   "description": "Price Claude input, output, cache hits and 5-minute or 1-hour cache writes separately. See how many reads it takes to recover a cache write."
 }
   </script>
@@ -40,9 +46,11 @@
   <meta name="twitter:title" content="Claude Code Cost Calculator | gitspend">
   <meta name="twitter:description" content="Price Claude input, output, cache hits and 5-minute or 1-hour cache writes separately. See how many reads it takes to recover a cache write.">
   <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+  <meta property="og:image:alt" content="gitspend report for 147 sessions: $355.78 spend, $95.81 flagged waste, $0.62 per 100 changed lines.">
+  <meta name="twitter:image:alt" content="gitspend report for 147 sessions: $355.78 spend, $95.81 flagged waste, $0.62 per 100 changed lines.">
 </head>
 <body>
-  <nav aria-label="Primary navigation"><a href="/">gitspend</a><a href="/demo/">Try the demo</a><a href="/#install">Install CLI</a></nav>
+  <nav aria-label="Primary navigation"><a href="/">gitspend</a><a href="/demo/">Try the demo</a><a href="/#pricing" data-i18n="nav.pricing">Pricing</a><a href="/#install">Install CLI</a></nav>
   <div class="languages" role="group" aria-label="Language"><a href="/guides/claude-code-cost-calculator/" hreflang="en" lang="en" aria-current="page">EN</a><a href="/zh/guides/claude-code-cost-calculator/" hreflang="zh" lang="zh">中文</a><a href="/tr/guides/claude-code-cost-calculator/" hreflang="tr" lang="tr">TR</a><a href="/de/guides/claude-code-cost-calculator/" hreflang="de" lang="de">DE</a><a href="/fr/guides/claude-code-cost-calculator/" hreflang="fr" lang="fr">FR</a></div>
   <main>
     <article>
@@ -55,6 +63,11 @@
         <button type="reset">Reset example</button>
       </form>
       <p class="fineprint">Standard text rates in USD. Excludes tools, regional premiums, discounts and subscription charges. Inputs stay in this tab. Rate sources (2026-12-23): <a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic</a>.</p>
+      <details class="fineprint"><summary>CLI v0.4.0 does not include Sonnet 5.6 or Opus 5.6 rates by default. To refresh the local catalog from LiteLLM and OpenRouter and check both models, run:</summary>
+        <pre><code>gitspend pricing sync
+gitspend pricing show claude-sonnet-5-6
+gitspend pricing show claude-opus-5-6</code></pre>
+      </details>
       <script src="/guides/estimate.js?v=6b6ec3749309" defer></script>
       <h2>When does caching pay off?</h2><p>A five-minute write costs 1.25 times the normal input rate. A one-hour write costs twice the rate. For Sonnet 5.6, writing one million tokens for five minutes and reading them once costs $2.60. Sending that text twice without caching costs $4.00. A one-hour write needs two reads to come out ahead.</p>
       <h2>Check your actual usage</h2>

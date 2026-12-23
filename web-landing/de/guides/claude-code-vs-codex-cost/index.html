@@ -7,7 +7,7 @@
   <meta name="description" content="Vergleiche bei gleicher Nutzung die Kosten für Eingabe, Ausgabe und Cache bei zwei Modellen. Prüfe den Unterschied anschließend an einem echten Pull Request.">
   <link rel="canonical" href="https://gitspend.dev/de/guides/claude-code-vs-codex-cost/">
   <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/guides/guide.css?v=e8876be0c913">
+  <link rel="stylesheet" href="/guides/guide.css?v=0d7c04abf499">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Claude Code vs. Codex: Kostenrechner | gitspend">
   <meta property="og:description" content="Vergleiche bei gleicher Nutzung die Kosten für Eingabe, Ausgabe und Cache bei zwei Modellen. Prüfe den Unterschied anschließend an einem echten Pull Request.">
@@ -27,6 +27,12 @@
   "inLanguage": "de",
   "headline": "Claude Code und Codex im Kostenvergleich",
   "mainEntityOfPage": "https://gitspend.dev/de/guides/claude-code-vs-codex-cost/",
+  "isPartOf": {
+    "@id": "https://gitspend.dev/#website"
+  },
+  "mentions": {
+    "@id": "https://gitspend.dev/de/#software"
+  },
   "description": "Vergleiche bei gleicher Nutzung die Kosten für Eingabe, Ausgabe und Cache bei zwei Modellen. Prüfe den Unterschied anschließend an einem echten Pull Request."
 }
   </script>
@@ -40,9 +46,11 @@
   <meta name="twitter:title" content="Claude Code vs. Codex: Kostenrechner | gitspend">
   <meta name="twitter:description" content="Vergleiche bei gleicher Nutzung die Kosten für Eingabe, Ausgabe und Cache bei zwei Modellen. Prüfe den Unterschied anschließend an einem echten Pull Request.">
   <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+  <meta property="og:image:alt" content="gitspend-Bericht für 147 Sitzungen: $355.78 Ausgaben, $95.81 markierte Verschwendung, $0.62 pro 100 geänderte Zeilen.">
+  <meta name="twitter:image:alt" content="gitspend-Bericht für 147 Sitzungen: $355.78 Ausgaben, $95.81 markierte Verschwendung, $0.62 pro 100 geänderte Zeilen.">
 </head>
 <body>
-  <nav aria-label="Hauptnavigation"><a href="/de/">gitspend</a><a href="/de/demo/">Demo ausprobieren</a><a href="/de/#install">CLI installieren</a></nav>
+  <nav aria-label="Hauptnavigation"><a href="/de/">gitspend</a><a href="/de/demo/">Demo ausprobieren</a><a href="/de/#pricing" data-i18n="nav.pricing">Preise</a><a href="/de/#install">CLI installieren</a></nav>
   <div class="languages" role="group" aria-label="Sprache"><a href="/guides/claude-code-vs-codex-cost/" hreflang="en" lang="en">EN</a><a href="/zh/guides/claude-code-vs-codex-cost/" hreflang="zh" lang="zh">中文</a><a href="/tr/guides/claude-code-vs-codex-cost/" hreflang="tr" lang="tr">TR</a><a href="/de/guides/claude-code-vs-codex-cost/" hreflang="de" lang="de" aria-current="page">DE</a><a href="/fr/guides/claude-code-vs-codex-cost/" hreflang="fr" lang="fr">FR</a></div>
   <main>
     <article>
@@ -55,6 +63,11 @@
         <button type="reset">Beispiel zurücksetzen</button>
       </form>
       <p class="fineprint">Standardpreise für Text in USD, ohne Tools, regionale Aufschläge, Rabatte oder Abos. Eingaben bleiben in diesem Tab. Preisquellen (2026-12-23): <a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic</a> · <a href="https://developers.openai.com/api/docs/models/gpt-5.4">GPT-5.4</a> · <a href="https://developers.openai.com/api/docs/models/gpt-5.4-mini">GPT-5.4 mini</a>.</p>
+      <details class="fineprint"><summary>Die CLI v0.4.0 enthält keine Preise für Sonnet 5.6 oder Opus 5.6. Den lokalen Katalog von LiteLLM und OpenRouter aktualisieren und beide Modelle prüfen:</summary>
+        <pre><code>gitspend pricing sync
+gitspend pricing show claude-sonnet-5-6
+gitspend pricing show claude-opus-5-6</code></pre>
+      </details>
       <script src="/guides/estimate.js?v=6b6ec3749309" defer></script>
       <h2>Vergleiche dieselbe abgeschlossene Aufgabe</h2><p>Eine Million Eingabetokens in kurzen Anfragen ohne Cache kosten bei Sonnet 5.6 2 USD, bei GPT-5.4 2,50 USD. Ein zusätzlicher Versuch kann den Vorteil aufheben. Starte beim selben Commit, verlange dieselben Tests und vergleiche die Kosten aller Versuche.</p>
       <h2>Echte Nutzung prüfen</h2>

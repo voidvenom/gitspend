@@ -7,7 +7,7 @@
   <meta name="description" content="Claude girdi, çıktı, önbellek okuma ve 5 dakikalık veya 1 saatlik yazım ücretlerini ayrı hesapla. Yazma maliyetinin kaç okumada karşılandığını gör.">
   <link rel="canonical" href="https://gitspend.dev/tr/guides/claude-code-cost-calculator/">
   <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/guides/guide.css?v=e8876be0c913">
+  <link rel="stylesheet" href="/guides/guide.css?v=0d7c04abf499">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Claude Code Maliyet Hesaplayıcı | gitspend">
   <meta property="og:description" content="Claude girdi, çıktı, önbellek okuma ve 5 dakikalık veya 1 saatlik yazım ücretlerini ayrı hesapla. Yazma maliyetinin kaç okumada karşılandığını gör.">
@@ -27,6 +27,12 @@
   "inLanguage": "tr",
   "headline": "Claude Code maliyetini önbellek yazımlarıyla hesapla",
   "mainEntityOfPage": "https://gitspend.dev/tr/guides/claude-code-cost-calculator/",
+  "isPartOf": {
+    "@id": "https://gitspend.dev/#website"
+  },
+  "mentions": {
+    "@id": "https://gitspend.dev/tr/#software"
+  },
   "description": "Claude girdi, çıktı, önbellek okuma ve 5 dakikalık veya 1 saatlik yazım ücretlerini ayrı hesapla. Yazma maliyetinin kaç okumada karşılandığını gör."
 }
   </script>
@@ -40,9 +46,11 @@
   <meta name="twitter:title" content="Claude Code Maliyet Hesaplayıcı | gitspend">
   <meta name="twitter:description" content="Claude girdi, çıktı, önbellek okuma ve 5 dakikalık veya 1 saatlik yazım ücretlerini ayrı hesapla. Yazma maliyetinin kaç okumada karşılandığını gör.">
   <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+  <meta property="og:image:alt" content="147 oturumluk gitspend raporu: $355.78 harcama, $95.81 işaretli israf, 100 değişen satır başına $0.62.">
+  <meta name="twitter:image:alt" content="147 oturumluk gitspend raporu: $355.78 harcama, $95.81 işaretli israf, 100 değişen satır başına $0.62.">
 </head>
 <body>
-  <nav aria-label="Ana gezinme"><a href="/tr/">gitspend</a><a href="/tr/demo/">Demoyu deneyin</a><a href="/tr/#install">CLI’yi kurun</a></nav>
+  <nav aria-label="Ana gezinme"><a href="/tr/">gitspend</a><a href="/tr/demo/">Demoyu deneyin</a><a href="/tr/#pricing" data-i18n="nav.pricing">Fiyatlar</a><a href="/tr/#install">CLI’yi kurun</a></nav>
   <div class="languages" role="group" aria-label="Dil"><a href="/guides/claude-code-cost-calculator/" hreflang="en" lang="en">EN</a><a href="/zh/guides/claude-code-cost-calculator/" hreflang="zh" lang="zh">中文</a><a href="/tr/guides/claude-code-cost-calculator/" hreflang="tr" lang="tr" aria-current="page">TR</a><a href="/de/guides/claude-code-cost-calculator/" hreflang="de" lang="de">DE</a><a href="/fr/guides/claude-code-cost-calculator/" hreflang="fr" lang="fr">FR</a></div>
   <main>
     <article>
@@ -55,6 +63,11 @@
         <button type="reset">Örneği sıfırla</button>
       </form>
       <p class="fineprint">Standart metin fiyatları USD cinsindendir. Araçlar, bölgesel ek ücretler, indirimler ve abonelik bedelleri hariçtir. Girdiler bu sekmede kalır. Fiyat kaynakları (2026-12-23): <a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic</a>.</p>
+      <details class="fineprint"><summary>CLI’ın v0.4.0 sürümünde Sonnet 5.6 ve Opus 5.6 ücretleri hazır gelmez. Yerel kataloğu LiteLLM ve OpenRouter’dan güncelleyip iki modeli de kontrol etmek için:</summary>
+        <pre><code>gitspend pricing sync
+gitspend pricing show claude-sonnet-5-6
+gitspend pricing show claude-opus-5-6</code></pre>
+      </details>
       <script src="/guides/estimate.js?v=6b6ec3749309" defer></script>
       <h2>Önbellek ne zaman tasarruf sağlar?</h2><p>Beş dakikalık yazım normal girdinin 1,25 katı, bir saatlik yazım iki katı tutar. Sonnet 5.6’da bir milyon tokenı beş dakika saklayıp bir kez okumak 2,60 dolar, aynı metni iki kez önbelleksiz göndermek 4 dolar tutar. Bir saatlik yazımın avantaj sağlaması için iki okuma gerekir.</p>
       <h2>Gerçek kullanımını kontrol et</h2>

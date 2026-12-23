@@ -7,7 +7,7 @@
   <meta name="description" content="用同一组 token 用量对比两种模型的输入、输出和缓存费用，再用真实 PR 验证差异。">
   <link rel="canonical" href="https://gitspend.dev/zh/guides/claude-code-vs-codex-cost/">
   <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/guides/guide.css?v=e8876be0c913">
+  <link rel="stylesheet" href="/guides/guide.css?v=0d7c04abf499">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Claude Code 与 Codex 费用对比计算器 | gitspend">
   <meta property="og:description" content="用同一组 token 用量对比两种模型的输入、输出和缓存费用，再用真实 PR 验证差异。">
@@ -27,6 +27,12 @@
   "inLanguage": "zh",
   "headline": "对比 Claude Code 和 Codex 的使用成本",
   "mainEntityOfPage": "https://gitspend.dev/zh/guides/claude-code-vs-codex-cost/",
+  "isPartOf": {
+    "@id": "https://gitspend.dev/#website"
+  },
+  "mentions": {
+    "@id": "https://gitspend.dev/zh/#software"
+  },
   "description": "用同一组 token 用量对比两种模型的输入、输出和缓存费用，再用真实 PR 验证差异。"
 }
   </script>
@@ -40,9 +46,11 @@
   <meta name="twitter:title" content="Claude Code 与 Codex 费用对比计算器 | gitspend">
   <meta name="twitter:description" content="用同一组 token 用量对比两种模型的输入、输出和缓存费用，再用真实 PR 验证差异。">
   <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+  <meta property="og:image:alt" content="gitspend 147 个会话报告：开销 $355.78，标记浪费 $95.81，每 100 变更行 $0.62。">
+  <meta name="twitter:image:alt" content="gitspend 147 个会话报告：开销 $355.78，标记浪费 $95.81，每 100 变更行 $0.62。">
 </head>
 <body>
-  <nav aria-label="主导航"><a href="/zh/">gitspend</a><a href="/zh/demo/">试用演示</a><a href="/zh/#install">安装 CLI</a></nav>
+  <nav aria-label="主导航"><a href="/zh/">gitspend</a><a href="/zh/demo/">试用演示</a><a href="/zh/#pricing" data-i18n="nav.pricing">定价</a><a href="/zh/#install">安装 CLI</a></nav>
   <div class="languages" role="group" aria-label="语言"><a href="/guides/claude-code-vs-codex-cost/" hreflang="en" lang="en">EN</a><a href="/zh/guides/claude-code-vs-codex-cost/" hreflang="zh" lang="zh" aria-current="page">中文</a><a href="/tr/guides/claude-code-vs-codex-cost/" hreflang="tr" lang="tr">TR</a><a href="/de/guides/claude-code-vs-codex-cost/" hreflang="de" lang="de">DE</a><a href="/fr/guides/claude-code-vs-codex-cost/" hreflang="fr" lang="fr">FR</a></div>
   <main>
     <article>
@@ -55,6 +63,11 @@
         <button type="reset">重置示例</button>
       </form>
       <p class="fineprint">采用标准文本美元价格，不含工具、地区附加费、折扣和订阅费。输入数据仅保留在此标签页。 费率来源 (2026-12-23): <a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic</a> · <a href="https://developers.openai.com/api/docs/models/gpt-5.4">GPT-5.4</a> · <a href="https://developers.openai.com/api/docs/models/gpt-5.4-mini">GPT-5.4 mini</a>.</p>
+      <details class="fineprint"><summary>CLI v0.4.0 未内置 Sonnet 5.6 和 Opus 5.6 的费率。运行以下命令，从 LiteLLM 和 OpenRouter 更新本地价格表并检查这两个模型：</summary>
+        <pre><code>gitspend pricing sync
+gitspend pricing show claude-sonnet-5-6
+gitspend pricing show claude-opus-5-6</code></pre>
+      </details>
       <script src="/guides/estimate.js?v=6b6ec3749309" defer></script>
       <h2>比较完成同一任务的总成本</h2><p>不使用缓存时，在多次短请求中输入一百万个 token，Sonnet 5.6 费用为 2 美元，GPT-5.4 为 2.50 美元。一次额外重试就可能抵消差价。从同一提交开始，要求通过相同测试，再比较所有尝试的总费用。</p>
       <h2>查看实际用量</h2>

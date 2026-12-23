@@ -1617,7 +1617,7 @@ const statementHTMLTemplate = `<!DOCTYPE html>
   <div class="no-print">
     {{if .Preview}}
     <span><strong>UNLICENSED PREVIEW</strong> generated locally from your metadata by <strong>gitspend</strong>.</span>
-    <span>Watermarked preview only — activate gitspend Pro for unwatermarked HTML, CSV, and Markdown statements.</span>
+    <span>Watermarked preview only — activate gitspend Pro for unwatermarked HTML, CSV, and Markdown statements. <a href="https://gitspend.dev/#pricing" rel="noreferrer">Compare plans</a></span>
     {{else}}
     <span>Print-ready HTML client AI spend statement generated locally by <strong>gitspend</strong>.</span>
     <span>Save to PDF via browser print (<strong>Print &rarr; Save as PDF</strong>).</span>

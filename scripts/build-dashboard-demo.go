@@ -178,7 +178,11 @@ func main() {
 	html = replace(html, `    <section class="filter-bar"`, toolbar+`    <section class="filter-bar"`)
 	html = replace(html, i18nLink, `<script type="application/json" id="dashboard-demo-data">`+string(demo)+"</script>\n  "+i18nLink)
 
-	public := replace(html, "{{back}}", `<a href="../" data-i18n="demo.link_back">← gitspend</a>`)
+	public := replace(html, "{{back}}", `<a href="../#pricing" data-static-i18n="nav.pricing">Pricing</a>
+          <a href="../#install" data-static-i18n="nav.install">Install</a>
+          <a href="../" data-i18n="demo.link_back">← gitspend</a>`)
+	public = replace(public, `id="review-scope">Select a branch, or run <code>`,
+		`id="review-scope" data-static-i18n="review.scope">Select a branch, or run <code data-i18n-slot="cmd">`)
 	public = replace(public, styleLink, `<link rel="canonical" href="https://gitspend.dev/demo/" />
   <meta name="description" content="Explore 30 days of sample AI coding costs. Filter by repository, compare branches and try a budget without installing the CLI or uploading logs." />
   <meta property="og:type" content="website" />

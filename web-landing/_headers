@@ -15,6 +15,12 @@
 /og-image.png
   Cache-Control: public, max-age=86400
 
+/gitspend-demo.webp
+  Cache-Control: public, max-age=604800
+
+/gitspend-demo.png
+  Cache-Control: public, max-age=86400
+
 /robots.txt
   Cache-Control: public, max-age=3600
 

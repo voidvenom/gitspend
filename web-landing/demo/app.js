@@ -142,6 +142,12 @@
     'review.waste': 'Est. waste',
     'review.preview_title': 'Statement preview',
     'review.preview_note': 'Watermarked draft. Final exports require Pro.',
+    'review.export_pro': 'Draft only. Use the CLI to export a final statement.',
+    'review.budget_pro': 'Simulation only. Use the CLI to enforce a daily limit.',
+    'review.commands': 'CLI examples',
+    'review.command_scope': 'All local repositories, last 30 days. These examples ignore dashboard filters and use a separate $25 daily limit.',
+    'btn.copy_export': 'Copy export',
+    'btn.copy_guard': 'Copy guard',
     'review.preview_mark': 'PREVIEW · NOT FOR CLIENT USE',
     'review.preview_heading': 'AI spend statement',
     'review.preview_spend': 'Total spend',
@@ -313,6 +319,10 @@
     reviewSpend: document.getElementById('review-spend'),
     reviewSessions: document.getElementById('review-sessions'),
     reviewWaste: document.getElementById('review-waste'),
+    reviewExportHelp: document.getElementById('review-export-help'),
+    reviewBudgetHelp: document.getElementById('review-budget-help'),
+    exampleExport: document.getElementById('example-export'),
+    exampleGuard: document.getElementById('example-guard'),
     reviewBudget: document.getElementById('review-budget'),
     reviewBudgetResult: document.getElementById('review-budget-result'),
     reviewPreviewToggle: document.getElementById('review-preview-toggle'),
@@ -2368,6 +2378,10 @@
     els.planBadge.textContent = label;
     els.planBadge.dataset.plan = proActive ? 'pro' : 'free';
     els.planBadge.classList.remove('hidden');
+    els.reviewExportHelp.textContent = t(proActive ? 'review.export_pro' : 'review.preview_note');
+    els.reviewBudgetHelp.textContent = t(proActive ? 'review.budget_pro' : 'review.budget_note');
+    els.exampleExport.textContent = 'gitspend export --days 30 --format html' + (proActive ? '' : ' --preview');
+    els.exampleGuard.textContent = 'gitspend guard --days 30 --max-daily 25' + (proActive ? '' : ' --dry-run');
   }
 
   function updateDemoPlan() {
@@ -2400,7 +2414,15 @@
     });
 
     els.retryBtn.addEventListener('click', loadDashboard);
-    if (demoPlan) demoPlan.addEventListener('change', updateDemoPlan);
+    if (demoPlan) demoPlan.addEventListener('change', () => {
+      for (const btn of commandButtons) resetCopyButton(btn);
+      updateDemoPlan();
+    });
+    const commandButtons = document.querySelectorAll('[data-copy-command]');
+    for (const btn of commandButtons) {
+      const command = document.getElementById(btn.dataset.copyCommand);
+      btn.addEventListener('click', () => copyText(command.textContent, btn, 'btn.copied', btn.dataset.i18n));
+    }
 
     els.reviewSelect.addEventListener('change', () => {
       state.reviewPreference = state.reviewBranches[Number(els.reviewSelect.value)] || null;

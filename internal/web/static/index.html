@@ -276,7 +276,7 @@
         <div class="branch-actions">
           <div class="branch-action">
             <h3><span data-i18n="review.preview_title">Statement preview</span> <span class="feature-chip" data-i18n="chip.pro">Pro</span></h3>
-            <p class="panel-note" data-i18n="review.preview_note">Watermarked draft. Final exports require Pro.</p>
+            <p class="panel-note" id="review-export-help" data-i18n="review.preview_note">Watermarked draft. Final exports require Pro.</p>
             <button id="review-preview-toggle" type="button" class="btn btn-secondary" aria-controls="review-preview" aria-expanded="false" data-i18n="btn.show_preview">Show preview</button>
             <section class="branch-preview hidden" id="review-preview" aria-labelledby="review-preview-title">
               <p class="branch-preview-mark" data-i18n="review.preview_mark">PREVIEW · NOT FOR CLIENT USE</p>
@@ -301,6 +301,12 @@
             <p class="branch-budget-result" id="review-budget-result" role="status"></p>
           </div>
         </div>
+        <details class="review-commands">
+          <summary data-i18n="review.commands">CLI examples</summary>
+          <p class="panel-note" data-i18n="review.command_scope">All local repositories, last 30 days. These examples ignore dashboard filters and use a separate $25 daily limit.</p>
+          <div><code id="example-export"></code><button class="btn btn-secondary" type="button" data-copy-command="example-export" data-i18n="btn.copy_export">Copy export</button></div>
+          <div><code id="example-guard"></code><button class="btn btn-secondary" type="button" data-copy-command="example-guard" data-i18n="btn.copy_guard">Copy guard</button></div>
+        </details>
         <div class="branch-insight">
           <p class="panel-note" id="review-insight"></p>
         </div>

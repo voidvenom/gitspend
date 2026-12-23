@@ -7,7 +7,7 @@
   <meta name="description" content="Chiffrez séparément les entrées, sorties, lectures et écritures en cache de 5 minutes ou 1 heure. Combien de lectures faut-il pour amortir une écriture ?">
   <link rel="canonical" href="https://gitspend.dev/fr/guides/claude-code-cost-calculator/">
   <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/guides/guide.css?v=e8876be0c913">
+  <link rel="stylesheet" href="/guides/guide.css?v=0d7c04abf499">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Calculateur de coût Claude Code | gitspend">
   <meta property="og:description" content="Chiffrez séparément les entrées, sorties, lectures et écritures en cache de 5 minutes ou 1 heure. Combien de lectures faut-il pour amortir une écriture ?">
@@ -27,6 +27,12 @@
   "inLanguage": "fr",
   "headline": "Estimer le coût de Claude Code avec le cache",
   "mainEntityOfPage": "https://gitspend.dev/fr/guides/claude-code-cost-calculator/",
+  "isPartOf": {
+    "@id": "https://gitspend.dev/#website"
+  },
+  "mentions": {
+    "@id": "https://gitspend.dev/fr/#software"
+  },
   "description": "Chiffrez séparément les entrées, sorties, lectures et écritures en cache de 5 minutes ou 1 heure. Combien de lectures faut-il pour amortir une écriture ?"
 }
   </script>
@@ -40,9 +46,11 @@
   <meta name="twitter:title" content="Calculateur de coût Claude Code | gitspend">
   <meta name="twitter:description" content="Chiffrez séparément les entrées, sorties, lectures et écritures en cache de 5 minutes ou 1 heure. Combien de lectures faut-il pour amortir une écriture ?">
   <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+  <meta property="og:image:alt" content="Rapport gitspend sur 147 sessions : $355.78 de dépenses, $95.81 de gaspillage signalé, $0.62 pour 100 lignes modifiées.">
+  <meta name="twitter:image:alt" content="Rapport gitspend sur 147 sessions : $355.78 de dépenses, $95.81 de gaspillage signalé, $0.62 pour 100 lignes modifiées.">
 </head>
 <body>
-  <nav aria-label="Navigation principale"><a href="/fr/">gitspend</a><a href="/fr/demo/">Essayer la démo</a><a href="/fr/#install">Installer la CLI</a></nav>
+  <nav aria-label="Navigation principale"><a href="/fr/">gitspend</a><a href="/fr/demo/">Essayer la démo</a><a href="/fr/#pricing" data-i18n="nav.pricing">Tarifs</a><a href="/fr/#install">Installer la CLI</a></nav>
   <div class="languages" role="group" aria-label="Langue"><a href="/guides/claude-code-cost-calculator/" hreflang="en" lang="en">EN</a><a href="/zh/guides/claude-code-cost-calculator/" hreflang="zh" lang="zh">中文</a><a href="/tr/guides/claude-code-cost-calculator/" hreflang="tr" lang="tr">TR</a><a href="/de/guides/claude-code-cost-calculator/" hreflang="de" lang="de">DE</a><a href="/fr/guides/claude-code-cost-calculator/" hreflang="fr" lang="fr" aria-current="page">FR</a></div>
   <main>
     <article>
@@ -55,6 +63,11 @@
         <button type="reset">Réinitialiser l’exemple</button>
       </form>
       <p class="fineprint">Tarifs standard du texte en USD, hors outils, suppléments régionaux, remises et abonnements. Les saisies restent dans cet onglet. Sources des tarifs (2026-12-23): <a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic</a>.</p>
+      <details class="fineprint"><summary>Le CLI v0.4.0 n’intègre pas les tarifs de Sonnet 5.6 et Opus 5.6. Pour actualiser le catalogue local depuis LiteLLM et OpenRouter et vérifier les deux modèles :</summary>
+        <pre><code>gitspend pricing sync
+gitspend pricing show claude-sonnet-5-6
+gitspend pricing show claude-opus-5-6</code></pre>
+      </details>
       <script src="/guides/estimate.js?v=6b6ec3749309" defer></script>
       <h2>Quand le cache devient-il rentable ?</h2><p>Une écriture de cinq minutes coûte 1,25 fois le tarif normal, une heure coûte le double. Sur Sonnet 5.6, stocker un million de tokens cinq minutes puis les lire une fois coûte 2,60 USD contre 4 USD pour deux envois sans cache. Sur une heure, il faut deux lectures pour économiser.</p>
       <h2>Vérifier votre consommation réelle</h2>

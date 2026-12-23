@@ -72,7 +72,8 @@ class Page(HTMLParser):
         if self.stack and self.stack[-1][0] in ('script', 'style'):
             self.out.append(text)
             return
-        if self.guide is not None and text.strip() and not any(t[0] in ('code', 'pre') for t in self.stack):
+        if self.guide is not None and text.strip() and not any(
+                t[0] in ('code', 'pre') or 'data-i18n' in t[1] for t in self.stack):
             text = text.replace(text.strip(), self.translate(text.strip()))
         self.out.append(escape(text, quote=False))
 
@@ -143,7 +144,7 @@ class Page(HTMLParser):
         if tag != opened:
             raise ValueError(f'Expected </{opened}>, got </{tag}> at {self.getpos()}')
         body = ''.join(self.out)
-        key = attrs.get('data-i18n')
+        key = attrs.get('data-i18n') or attrs.get('data-static-i18n')
         if key:
             body = escape(self.labels[key], quote=False)
             for name, child in self.slots.items():
@@ -182,25 +183,37 @@ class Page(HTMLParser):
         self.out, self.slots = parent, slots
 
     def structured_data(self):
+        software = {'@id': ORIGIN + route(self.lang, '/') + '#software'}
+        website = {'@id': ORIGIN + '/#website'}
         if self.path == '/demo/':
             return {'@context': 'https://schema.org', '@type': 'WebPage', 'url': self.url,
-                    'inLanguage': self.lang, 'name': self.title, 'description': self.description, 'image': self.image}
+                    'isPartOf': website, 'about': software, 'inLanguage': self.lang, 'name': self.title,
+                    'description': self.description, 'image': self.image}
         if self.guide is not None:
             self.schema.update(inLanguage=self.lang, headline=self.heading, mainEntityOfPage=self.url,
-                               description=self.description)
+                               isPartOf=website, mentions=software, description=self.description)
             return self.schema
         for item in self.schema['@graph']:
             kind = item['@type']
             if kind == 'WebSite':
+                item['inLanguage'] = list(LANGS)
                 continue
+            if 'about' in item:
+                item['about'] = software
             item['@id'] = self.url + '#' + item['@id'].split('#')[1]
             item['inLanguage'] = self.lang
             if kind == 'SoftwareApplication':
                 item.update(url=self.url, description=self.description,
                             featureList=[self.labels[k] for k in ('guides.usage', 'guides.pr', 'alt.r2Feature')])
+                for offer in item['offers']:
+                    offer['url'] = self.url + ('#install' if offer['name'] == 'Core (MIT)' else '#pricing')
+                    if offer['name'] == 'Core (MIT)':
+                        offer['description'] = self.labels['pricing.core.for']
+                    else:
+                        billing = 'pricing.billMonth' if 'priceSpecification' in offer else 'pricing.billOnce'
+                        offer.update(name='Pro · ' + self.labels[billing], description=self.labels['pricing.pro.for'])
             elif kind == 'VideoObject':
-                item.update(name=self.labels['demo.aria'], description=self.labels['demo.description'],
-                            about={'@id': self.url + '#software'})
+                item.update(name=self.labels['demo.aria'], description=self.labels['demo.description'])
             elif kind == 'FAQPage':
                 item['mainEntity'] = [{'@type': 'Question', 'name': self.faq[k], 'acceptedAnswer':
                                        {'@type': 'Answer', 'text': self.faq[k.replace('faq.q', 'faq.a')]}}
@@ -218,6 +231,10 @@ class Page(HTMLParser):
         if self.path != '/':
             for name, text in [('title', self.title), ('description', self.description), ('image', self.image)]:
                 head.append(f'<meta name="twitter:{name}" content="{escape(text)}">')
+        if self.guide is not None:
+            alt = escape(self.labels['meta.ogAlt'])
+            head += [f'<meta property="og:image:alt" content="{alt}">',
+                     f'<meta name="twitter:image:alt" content="{alt}">']
         data = json.dumps(self.structured_data(), ensure_ascii=False, indent=2).replace('<', '\\u003c')
         schema = f'<script type="application/ld+json">\n{data}\n  </script>'
         if self.schema is None:
@@ -243,7 +260,10 @@ def main():
                 source = source.replace('<!--GUIDES-->', directory)
             elif path.startswith('/guides/'):
                 guide = {} if path in articles else translations
-            page = Page(path, lang, (dashboard if path == '/demo/' else home)[lang], guide)
+            labels = home[lang]
+            if path == '/demo/':
+                labels = dashboard[lang] | {'nav.pricing': labels['nav.pricing'], 'nav.install': labels['nav.install']}
+            page = Page(path, lang, labels, guide)
             outputs[SITE / route(lang, path).strip('/') / 'index.html'] = page.render(source)
             sitemap.append(f'  <url><loc>{page.url}</loc></url>')
     for file, html in outputs.items():

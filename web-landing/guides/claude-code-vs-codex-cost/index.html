@@ -7,7 +7,7 @@
   <meta name="description" content="Price the same token mix on two models. Compare input, output and cache costs side by side, then check whether the result holds on a real pull request.">
   <link rel="canonical" href="https://gitspend.dev/guides/claude-code-vs-codex-cost/">
   <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/guides/guide.css?v=e8876be0c913">
+  <link rel="stylesheet" href="/guides/guide.css?v=0d7c04abf499">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Claude Code vs Codex Cost Calculator | gitspend">
   <meta property="og:description" content="Price the same token mix on two models. Compare input, output and cache costs side by side, then check whether the result holds on a real pull request.">
@@ -27,6 +27,12 @@
   "inLanguage": "en",
   "headline": "Compare Claude Code and Codex costs",
   "mainEntityOfPage": "https://gitspend.dev/guides/claude-code-vs-codex-cost/",
+  "isPartOf": {
+    "@id": "https://gitspend.dev/#website"
+  },
+  "mentions": {
+    "@id": "https://gitspend.dev/#software"
+  },
   "description": "Price the same token mix on two models. Compare input, output and cache costs side by side, then check whether the result holds on a real pull request."
 }
   </script>
@@ -40,9 +46,11 @@
   <meta name="twitter:title" content="Claude Code vs Codex Cost Calculator | gitspend">
   <meta name="twitter:description" content="Price the same token mix on two models. Compare input, output and cache costs side by side, then check whether the result holds on a real pull request.">
   <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+  <meta property="og:image:alt" content="gitspend report for 147 sessions: $355.78 spend, $95.81 flagged waste, $0.62 per 100 changed lines.">
+  <meta name="twitter:image:alt" content="gitspend report for 147 sessions: $355.78 spend, $95.81 flagged waste, $0.62 per 100 changed lines.">
 </head>
 <body>
-  <nav aria-label="Primary navigation"><a href="/">gitspend</a><a href="/demo/">Try the demo</a><a href="/#install">Install CLI</a></nav>
+  <nav aria-label="Primary navigation"><a href="/">gitspend</a><a href="/demo/">Try the demo</a><a href="/#pricing" data-i18n="nav.pricing">Pricing</a><a href="/#install">Install CLI</a></nav>
   <div class="languages" role="group" aria-label="Language"><a href="/guides/claude-code-vs-codex-cost/" hreflang="en" lang="en" aria-current="page">EN</a><a href="/zh/guides/claude-code-vs-codex-cost/" hreflang="zh" lang="zh">中文</a><a href="/tr/guides/claude-code-vs-codex-cost/" hreflang="tr" lang="tr">TR</a><a href="/de/guides/claude-code-vs-codex-cost/" hreflang="de" lang="de">DE</a><a href="/fr/guides/claude-code-vs-codex-cost/" hreflang="fr" lang="fr">FR</a></div>
   <main>
     <article>
@@ -55,6 +63,11 @@
         <button type="reset">Reset example</button>
       </form>
       <p class="fineprint">Standard text rates in USD. Excludes tools, regional premiums, discounts and subscription charges. Inputs stay in this tab. Rate sources (2026-12-23): <a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic</a> · <a href="https://developers.openai.com/api/docs/models/gpt-5.4">GPT-5.4</a> · <a href="https://developers.openai.com/api/docs/models/gpt-5.4-mini">GPT-5.4 mini</a>.</p>
+      <details class="fineprint"><summary>CLI v0.4.0 does not include Sonnet 5.6 or Opus 5.6 rates by default. To refresh the local catalog from LiteLLM and OpenRouter and check both models, run:</summary>
+        <pre><code>gitspend pricing sync
+gitspend pricing show claude-sonnet-5-6
+gitspend pricing show claude-opus-5-6</code></pre>
+      </details>
       <script src="/guides/estimate.js?v=6b6ec3749309" defer></script>
       <h2>Compare the same finished task</h2><p>With no cache hits, a million input tokens spread over short requests cost $2 on Sonnet 5.6 and $2.50 on GPT-5.4. A single extra retry can reverse that advantage. Run the same task from the same commit, require the same tests to pass and compare the combined spend of all attempts.</p>
       <h2>Check your actual usage</h2>

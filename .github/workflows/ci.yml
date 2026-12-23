@@ -37,6 +37,15 @@ jobs:
       - name: Build pure-Go binary
         run: CGO_ENABLED=0 go build -trimpath -o /tmp/gitspend ./cmd/gitspend
 
+      - name: Verify generated site matches templates and translations
+        run: |
+          CGO_ENABLED=0 make site
+          if [ -n "$(git status --porcelain --untracked-files=all -- web-landing/)" ]; then
+            echo "::error::Run make site and include the generated files."
+            git status --short -- web-landing/
+            exit 1
+          fi
+
   lint:
     name: golangci-lint
     runs-on: ubuntu-latest

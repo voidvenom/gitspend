@@ -7,7 +7,7 @@
   <meta name="description" content="Aynı token kullanımını iki farklı modelde fiyatlandır. Girdi, çıktı ve önbellek ücretlerini karşılaştır, ardından kendi PR’ındaki farkı ölç.">
   <link rel="canonical" href="https://gitspend.dev/tr/guides/claude-code-vs-codex-cost/">
   <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/guides/guide.css?v=e8876be0c913">
+  <link rel="stylesheet" href="/guides/guide.css?v=0d7c04abf499">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Claude Code ve Codex Maliyet Karşılaştırması | gitspend">
   <meta property="og:description" content="Aynı token kullanımını iki farklı modelde fiyatlandır. Girdi, çıktı ve önbellek ücretlerini karşılaştır, ardından kendi PR’ındaki farkı ölç.">
@@ -27,6 +27,12 @@
   "inLanguage": "tr",
   "headline": "Claude Code ile Codex maliyetlerini karşılaştır",
   "mainEntityOfPage": "https://gitspend.dev/tr/guides/claude-code-vs-codex-cost/",
+  "isPartOf": {
+    "@id": "https://gitspend.dev/#website"
+  },
+  "mentions": {
+    "@id": "https://gitspend.dev/tr/#software"
+  },
   "description": "Aynı token kullanımını iki farklı modelde fiyatlandır. Girdi, çıktı ve önbellek ücretlerini karşılaştır, ardından kendi PR’ındaki farkı ölç."
 }
   </script>
@@ -40,9 +46,11 @@
   <meta name="twitter:title" content="Claude Code ve Codex Maliyet Karşılaştırması | gitspend">
   <meta name="twitter:description" content="Aynı token kullanımını iki farklı modelde fiyatlandır. Girdi, çıktı ve önbellek ücretlerini karşılaştır, ardından kendi PR’ındaki farkı ölç.">
   <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+  <meta property="og:image:alt" content="147 oturumluk gitspend raporu: $355.78 harcama, $95.81 işaretli israf, 100 değişen satır başına $0.62.">
+  <meta name="twitter:image:alt" content="147 oturumluk gitspend raporu: $355.78 harcama, $95.81 işaretli israf, 100 değişen satır başına $0.62.">
 </head>
 <body>
-  <nav aria-label="Ana gezinme"><a href="/tr/">gitspend</a><a href="/tr/demo/">Demoyu deneyin</a><a href="/tr/#install">CLI’yi kurun</a></nav>
+  <nav aria-label="Ana gezinme"><a href="/tr/">gitspend</a><a href="/tr/demo/">Demoyu deneyin</a><a href="/tr/#pricing" data-i18n="nav.pricing">Fiyatlar</a><a href="/tr/#install">CLI’yi kurun</a></nav>
   <div class="languages" role="group" aria-label="Dil"><a href="/guides/claude-code-vs-codex-cost/" hreflang="en" lang="en">EN</a><a href="/zh/guides/claude-code-vs-codex-cost/" hreflang="zh" lang="zh">中文</a><a href="/tr/guides/claude-code-vs-codex-cost/" hreflang="tr" lang="tr" aria-current="page">TR</a><a href="/de/guides/claude-code-vs-codex-cost/" hreflang="de" lang="de">DE</a><a href="/fr/guides/claude-code-vs-codex-cost/" hreflang="fr" lang="fr">FR</a></div>
   <main>
     <article>
@@ -55,6 +63,11 @@
         <button type="reset">Örneği sıfırla</button>
       </form>
       <p class="fineprint">Standart metin fiyatları USD cinsindendir. Araçlar, bölgesel ek ücretler, indirimler ve abonelik bedelleri hariçtir. Girdiler bu sekmede kalır. Fiyat kaynakları (2026-12-23): <a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic</a> · <a href="https://developers.openai.com/api/docs/models/gpt-5.4">GPT-5.4</a> · <a href="https://developers.openai.com/api/docs/models/gpt-5.4-mini">GPT-5.4 mini</a>.</p>
+      <details class="fineprint"><summary>CLI’ın v0.4.0 sürümünde Sonnet 5.6 ve Opus 5.6 ücretleri hazır gelmez. Yerel kataloğu LiteLLM ve OpenRouter’dan güncelleyip iki modeli de kontrol etmek için:</summary>
+        <pre><code>gitspend pricing sync
+gitspend pricing show claude-sonnet-5-6
+gitspend pricing show claude-opus-5-6</code></pre>
+      </details>
       <script src="/guides/estimate.js?v=6b6ec3749309" defer></script>
       <h2>Tamamlanan aynı işi karşılaştır</h2><p>Önbellek kullanmadan kısa isteklere bölünen bir milyon girdi tokenı Sonnet 5.6’da 2 dolar, GPT-5.4’te 2,50 dolar tutar. Ek bir deneme bu avantajı tersine çevirebilir. Aynı committen başla, aynı testlerin geçmesini şart koş ve tüm denemelerin toplam maliyetini karşılaştır.</p>
       <h2>Gerçek kullanımını kontrol et</h2>

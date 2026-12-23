@@ -28,6 +28,7 @@
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32" />
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png" />
 
+  <link rel="preload" as="image" href="/gitspend-demo.webp" type="image/webp" fetchpriority="high" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preload" as="style" id="google-fonts-preload" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=JetBrains+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600&display=swap" />
@@ -649,7 +650,7 @@
       text-decoration: none;
       text-align: center;
       cursor: pointer;
-      white-space: nowrap;
+      overflow-wrap: anywhere;
       transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), color 140ms var(--ease-out);
     }
     .btn-primary {
@@ -692,13 +693,11 @@
       font-family: var(--font-mono);
       font-size: 0.78rem;
       color: var(--text);
-      overflow-x: auto;
-      white-space: nowrap;
-      scrollbar-width: none;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
       min-width: 0;
       flex: 1 1 auto;
     }
-    .copy-row code::-webkit-scrollbar { display: none; }
     .copy-row code::before {
       content: "$ ";
       color: var(--emerald);
@@ -1317,6 +1316,8 @@
       margin-bottom: 24px;
     }
 
+    .billing-switch[hidden], #pro-monthly-link[hidden] { display: none; }
+    #pro-monthly-link { margin-top: 10px; }
     .billing-switch {
       display: inline-flex;
       background: var(--surface-1);
@@ -1691,7 +1692,7 @@
 
   <header class="site-header">
     <div class="container nav-bar">
-      <a class="brand" href="#top" aria-label="gitspend home" data-i18n-attr="aria-label:nav.home">
+      <a class="brand" href="#top">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <rect x="2" y="2" width="20" height="20" rx="5" stroke="#34D399" stroke-width="1.75"/>
           <path d="M6.5 9h4M8.5 7v4M6.5 16.5h11" stroke="#34D399" stroke-width="1.75" stroke-linecap="round"/>
@@ -1724,7 +1725,8 @@
           </button>
 
           <div class="lang-switcher" data-lang-switcher>
-            <button type="button" class="lang-trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Language" data-i18n-attr="aria-label:lang.label">
+            <button type="button" class="lang-trigger" aria-haspopup="listbox" aria-expanded="false">
+              <span class="sr-only" data-i18n="lang.label">Language</span>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="9.5"/>
                 <path d="M2.5 12h19M12 2.5a14.5 14.5 0 0 1 0 19M12 2.5a14.5 14.5 0 0 0 0 19"/>
@@ -1771,13 +1773,14 @@
               Track token usage by project and Git branch across Claude Code, Codex CLI, OpenCode and Gemini CLI. See the cost per 100 changed lines and find expensive retries. Your prompts stay local.
             </p>
             <div class="hero-actions">
-              <a class="btn-primary" href="#install" data-i18n="hero.ctaInstall">Install CLI</a>
+              <a class="btn-primary" href="#install" data-i18n="hero.ctaInstall">Install free CLI</a>
               <a class="btn-secondary" href="./demo/" data-i18n="hero.ctaDemo">Open demo</a>
-              <a class="btn-secondary" href="#pricing" data-i18n="hero.ctaPricing">Pro · $29</a>
+              <a class="btn-secondary" href="#pricing" data-i18n="nav.pricing">Pricing</a>
             </div>
             <div class="hero-install">
+              <div class="cmd-label"><span>Go 1.27.5+</span><a href="https://github.com/voidvenom/gitspend/releases/tag/v0.4.0" data-i18n="hero.prebuilt">Download without Go</a></div>
               <div class="copy-row">
-                <code id="hero-install-cmd">go install github.com/voidvenom/gitspend/cmd/gitspend@latest</code>
+                <code id="hero-install-cmd">go install github.com/voidvenom/gitspend/cmd/gitspend@v0.4.0</code>
                 <button class="copy-btn" type="button" data-copy="hero-install-cmd" data-i18n="btn.copy" aria-label="Copy install command" data-i18n-attr="aria-label:btn.copyInstallAria">Copy</button>
               </div>
             </div>
@@ -1793,7 +1796,7 @@
           <figure class="walkthrough">
             <div class="video-frame">
               <video id="product-demo" width="1280" height="720" controls playsinline muted preload="none"
-                poster="gitspend-demo.png"
+                poster="gitspend-demo.webp"
                 aria-label="gitspend 30-second product walkthrough"
                 data-i18n-attr="aria-label:demo.aria"
                 aria-describedby="demo-description">
@@ -1810,7 +1813,7 @@
               </button>
             </div>
             <figcaption>
-              <button type="button" class="demo-toggle" id="demo-toggle" aria-controls="product-demo" hidden>Play 30s demo</button>
+              <button type="button" class="demo-toggle" id="demo-toggle" data-i18n="demo.play" aria-controls="product-demo" hidden>Play 30s demo</button>
               <span data-i18n="demo.caption">Sample data · 0:30 · No audio</span>
             </figcaption>
             <p class="sr-only" id="demo-description" data-i18n="demo.description">30-second silent walkthrough on synthetic data showing gitspend scan, waste, pr, and guard CLI output, the local web dashboard with filters and waste signals, and the 5-language interface.</p>
@@ -1888,7 +1891,7 @@ Flagged sessions: <span class="term-amber">10 / 147</span>  |  Est. Waste: <span
             <div class="term-head">
               <span class="term-cmd" id="cmd-pr">$ gitspend pr --dir . --markdown</span>
               <div class="term-head-actions">
-                <button class="copy-btn" type="button" id="pr-view-toggle" aria-pressed="false">Show Markdown</button>
+                <button class="copy-btn" type="button" id="pr-view-toggle" data-i18n="deck.pr.showRaw" aria-pressed="false">Show Markdown</button>
                 <button class="copy-btn" type="button" data-copy="cmd-pr" data-i18n="btn.copy" aria-label="Copy PR command" data-i18n-attr="aria-label:btn.copyPrAria">Copy</button>
               </div>
             </div>
@@ -2221,7 +2224,7 @@ $ echo $?
               Core is MIT-licensed. Both Pro options include the same local features on up to 5 machines.
             </p>
           </div>
-          <div class="billing-switch" role="group" aria-label="Pro billing option" data-i18n-attr="aria-label:pricing.switchAria">
+          <div class="billing-switch" role="group" aria-label="Pro billing option" data-i18n-attr="aria-label:pricing.switchAria" hidden>
             <button class="bill-btn" type="button" id="bill-onetime" aria-pressed="true" data-i18n="pricing.billOnce">$29 one-time</button>
             <button class="bill-btn" type="button" id="bill-monthly" aria-pressed="false" data-i18n="pricing.billMonth">$9 / month</button>
           </div>
@@ -2266,7 +2269,7 @@ $ echo $?
               </div>
               <div class="tier-price tabular" aria-live="polite">
                 <span id="pro-price-amount">$29</span>
-                <small id="pro-price-sub">one-time</small>
+                <small id="pro-price-sub" data-i18n="pricing.pro.onceUnit">one-time</small>
               </div>
               <p class="tier-for" data-i18n="pricing.pro.for">Client statements and enforced budget checks.</p>
               <ul class="tier-list">
@@ -2289,7 +2292,9 @@ $ echo $?
               </ul>
             </div>
             <div>
-              <a class="btn-primary full-width" id="pro-cta-btn" href="https://buy.polar.sh/polar_cl_loBOe0jA5p0WKVvJAb2B9kO05VNxizkWzHuTD0TwkuX" target="_blank" rel="noopener noreferrer">Buy Pro · $29 once</a>
+              <a class="btn-primary full-width" id="pro-cta-btn" data-i18n="pricing.pro.ctaOnce" href="https://buy.polar.sh/polar_cl_loBOe0jA5p0WKVvJAb2B9kO05VNxizkWzHuTD0TwkuX" target="_blank" rel="noopener noreferrer">Buy Pro · $29 once</a>
+              <a class="btn-secondary full-width" id="pro-monthly-link" data-i18n="pricing.pro.ctaMonth" href="https://buy.polar.sh/polar_cl_pWlwtFMljhXp2zMaIP3uxV96C0rRCalQzcZkU0DiY0p" target="_blank" rel="noopener noreferrer">Start Pro · $9/mo</a>
+              <p class="microcopy" id="pro-renewal" data-i18n="pricing.pro.renewal">After each monthly renewal, reactivate on the same machine to refresh your certificate.</p>
               <p class="microcopy" data-i18n="pricing.pro.note">USD via Polar. Final sale after key issue. <a href="#checkout-pro" data-i18n-slot="link" data-i18n="pricing.pro.noteLink">Activation steps</a>.</p>
             </div>
           </article>
@@ -2305,7 +2310,7 @@ $ echo $?
               <ul class="tier-list">
                 <li>
                   <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  <span data-i18n="pricing.team.f1">Opt-in numeric-only sync (repo hash, branch, spend, waste, LOC)</span>
+                  <span data-i18n="pricing.team.f1">Opt-in metadata sync (repo hash, branch, spend, waste, LOC)</span>
                 </li>
                 <li>
                   <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -2328,7 +2333,8 @@ $ echo $?
                   <option value="16+">16+</option>
                 </select>
               </div>
-              <button class="btn-secondary full-width" type="submit" id="waitlist-submit">Join waitlist</button>
+              <button class="btn-secondary full-width" type="submit" id="waitlist-submit" data-i18n="waitlist.submit" disabled>Join waitlist</button>
+              <p class="microcopy" data-i18n="waitlist.privacy">Your email and team size go to gitspend for Team Sync updates.</p>
               <p class="microcopy" id="waitlist-disclosure" hidden data-i18n="waitlist.disclosure">Waitlist API is offline. Submitting opens a public GitHub issue draft with team size only; email stays local.</p>
               <div class="waitlist-status" id="waitlist-status" role="status" aria-live="polite" hidden></div>
             </form>
@@ -2354,7 +2360,7 @@ $ echo $?
                 <span class="tabular">CGO_ENABLED=0</span>
               </div>
               <div class="copy-row">
-                <code id="install-cmd-section">go install github.com/voidvenom/gitspend/cmd/gitspend@latest</code>
+                <code id="install-cmd-section">go install github.com/voidvenom/gitspend/cmd/gitspend@v0.4.0</code>
                 <button class="copy-btn" type="button" data-copy="install-cmd-section" data-i18n="btn.copy" aria-label="Copy install command" data-i18n-attr="aria-label:btn.copyInstallAria">Copy</button>
               </div>
 
@@ -2375,7 +2381,7 @@ $ echo $?
               <p class="col-sub" data-i18n="install.proSub">Polar issues one <code data-i18n-slot="prefix">GSP-PRO</code> key after payment. Sign in to the <a href="https://polar.sh/voidvenom/portal" target="_blank" rel="noopener noreferrer" data-i18n-slot="portal" data-i18n="install.portalLink">Polar portal</a> with your checkout email to view it.</p>
 
               <div class="cmd-label">
-                <span data-i18n="install.step1">1. Interactive prompt (up to 5 machines)</span>
+                <span data-i18n="install.step1">Interactive activation (up to 5 machines)</span>
               </div>
               <div class="copy-row">
                 <code id="activate-pro-cmd">gitspend license activate</code>
@@ -2383,7 +2389,7 @@ $ echo $?
               </div>
 
               <div class="cmd-label">
-                <span data-i18n="install.step2">2. CI / secret manager</span>
+                <span data-i18n="install.step2">Alternative: secret manager on a persistent machine</span>
               </div>
               <div class="copy-row">
                 <code id="activate-stdin-cmd">gitspend license activate --key-stdin</code>
@@ -2391,6 +2397,7 @@ $ echo $?
               </div>
 
               <p class="microcopy" data-i18n="install.proNote">Saves a signed certificate to <code data-i18n-slot="path">~/.config/gitspend/license.json</code>. Verify with <code data-i18n-slot="status">gitspend license status</code>. Support: <a href="mailto:support@gitspend.dev" data-i18n-slot="mail">support@gitspend.dev</a>.</p>
+              <p class="microcopy" data-i18n="install.ci">In CI, set <code data-i18n-slot="env">GITSPEND_LICENSE_KEY</code> to a signed certificate, not the Polar key. Ask support before using temporary runners. Free a device slot with <code data-i18n-slot="deactivate">gitspend license deactivate</code>.</p>
 
               <div class="col-actions">
                 <a class="btn-secondary" href="https://polar.sh/voidvenom/portal" target="_blank" rel="noopener noreferrer" data-i18n="install.portalBtn">Open Polar portal</a>
@@ -2443,6 +2450,11 @@ $ echo $?
             <details class="faq-item" open>
               <summary data-i18n="faq.q5">Does gitspend upload prompts or code?</summary>
               <p data-i18n="faq.a5">No. Parsers keep only timestamps, paths, branch names, model IDs, token and cost counts, diff line counts, and error counts. OpenCode opens read-only and <code data-i18n-slot="srv">gitspend serve</code> binds to <code data-i18n-slot="ip">127.0.0.1</code>.</p>
+            </details>
+
+            <details class="faq-item">
+              <summary data-i18n="faq.q9">When does gitspend connect to the internet?</summary>
+              <p data-i18n="faq.a9">Core scans run offline. Pricing sync downloads rates. Pro checks may send a certificate and device identifiers, never prompts or scan results. Trials and online-only licenses need connectivity. Other valid certificates can work offline.</p>
             </details>
 
             <details class="faq-item">

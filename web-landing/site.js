@@ -120,7 +120,8 @@
 
   // Snapshot original English text/slots and attributes before mutating DOM.
   const i18nEntries = [];
-  const allI18nNodes = Array.from(document.querySelectorAll('[data-i18n]'));
+  // Static locale pages already contain translated text and slots. Only the 404 switches in place.
+  const allI18nNodes = localized ? [] : document.querySelectorAll('[data-i18n]');
   allI18nNodes.forEach((el) => {
     const key = (el.getAttribute('data-i18n') || '').trim();
     if (!key) return;
@@ -154,7 +155,8 @@
   });
 
   const attrEntries = [];
-  Array.from(document.querySelectorAll('[data-i18n-attr]')).forEach((el) => {
+  const attrNodes = localized ? [] : document.querySelectorAll('[data-i18n-attr]');
+  attrNodes.forEach((el) => {
     const raw = el.getAttribute('data-i18n-attr') || '';
     const pairs = [];
     raw.split(',').forEach((part) => {
@@ -203,7 +205,7 @@
   }
 
   function effectiveLang() {
-    if (currentLang === DEFAULT_LANG || getDict(currentLang)) return currentLang;
+    if (localized || currentLang === DEFAULT_LANG || getDict(currentLang)) return currentLang;
     return DEFAULT_LANG;
   }
 
@@ -640,29 +642,33 @@
   });
 
   // --- Pro billing switch (safe textContent, no innerHTML) ---
-  const POLAR_ONETIME_URL = 'https://buy.polar.sh/polar_cl_loBOe0jA5p0WKVvJAb2B9kO05VNxizkWzHuTD0TwkuX';
-  const POLAR_MONTHLY_URL = 'https://buy.polar.sh/polar_cl_pWlwtFMljhXp2zMaIP3uxV96C0rRCalQzcZkU0DiY0p';
+  const monthlyLink = document.getElementById('pro-monthly-link');
+  const renewal = document.getElementById('pro-renewal');
   const btnOneTime = document.getElementById('bill-onetime');
   const btnMonthly = document.getElementById('bill-monthly');
   const proAmount = document.getElementById('pro-price-amount');
   const proSub = document.getElementById('pro-price-sub');
   const proCta = document.getElementById('pro-cta-btn');
-  if (btnOneTime && btnMonthly && proAmount && proSub && proCta) {
+  if (btnOneTime && btnMonthly && proAmount && proSub && proCta && monthlyLink && renewal && getDict(currentLang)) {
+    const onceURL = proCta.href;
+    monthlyLink.hidden = true;
+    btnOneTime.closest('.billing-switch').hidden = false;
     let proMode = 'onetime';
     function renderProMode() {
       const isOneTime = proMode === 'onetime';
+      renewal.hidden = isOneTime;
       btnOneTime.setAttribute('aria-pressed', isOneTime ? 'true' : 'false');
       btnMonthly.setAttribute('aria-pressed', isOneTime ? 'false' : 'true');
       if (isOneTime) {
         proAmount.textContent = '$29';
         proSub.textContent = t('pricing.pro.onceUnit', 'one-time');
         proCta.textContent = t('pricing.pro.ctaOnce', 'Buy Pro · $29 once');
-        proCta.href = POLAR_ONETIME_URL;
+        proCta.href = onceURL;
       } else {
         proAmount.textContent = '$9';
         proSub.textContent = t('pricing.pro.monthUnit', '/ month');
         proCta.textContent = t('pricing.pro.ctaMonth', 'Start Pro · $9/mo');
-        proCta.href = POLAR_MONTHLY_URL;
+        proCta.href = monthlyLink.href;
       }
     }
     btnOneTime.addEventListener('click', () => {
@@ -690,6 +696,8 @@
     if (waitlistDisclosure) {
       waitlistDisclosure.hidden = Boolean(endpointConfigured);
     }
+    const privacyNote = waitlistForm.querySelector('[data-i18n="waitlist.privacy"]');
+    if (privacyNote) privacyNote.hidden = !endpointConfigured;
 
     let inFlight = false;
     let lastStatus = null;
@@ -719,10 +727,10 @@
           { seats: lastStatus.teamSize, email: lastStatus.email }
         );
       } else if (lastStatus.type === 'error') {
-        waitlistStatus.textContent = t(
-          'waitlist.networkError',
-          'Waitlist request failed. Retry or open a GitHub issue.'
-        );
+        const support = document.createElement('a');
+        support.href = 'mailto:support@gitspend.dev';
+        support.textContent = 'support@gitspend.dev';
+        waitlistStatus.replaceChildren(t('waitlist.networkError', 'Request failed. Retry or contact') + ' ', support);
       } else if (lastStatus.type === 'draft') {
         waitlistStatus.replaceChildren();
         const lead = document.createElement('span');

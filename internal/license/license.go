@@ -776,7 +776,7 @@ func buildUpgradeError(status Status, action, hint string) error {
 
 func featureUpgradeContext(f Feature) (action, hint string) {
 	const (
-		activateHint = "activate Pro via 'gitspend license activate' or " + EnvLicenseKey
+		activateHint = "activate Pro via 'gitspend license activate' or " + EnvLicenseKey + "; compare plans: https://gitspend.dev/#pricing"
 		exportHint   = "preview free with 'gitspend export --format html --preview', or " + activateHint
 	)
 
@@ -918,6 +918,7 @@ func FormatStatusText(s Status) string {
 	fmt.Fprintf(&b, "Capabilities:  %s\n", strings.Join(caps, ", "))
 	if !s.Active && s.Source == sourceNone {
 		b.WriteString("Activate Pro:  gitspend license activate\n")
+		b.WriteString("Compare plans: https://gitspend.dev/#pricing\n")
 	}
 
 	return b.String()

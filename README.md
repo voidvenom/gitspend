@@ -1,18 +1,20 @@
 # gitspend
 
-[gitspend](https://gitspend.dev/) tracks AI coding costs by Git branch and pull request. It estimates cost per 100 changed lines and flags expensive retries.
+[gitspend](https://gitspend.dev/) estimates AI coding costs by Git branch and pull request. It reads local Claude Code, Codex CLI, OpenCode and Gemini CLI logs to show cost per 100 changed lines and flag expensive retries.
 
-Single pure-Go (`CGO_ENABLED=0`) static binary. Runs 100% locally on existing session logs with zero cloud proxies and zero prompt or source-code retention.
+[Install Core](#install) · [Watch the 30-second example](web-landing/gitspend-demo.mp4) · [Compare plans](#free-mit-vs-pro-vs-team-sync)
 
-**Free Core** shows what a pull request cost. **Pro** exports client statements and enforces budget checks. Both Pro options cover up to five machines for **$29 once or $9 per month**.
+**Free Core** runs offline without an account. It uses reported costs where available and estimates API-equivalent spend from token usage otherwise. On a flat-rate plan, that estimate is not your subscription bill.
 
-| Example with $20 of estimated AI spend | Free Core | Pro |
+**Pro** exports client statements and enforces budget checks on up to five machines for **$29 once or $9 per month**.
+
+| Example with $20 of estimated AI spend in one day | Free Core | Pro |
 |---|---|---|
 | 250 lines changed in one PR | $8 per 100 changed lines | Same PR analysis |
 | Client statement with 10% markup | Watermarked $22 HTML preview | $22 final statement in HTML, CSV or Markdown |
 | $15 daily limit | Dry run flags the $5 overage | CI exits with code 2 |
 
-[Watch the 30-second example](web-landing/gitspend-demo.mp4) · [Install Core](#install) · [Compare plans](#free-mit-vs-pro-vs-team-sync)
+`export` and `guard` use their own filters. They don't inherit the sessions matched by `pr`.
 
 ---
 
@@ -21,8 +23,8 @@ Single pure-Go (`CGO_ENABLED=0`) static binary. Runs 100% locally on existing se
 Daily token counters tell you *"you spent $18 today"*. They cannot tell you:
 
 - **Which Git repository, branch, or PR** actually burned that budget (`$/100 LOC`, `$/commit`).
-- **Which sessions to investigate.** In a [30-day analysis of 147 sessions](https://gitspend.dev/#benchmark), gitspend flagged **26.9% of spend ($95.81 of $355.78)** as potential waste. Seven sessions with no recorded Git changes accounted for $69.60, even with a 97.1% overall prompt-cache hit rate.
-- **How Claude Code, Codex CLI, OpenCode, and Gemini CLI compare** side by side across your repositories, priced against **1,541 live-verified LiteLLM (1,431) + OpenRouter (110) models** with zero guessed fallback rates.
+- **Which sessions to investigate.** In a [30-day analysis of 147 sessions](https://gitspend.dev/#benchmark), gitspend flagged **26.9% of spend ($95.81 of $355.78)** as potential waste. Seven sessions with no recorded changes accounted for $69.60 of that estimate. Review and research sessions can trigger the same rule.
+- **How the four agents compare** across your repositories, including which models lack a price.
 
 ```text
 $ gitspend scan --days 30
@@ -68,10 +70,9 @@ Unpriced Models ($0 / unknown)
 
 ## Privacy Guarantee
 
-`gitspend` is **metadata-only by construction**:
-
-- Parsers read only timestamps, working directories, branch names, model IDs, numeric token/cost counters, diff line counts, and tool-error counts.
-- Raw prompt text, assistant responses, source file contents, and API keys are never stored, printed, or transmitted.
+- Core scans process logs locally and keep only metadata. They don't save or upload prompts, assistant messages, source code or API keys.
+- Review detailed reports before sharing. They can include session IDs, local paths, repository and branch names, model IDs, timestamps, usage and error counts.
+- `pricing sync` downloads public rates. Pro activation sends your key, device identifiers, device label and CLI version. With an active certificate, Pro commands, `license status` and `serve` can send the certificate, device identifiers and a nonce for validation. These requests exclude session logs and spend reports.
 - `gitspend serve` binds exclusively to `127.0.0.1` with strict `Content-Security-Policy`, `X-Frame-Options: DENY`, and `X-Content-Type-Options: nosniff` headers and zero external CDN calls.
 - OpenCode databases open strictly read-only.
 
@@ -79,33 +80,51 @@ Unpriced Models ($0 / unknown)
 
 ## Install
 
-**Since v0.3.0:** Final CSV, Markdown and HTML reports, enforced budget checks, and Claude Code hook installation and execution require Pro. Without a valid license these commands exit with code `3`. Local analysis stays free, along with `gitspend guard --dry-run` and `gitspend export --format html --preview`.
+Install on the machine where you use a [supported agent](#supported-agents--log-accuracy). Git must be on your `PATH` for branch and PR attribution.
 
-### Option 1: Install via Go (1.27.5+)
+**Prebuilt binary (no Go required):** Download the [v0.4.0 archive and checksums.txt](https://github.com/voidvenom/gitspend/releases/tag/v0.4.0) for your OS and CPU (`amd64` or `arm64`). Choose `linux` or `darwin` (macOS) for `.tar.gz`, or `windows` for `.zip`. Compare the archive's SHA-256 with `checksums.txt`, then extract the executable to a directory on your `PATH`.
+
+**With Go 1.27.5+:**
 
 ```bash
-go install github.com/voidvenom/gitspend/cmd/gitspend@latest
+go install github.com/voidvenom/gitspend/cmd/gitspend@v0.4.0
 ```
 
-### Option 2: Build from Source (`CGO_ENABLED=0`)
+If your shell can't find `gitspend`, add the directory from `go env GOBIN` to `PATH`. If it's empty, use the `bin` directory under `go env GOPATH`.
+
+### First scan
 
 ```bash
-git clone --branch v0.4.0 --depth 1 https://github.com/voidvenom/gitspend.git
+gitspend version
+gitspend scan --days 30
+```
+
+Check the session count, estimated spend and unpriced models. If no sessions appear, try `gitspend scan --days 0` for all history and check the log paths above.
+
+From a feature branch, compare your committed changes with a local base ref (replace `main` if needed):
+
+```bash
+gitspend pr --base main --markdown
+```
+
+This prints Markdown locally. It doesn't post to GitHub.
+
+### Build from source (Go 1.27.5+, Git and Make)
+
+```bash
+git clone --depth 1 https://github.com/voidvenom/gitspend.git
 cd gitspend
 make build
 ./gitspend scan --days 30
 ```
 
-### Option 3: Prebuilt Static Binaries
-
-Download the [v0.4.0 archive and checksums.txt](https://github.com/voidvenom/gitspend/releases/tag/v0.4.0) for Linux, macOS or Windows on amd64 or arm64. Verify the archive's SHA-256 checksum, extract the executable and place it on your `PATH`. These binaries run without Go installed.
+This builds the default branch with `CGO_ENABLED=0`. Use `./gitspend` instead of `gitspend` in the examples below to run that build.
 
 ---
 
 ## CLI Reference
 
-All analysis commands accept persistent filter flags:
-`--days <n>` (`30` default, `0` = all history) · `--agent <all|claude|codex|opencode|gemini>` (comma-separated) · `--repo <substring>` · `--json` · `--no-color` (also respects `NO_COLOR`).
+Common filters: `--days <n>` (`30` default, `0` = all history), `--agent <all|claude|codex|opencode|gemini>` (comma-separated) and `--repo <substring>`. Both `pr` and `serve --base` select the repository directly and reject `--repo`. Use `--json` for machine-readable reports or `--no-color` to disable ANSI colors (also respects `NO_COLOR`).
 
 ### `scan` — Executive Spend & Waste Summary
 
@@ -114,7 +133,7 @@ gitspend scan --days 30
 gitspend scan --agent claude,codex --repo payments --json
 ```
 
-When building this checkout from source, run `gitspend scan --days 30 --totals-json` for [seven numeric fields](docs/ARCHITECTURE.md#local-scan-totals-version-1). This local view omits repository names, file paths and session IDs. The detailed `--json` view can include all three.
+Run `gitspend scan --days 30 --totals-json` for [seven numeric fields](docs/ARCHITECTURE.md#local-scan-totals-version-1). This local view omits repository names, file paths and session IDs. The detailed `--json` view can include all three.
 
 ### `repos` — Per-Repo & Per-Branch Attribution (`$/100 LOC`)
 
@@ -128,7 +147,7 @@ Flags four deterministic inefficiency patterns with severity (`HIGH` / `MEDIUM`)
 
 1. **Tool Error Loop (`error_loop`)** — `MaxErrorStreak >= 4` or `ToolErrorCount >= 8`
 2. **High-Cost Zero-Diff Spin (`zero_diff_burn`)** — `$1.50+` spend across `8+` turns with `0` lines added or removed
-3. **Cache Miss Tax (`low_cache_hit`)** — `< 35%` prompt cache hit rate over `200K+` input tokens
+3. **Cache Miss Tax (`low_cache_hit`)** — `< 35%` prompt cache hit rate, at least 200,000 input and cache-read tokens combined, and at least $0.50 in spend
 4. **Compaction / Abort Churn (`compaction_churn`)** — `2+` context compactions or aborted turns
 
 ```bash
@@ -137,10 +156,10 @@ gitspend waste --days 30
 
 ### `pr` — Pull Request & Branch Cost Attribution
 
-Correlates local sessions with the target Git branch diff and prints either a terminal summary or a paste-ready GitHub PR Markdown comment.
+Matches sessions in the target repository by branch, commit or overlap with the commit time window. Concurrent work can affect the estimate. Changed lines count additions plus deletions. If the Git diff reports zero lines, gitspend uses matched sessions' line counts instead.
 
 ```bash
-gitspend pr --dir /path/to/repo --base main --markdown
+gitspend pr --dir . --base main --markdown
 ```
 
 ### `tui` — Interactive Terminal Dashboard
@@ -159,7 +178,7 @@ Starts an embedded, zero-CDN web dashboard bound strictly to localhost (`http://
 gitspend serve --port 7420 --days 30
 ```
 
-In a source build of this checkout, run `gitspend serve --base main` from a feature branch to apply the same Git comparison as `gitspend pr --base main`. The dashboard uses only matching sessions. Preview the statement, try a budget and review estimated waste locally. Without `--base`, use the repository and branch selector for a branch estimate. The budget field simulates a limit and leaves CI settings unchanged.
+Run `gitspend serve --base main` from a feature branch to apply the same Git comparison as `gitspend pr --base main`. The dashboard uses only matching sessions. Preview the statement, try a budget and review estimated waste locally. Without `--base`, use the repository and branch selector for a branch estimate. The budget field simulates a limit and leaves CI settings unchanged.
 
 ### `export` — Client-Ready AI Spend Statements (Pro; free HTML `--preview`)
 
@@ -197,7 +216,8 @@ Evaluates local sessions against spend, daily budget, waste percentage, and tool
 | **`1`** | Operational, flag-validation, or log-parsing error |
 
 - **Free `--dry-run` preview:** Evaluates your real local logs and prints which limits would be breached (`DRY-RUN PREVIEW`), always exiting **`0`** on evaluation (`1` on invalid flags) so it cannot substitute for Pro enforcement in CI.
-- **GitHub Actions workflow template:** See [`examples/github-actions/gitspend-guard.yml`](examples/github-actions/gitspend-guard.yml) for a copy-paste PR check with pinned binary SHA-256 verification, offline `secrets.GITSPEND_LICENSE_KEY`, and exit-code `0` / `2` / `3` / `1` handling. **CI log note:** `gitspend` inspects local agent logs under `$HOME`; GitHub-hosted runners do not automatically contain developers' laptop `~/.claude` or `~/.codex` files—logs must be produced by an earlier CI agent step or restored/mounted into `$HOME` on the runner.
+- **GitHub Actions:** The [workflow template](examples/github-actions/gitspend-guard.yml) pins each Linux archive's SHA-256. Update both digests when changing the version. Configure `GITSPEND_LICENSE_KEY` as described below. Certificate validation can contact the license service, including in CI.
+- **Check the session count:** A fresh runner has none of your laptop's logs. Run the agent earlier in the same job or provide logs under `$HOME` on a trusted runner. The CLI can pass with zero matching sessions; the example workflow treats this as a configuration error. Never publish raw logs as CI artifacts.
 
 ```bash
 # Free threshold preview (always exits 0 on evaluation)
@@ -215,13 +235,13 @@ Installs, inspects, removes, and runs a Claude Code `PreToolUse` budget and tool
 
 ```bash
 # Pro: install or update the Claude Code PreToolUse hook idempotently (preserves all other hooks/settings)
-gitspend hook install --agent claude --max-session 10 --max-daily 25 --max-errors 10 [--repo payments-api] [--timeout 10] [--settings ~/.claude/settings.json]
+gitspend hook install --agent claude --max-session 10 --max-daily 25 --max-errors 10
 
 # Free: inspect current hook installation and active limits
-gitspend hook status --agent claude [--settings ~/.claude/settings.json] [--json]
+gitspend hook status --agent claude --json
 
 # Free: remove only gitspend-managed entries from settings.json
-gitspend hook uninstall --agent claude [--settings ~/.claude/settings.json] [--json]
+gitspend hook uninstall --agent claude
 ```
 
 (`gitspend hook run --agent claude ...` is invoked automatically by Claude Code on `PreToolUse` events; you do not need to run it manually.)
@@ -233,15 +253,15 @@ gitspend hook uninstall --agent claude [--settings ~/.claude/settings.json] [--j
 - **Transcript flush timing:** Claude Code writes transcripts asynchronously and writes `cost-state` only on exit/resume boundaries, while `tool_result` errors appear after tool completion. Active-session spend is therefore estimated from incremental `assistant` token usage (plus post-`cost-state` deltas on resumed sessions) and error counts reflect previously completed tool calls.
 - **Clean error separation & privacy:** Missing/invalid licenses exit `3` (empty `stdout`, `stderr` diagnostic) and corrupt/missing transcripts exit `1` (empty `stdout`, `stderr` diagnostic) — never misreported as a budget breach. Corrupt `settings.json` fails cleanly without modifying the file. Raw `tool_input`, `tool_response`, and `last_assistant_message` are never read, stored, or emitted.
 
-### `pricing` — Live Verified Catalog & Model Rate Lookup
+### `pricing` — Catalog & Model Rate Lookup
 
-`gitspend` embeds **1,541 live-verified model rates** synced from LiteLLM (`1,431` models) and OpenRouter (`110` additional models). Models without a verified public rate (such as `codex-auto-review`) are never guessed—they report `$0.00` (`unknown`) under `Unpriced Models` in `scan` output.
+The embedded catalog is a snapshot of **1,541 model rates** from LiteLLM (1,431) and OpenRouter (110). If gitspend has neither a reported cost nor a matching rate, it counts $0 for that usage. Check `Unpriced Models` before relying on a total. Unknown prices can understate spend.
 
 Lookup precedence: `~/.config/gitspend/pricing.json` (`override`) → `~/.config/gitspend/catalog.json` (user synced cache) → embedded `catalog.json`.
 
 ```bash
 # Refresh ~/.config/gitspend/catalog.json from live LiteLLM + OpenRouter feeds
-gitspend pricing sync [--out <path>] [--json]
+gitspend pricing sync
 
 # Inspect exact per-1M rates and catalog source for a model identifier
 gitspend pricing show claude-opus-5-5
@@ -261,7 +281,7 @@ Polar automatically issues one `GSP-PRO` key after payment and sends a confirmat
 gitspend license activate
 ```
 
-Run `gitspend license status` to verify activation. The CLI saves a device-bound Ed25519 certificate in `~/.config/gitspend/license.json` for local verification. When a Pro/Team certificate is present, Pro commands, `license status`, and `serve` also run a metadata-only online revocation check (`POST /v1/licenses/validate`); short-lived/trial tokens (`<= 72h`) fail closed when offline, while long-lived and perpetual certificates still work offline when the server is unreachable. After a monthly renewal, run `gitspend license activate` again on the same machine to refresh the certificate without using another slot.
+Run `gitspend license status` to verify activation. The CLI saves a device-bound Ed25519 certificate in `~/.config/gitspend/license.json` by default. Short-lived certificates (72 hours or less) and certificates marked `require_online` need online validation. Other valid certificates can work offline when the server is unreachable. After a monthly renewal, run `gitspend license activate` again on the same machine to refresh the certificate without using another slot.
 
 For automation, pipe your key from a secret manager to `gitspend license activate --key-stdin`. The CLI reads one line ending in a newline or EOF. Keep the key out of command arguments and shell history. If your secret manager mounts the key as a file, redirect that file to stdin.
 
@@ -269,7 +289,7 @@ For automation, pipe your key from a secret manager to `gitspend license activat
 gitspend license activate --key-stdin < /run/secrets/gitspend_activation_key
 ```
 
-In CI, set `GITSPEND_LICENSE_KEY` to a signed token matching the runner's `machine_id` (or an unbound CI token on ephemeral runners whose machine ID changes each run).
+In CI, `GITSPEND_LICENSE_KEY` expects a **signed certificate token**, not the Polar activation key. It takes precedence over the local file. A device-bound token must match the runner's `machine_id`. For ephemeral runners, check with support about an unbound CI token.
 
 Before retiring a device, run `gitspend license deactivate` to release its activation slot.
 
@@ -302,7 +322,7 @@ Create `~/.config/gitspend/pricing.json` to add unpriced models or override buil
 
 ## Free (MIT) vs Pro vs Team Sync
 
-| Capability | Core (Free · MIT) | Pro ($29 one-time or $9/mo) | Team Sync ($29–$49/mo per team) |
+| Capability | Core (Free · MIT) | Pro ($29 one-time or $9/mo) | Team Sync (planned, not available) |
 | :--- | :---: | :---: | :---: |
 | 4-agent local scanning (`scan`, `repos`, `waste`, `pr`) | Yes | Yes | Yes |
 | Interactive Bubble Tea TUI (`tui`) & localhost web UI (`serve`) | Yes | Yes | Yes |
@@ -310,10 +330,10 @@ Create `~/.config/gitspend/pricing.json` to add unpriced models or override buil
 | Free previews & inspection (`guard --dry-run`, watermarked HTML `export --format html --preview`, `hook status`/`uninstall`) | Yes | Yes | Yes |
 | Final client-ready AI spend statements (`export` CSV, Markdown, print-ready HTML with `--from`/`--to`, `--issuer`, `--invoice-id`, `--client`, `--markup`) | — | Yes | Yes |
 | Enforced `guard` policy gate (`exit 2`), GitHub Actions workflow template (`examples/github-actions/gitspend-guard.yml`), & Claude Code `PreToolUse` hook (`hook install --agent claude`) | — | Yes | Yes |
-| Offline Ed25519 license key (up to 5 machines) | — | Yes | Yes |
-| Encrypted numeric-only team sync, repo budget caps & Slack/Telegram alerts | — | — | Planned (Phase 2) |
+| Device activation (up to 5 machines) | — | Yes | Yes |
+| Opt-in metadata sync, repo budget caps & Slack/Telegram alerts | — | — | Planned |
 
-> [Compare plans](https://gitspend.dev/#pricing) or [activate a purchase](https://gitspend.dev/#checkout-pro).
+> [Compare plans](https://gitspend.dev/#pricing) or [activate a purchase](https://gitspend.dev/#checkout-pro). Try the free previews first. [Sales are final once a key is issued](https://gitspend.dev/#faq).
 
 ---
 
@@ -322,6 +342,7 @@ Create `~/.config/gitspend/pricing.json` to add unpriced models or override buil
 - [Architecture & Package Layout](docs/ARCHITECTURE.md)
 - [GitHub Actions budget check](examples/github-actions/gitspend-guard.yml)
 - [License and installation FAQ](https://gitspend.dev/#faq)
+- [Report a bug](https://github.com/voidvenom/gitspend/issues) with your OS, `gitspend version` and a minimal example using invented data. Leave out logs, detailed reports and license keys.
 - Support (billing or activation): [support@gitspend.dev](mailto:support@gitspend.dev)
 
 ## Development

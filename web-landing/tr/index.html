@@ -28,6 +28,7 @@
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32" />
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png" />
 
+  <link rel="preload" as="image" href="/gitspend-demo.webp" type="image/webp" fetchpriority="high" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preload" as="style" id="google-fonts-preload" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=JetBrains+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600&display=swap" />
@@ -77,18 +78,20 @@
           "name": "Core (MIT)",
           "price": "0",
           "priceCurrency": "USD",
-          "description": "Free local CLI for Claude Code, Codex CLI, OpenCode, and Gemini CLI. Includes PR cost attribution, waste rules, TUI, and localhost web UI."
+          "description": "Yerel takip ve PR maliyet analizi.",
+          "url": "https://gitspend.dev/tr/#install"
         },
         {
           "@type": "Offer",
-          "name": "Pro (One-Time)",
+          "name": "Pro · $29 tek seferlik",
           "price": "29",
           "priceCurrency": "USD",
-          "description": "One-time license for up to 5 machines with final CSV, Markdown, and HTML exports, exit-2 CI guard enforcement, and Claude Code PreToolUse hook."
+          "description": "Müşteri dökümleri ve zorunlu bütçe kontrolleri.",
+          "url": "https://gitspend.dev/tr/#pricing"
         },
         {
           "@type": "Offer",
-          "name": "Pro (Monthly)",
+          "name": "Pro · $9 / ay",
           "price": "9",
           "priceCurrency": "USD",
           "priceSpecification": {
@@ -97,7 +100,8 @@
             "priceCurrency": "USD",
             "unitCode": "MON"
           },
-          "description": "Monthly license for up to 5 machines with final CSV, Markdown, and HTML exports, exit-2 CI guard enforcement, and Claude Code PreToolUse hook."
+          "description": "Müşteri dökümleri ve zorunlu bütçe kontrolleri.",
+          "url": "https://gitspend.dev/tr/#pricing"
         }
       ],
       "inLanguage": "tr"
@@ -123,7 +127,7 @@
         "@id": "https://gitspend.dev/#website"
       },
       "about": {
-        "@id": "https://gitspend.dev/#software"
+        "@id": "https://gitspend.dev/tr/#software"
       },
       "mainEntity": [
         {
@@ -164,6 +168,14 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Hayır. Ayrıştırıcılar yalnızca zaman damgası, dosya yolu, dal adı, model kimliği, token ve maliyet sayacı, diff satır sayısı ve hata sayısını tutar. OpenCode salt okunur açılır ve gitspend serve yalnızca 127.0.0.1 adresine bağlanır."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "gitspend ne zaman internete bağlanır?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Core taramaları çevrimdışı çalışır. Fiyat eşitlemesi tarifeleri indirir. Pro komutları, lisans durumu ve panel doğrulama için sertifikayı ve cihaz tanımlayıcılarını gönderebilir. İstemler ve tarama sonuçları gönderilmez. Deneme ve çevrimiçi doğrulama zorunlu lisanslar bağlantı gerektirir. Diğer geçerli sertifikalar çevrimdışı çalışabilir."
           }
         },
         {
@@ -670,7 +682,7 @@
       text-decoration: none;
       text-align: center;
       cursor: pointer;
-      white-space: nowrap;
+      overflow-wrap: anywhere;
       transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), color 140ms var(--ease-out);
     }
     .btn-primary {
@@ -713,13 +725,11 @@
       font-family: var(--font-mono);
       font-size: 0.78rem;
       color: var(--text);
-      overflow-x: auto;
-      white-space: nowrap;
-      scrollbar-width: none;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
       min-width: 0;
       flex: 1 1 auto;
     }
-    .copy-row code::-webkit-scrollbar { display: none; }
     .copy-row code::before {
       content: "$ ";
       color: var(--emerald);
@@ -1338,6 +1348,8 @@
       margin-bottom: 24px;
     }
 
+    .billing-switch[hidden], #pro-monthly-link[hidden] { display: none; }
+    #pro-monthly-link { margin-top: 10px; }
     .billing-switch {
       display: inline-flex;
       background: var(--surface-1);
@@ -1719,7 +1731,7 @@
 
   <header class="site-header">
     <div class="container nav-bar">
-      <a class="brand" href="#top" aria-label="gitspend ana sayfa" data-i18n-attr="aria-label:nav.home">
+      <a class="brand" href="#top">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <rect x="2" y="2" width="20" height="20" rx="5" stroke="#34D399" stroke-width="1.75"/>
           <path d="M6.5 9h4M8.5 7v4M6.5 16.5h11" stroke="#34D399" stroke-width="1.75" stroke-linecap="round"/>
@@ -1752,7 +1764,8 @@
           </button>
 
           <div class="lang-switcher" data-lang-switcher>
-            <button type="button" class="lang-trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Dil" data-i18n-attr="aria-label:lang.label">
+            <button type="button" class="lang-trigger" aria-haspopup="listbox" aria-expanded="false">
+              <span class="sr-only" data-i18n="lang.label">Dil</span>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="9.5"/>
                 <path d="M2.5 12h19M12 2.5a14.5 14.5 0 0 1 0 19M12 2.5a14.5 14.5 0 0 0 0 19"/>
@@ -1797,13 +1810,14 @@
             <h1 data-i18n="hero.title">Bu PR’ın yapay zekâ maliyeti ne kadar?</h1>
             <p class="lead" data-i18n="hero.lead">Claude Code, Codex CLI, OpenCode ve Gemini CLI token kullanımını projeye ve Git dalına göre izle. Değişen 100 satırın maliyetini ve pahalı tekrarları gör. İstemler cihazında kalır.</p>
             <div class="hero-actions">
-              <a class="btn-primary" href="#install" data-i18n="hero.ctaInstall">CLI'yı kur</a>
+              <a class="btn-primary" href="#install" data-i18n="hero.ctaInstall">Ücretsiz CLI kur</a>
               <a class="btn-secondary" href="/tr/demo/" data-i18n="hero.ctaDemo">Demoyu aç</a>
-              <a class="btn-secondary" href="#pricing" data-i18n="hero.ctaPricing">Pro · $29</a>
+              <a class="btn-secondary" href="#pricing" data-i18n="nav.pricing">Fiyatlar</a>
             </div>
             <div class="hero-install">
+              <div class="cmd-label"><span>Go 1.27.5+</span><a href="https://github.com/voidvenom/gitspend/releases/tag/v0.4.0" data-i18n="hero.prebuilt">Go olmadan indir</a></div>
               <div class="copy-row">
-                <code id="hero-install-cmd">go install github.com/voidvenom/gitspend/cmd/gitspend@latest</code>
+                <code id="hero-install-cmd">go install github.com/voidvenom/gitspend/cmd/gitspend@v0.4.0</code>
                 <button class="copy-btn" type="button" data-copy="hero-install-cmd" data-i18n="btn.copy" aria-label="Kurulum komutunu kopyala" data-i18n-attr="aria-label:btn.copyInstallAria">Kopyala</button>
               </div>
             </div>
@@ -1819,7 +1833,7 @@
           <figure class="walkthrough">
             <div class="video-frame">
               <video id="product-demo" width="1280" height="720" controls playsinline muted preload="none"
-                poster="/gitspend-demo.png"
+                poster="/gitspend-demo.webp"
                 aria-label="gitspend 30 saniyelik ürün tanıtımı"
                 data-i18n-attr="aria-label:demo.aria"
                 aria-describedby="demo-description">
@@ -1836,7 +1850,7 @@
               </button>
             </div>
             <figcaption>
-              <button type="button" class="demo-toggle" id="demo-toggle" aria-controls="product-demo" hidden>Play 30s demo</button>
+              <button type="button" class="demo-toggle" id="demo-toggle" data-i18n="demo.play" aria-controls="product-demo" hidden>30 sn demoyu oynat</button>
               <span data-i18n="demo.caption">Örnek veri · 0:30 · Sessiz</span>
             </figcaption>
             <p class="sr-only" id="demo-description" data-i18n="demo.description">Sentetik verilerle 30 saniyelik sessiz tanıtım: gitspend scan, waste, pr ve guard CLI çıktıları, filtreli ve israf sinyalli yerel web paneli ve 5 dilli arayüz.</p>
@@ -1914,7 +1928,7 @@ Flagged sessions: <span class="term-amber">10 / 147</span>  |  Est. Waste: <span
             <div class="term-head">
               <span class="term-cmd" id="cmd-pr">$ gitspend pr --dir . --markdown</span>
               <div class="term-head-actions">
-                <button class="copy-btn" type="button" id="pr-view-toggle" aria-pressed="false">Show Markdown</button>
+                <button class="copy-btn" type="button" id="pr-view-toggle" data-i18n="deck.pr.showRaw" aria-pressed="false">Markdown göster</button>
                 <button class="copy-btn" type="button" data-copy="cmd-pr" data-i18n="btn.copy" aria-label="PR komutunu kopyala" data-i18n-attr="aria-label:btn.copyPrAria">Kopyala</button>
               </div>
             </div>
@@ -2230,7 +2244,7 @@ $ echo $?
             <h2 id="pricing-title" data-i18n="pricing.title">Fiyatlar</h2>
             <p class="section-sub" data-i18n="pricing.sub">Core, MIT lisanslıdır. Her iki Pro seçeneği de en fazla 5 makinede aynı yerel özellikleri sunar.</p>
           </div>
-          <div class="billing-switch" role="group" aria-label="Pro faturalandırma seçeneği" data-i18n-attr="aria-label:pricing.switchAria">
+          <div class="billing-switch" role="group" aria-label="Pro faturalandırma seçeneği" data-i18n-attr="aria-label:pricing.switchAria" hidden>
             <button class="bill-btn" type="button" id="bill-onetime" aria-pressed="true" data-i18n="pricing.billOnce">$29 tek seferlik</button>
             <button class="bill-btn" type="button" id="bill-monthly" aria-pressed="false" data-i18n="pricing.billMonth">$9 / ay</button>
           </div>
@@ -2275,7 +2289,7 @@ $ echo $?
               </div>
               <div class="tier-price tabular" aria-live="polite">
                 <span id="pro-price-amount">$29</span>
-                <small id="pro-price-sub">one-time</small>
+                <small id="pro-price-sub" data-i18n="pricing.pro.onceUnit">tek seferlik</small>
               </div>
               <p class="tier-for" data-i18n="pricing.pro.for">Müşteri dökümleri ve zorunlu bütçe kontrolleri.</p>
               <ul class="tier-list">
@@ -2298,8 +2312,10 @@ $ echo $?
               </ul>
             </div>
             <div>
-              <a class="btn-primary full-width" id="pro-cta-btn" href="https://buy.polar.sh/polar_cl_loBOe0jA5p0WKVvJAb2B9kO05VNxizkWzHuTD0TwkuX" target="_blank" rel="noopener noreferrer">Buy Pro · $29 once</a>
-              <p class="microcopy" data-i18n="pricing.pro.note">Polar üzerinden USD. Anahtar sonrası satış kesindir. <a href="#checkout-pro" data-i18n-slot="link" data-i18n="pricing.pro.noteLink">Etkinleştirme adımları</a>.</p>
+              <a class="btn-primary full-width" id="pro-cta-btn" data-i18n="pricing.pro.ctaOnce" href="https://buy.polar.sh/polar_cl_loBOe0jA5p0WKVvJAb2B9kO05VNxizkWzHuTD0TwkuX" target="_blank" rel="noopener noreferrer">Pro al · $29 tek seferlik</a>
+              <a class="btn-secondary full-width" id="pro-monthly-link" data-i18n="pricing.pro.ctaMonth" href="https://buy.polar.sh/polar_cl_pWlwtFMljhXp2zMaIP3uxV96C0rRCalQzcZkU0DiY0p" target="_blank" rel="noopener noreferrer">Pro'yu başlat · $9/ay</a>
+              <p class="microcopy" id="pro-renewal" data-i18n="pricing.pro.renewal">Her aylık yenilemeden sonra sertifikayı güncellemek için aynı cihazda yeniden etkinleştirin.</p>
+              <p class="microcopy" data-i18n="pricing.pro.note">Önce ücretsiz önizlemeyi deneyin. Polar ödemeyi USD olarak alır. Anahtar verildikten sonra iade yapılmaz. <a href="#checkout-pro" data-i18n-slot="link" data-i18n="pricing.pro.noteLink">Etkinleştirme adımları</a>.</p>
             </div>
           </article>
 
@@ -2314,7 +2330,7 @@ $ echo $?
               <ul class="tier-list">
                 <li>
                   <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  <span data-i18n="pricing.team.f1">İsteğe bağlı yalnızca sayısal eşitleme (depo özeti, dal, harcama, israf, LOC)</span>
+                  <span data-i18n="pricing.team.f1">İsteğe bağlı üst veri eşitleme (depo özeti, dal, harcama, israf, satır sayısı)</span>
                 </li>
                 <li>
                   <svg class="check-ico" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -2337,7 +2353,8 @@ $ echo $?
                   <option value="16+">16+</option>
                 </select>
               </div>
-              <button class="btn-secondary full-width" type="submit" id="waitlist-submit">Join waitlist</button>
+              <button class="btn-secondary full-width" type="submit" id="waitlist-submit" data-i18n="waitlist.submit" disabled>Listeye katıl</button>
+              <p class="microcopy" data-i18n="waitlist.privacy">E-posta adresiniz ve ekip büyüklüğünüz Team Sync duyuruları için gitspend’e iletilir.</p>
               <p class="microcopy" id="waitlist-disclosure" hidden data-i18n="waitlist.disclosure">Bekleme listesi API'si çevrimdışı. Gönderim yalnızca ekip boyutunu içeren herkese açık bir GitHub issue taslağı açar; e-posta yerelde kalır.</p>
               <div class="waitlist-status" id="waitlist-status" role="status" aria-live="polite" hidden></div>
             </form>
@@ -2363,7 +2380,7 @@ $ echo $?
                 <span class="tabular">CGO_ENABLED=0</span>
               </div>
               <div class="copy-row">
-                <code id="install-cmd-section">go install github.com/voidvenom/gitspend/cmd/gitspend@latest</code>
+                <code id="install-cmd-section">go install github.com/voidvenom/gitspend/cmd/gitspend@v0.4.0</code>
                 <button class="copy-btn" type="button" data-copy="install-cmd-section" data-i18n="btn.copy" aria-label="Kurulum komutunu kopyala" data-i18n-attr="aria-label:btn.copyInstallAria">Kopyala</button>
               </div>
 
@@ -2384,7 +2401,7 @@ $ echo $?
               <p class="col-sub" data-i18n="install.proSub">Ödeme sonrası Polar bir <code data-i18n-slot="prefix">GSP-PRO</code> anahtarı oluşturur. Görüntülemek için ödeme e-postanızla <a href="https://polar.sh/voidvenom/portal" target="_blank" rel="noopener noreferrer" data-i18n-slot="portal" data-i18n="install.portalLink">Polar portalına</a> giriş yapın.</p>
 
               <div class="cmd-label">
-                <span data-i18n="install.step1">1. Etkileşimli istem (en fazla 5 makine)</span>
+                <span data-i18n="install.step1">Etkileşimli aktivasyon (en fazla 5 cihaz)</span>
               </div>
               <div class="copy-row">
                 <code id="activate-pro-cmd">gitspend license activate</code>
@@ -2392,7 +2409,7 @@ $ echo $?
               </div>
 
               <div class="cmd-label">
-                <span data-i18n="install.step2">2. CI / gizli anahtar yöneticisi</span>
+                <span data-i18n="install.step2">Alternatif: kalıcı cihazda gizli anahtar yöneticisi</span>
               </div>
               <div class="copy-row">
                 <code id="activate-stdin-cmd">gitspend license activate --key-stdin</code>
@@ -2400,6 +2417,7 @@ $ echo $?
               </div>
 
               <p class="microcopy" data-i18n="install.proNote">İmzalı sertifikayı <code data-i18n-slot="path">~/.config/gitspend/license.json</code> konumuna kaydeder. <code data-i18n-slot="status">gitspend license status</code> ile doğrulayın. Destek: <a href="mailto:support@gitspend.dev" data-i18n-slot="mail">support@gitspend.dev</a>.</p>
+              <p class="microcopy" data-i18n="install.ci">CI için <code data-i18n-slot="env">GITSPEND_LICENSE_KEY</code> değerine Polar anahtarı yerine imzalı sertifikayı girin. Geçici çalıştırıcılar için önce desteğe danışın. Cihaz yuvasını <code data-i18n-slot="deactivate">gitspend license deactivate</code> ile boşaltın.</p>
 
               <div class="col-actions">
                 <a class="btn-secondary" href="https://polar.sh/voidvenom/portal" target="_blank" rel="noopener noreferrer" data-i18n="install.portalBtn">Polar portalını aç</a>
@@ -2455,6 +2473,11 @@ $ echo $?
             </details>
 
             <details class="faq-item">
+              <summary data-i18n="faq.q9">gitspend ne zaman internete bağlanır?</summary>
+              <p data-i18n="faq.a9">Core taramaları çevrimdışı çalışır. Fiyat eşitlemesi tarifeleri indirir. Pro komutları, lisans durumu ve panel doğrulama için sertifikayı ve cihaz tanımlayıcılarını gönderebilir. İstemler ve tarama sonuçları gönderilmez. Deneme ve çevrimiçi doğrulama zorunlu lisanslar bağlantı gerektirir. Diğer geçerli sertifikalar çevrimdışı çalışabilir.</p>
+            </details>
+
+            <details class="faq-item">
               <summary data-i18n="faq.q6">Token'ları çift saymaktan nasıl kaçınır?</summary>
               <p data-i18n="faq.a6">Claude Code, <code data-i18n-slot="cs">cost-state</code> anlık görüntülerini ve sonrasındaki farkları kullanır veya akış satırlarını <code data-i18n-slot="mid">message.id</code> ile tekilleştirir. Codex CLI, kümülatif <code data-i18n-slot="tot">total_token_usage</code> maksimumunu alır ve <code data-i18n-slot="cache">cached_input_tokens</code> değerini çıkarır.</p>
             </details>
@@ -2490,7 +2513,7 @@ $ echo $?
 
   <div class="sr-only" aria-live="polite" id="live-announcer"></div>
 
-  <script src="/i18n.js?v=b16e6b3e96bc" defer></script>
-  <script src="/site.js?v=51190a8ba71a" defer></script>
+  <script src="/i18n.js?v=ee52ee8ec415" defer></script>
+  <script src="/site.js?v=894e4ad8266a" defer></script>
 </body>
 </html>

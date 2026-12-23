@@ -19,18 +19,19 @@
 #   Never commit raw prompts, source secrets, or private session logs to Git.
 #
 # SECRETS & PRO LICENSE:
-#   Add an offline Ed25519 Pro certificate as a repository
-#   or organization Actions secret named `GITSPEND_LICENSE_KEY`.
-#   - `GITSPEND_LICENSE_KEY` is passed ONLY via step `env:` and verified offline
-#     with zero network calls. It is never echoed in logs or step summaries.
+#   Use a signed Pro certificate valid for the runner, not the Polar activation
+#   key. Ask support about temporary runners before using this template.
+#   - GITSPEND_LICENSE_KEY is passed via step env only. Verification may send
+#     the certificate and device identifiers to api.gitspend.dev, not logs.
+#     Trials and online-only certificates require network access.
 #   - To preview threshold evaluation without a Pro license, test locally with
-#     `gitspend guard --dry-run ...` (always exits 0; does not enforce CI).
+#     `gitspend guard --dry-run ...` (exits 0 on evaluation; does not enforce CI).
 #
 # EXIT CODES DISTINGUISHED BY THIS WORKFLOW:
 #   0  Guard passed (all configured thresholds within limits)
 #   2  Budget / waste / tool-error policy breach (fails the PR check)
 #   3  Pro license missing, expired, invalid, or machine-mismatched
-#   1  Operational, flag-validation, or log-parsing error
+#   1  Operational error, invalid report, or no matching sessions
 
 name: gitspend Guard
 
@@ -46,11 +47,9 @@ env:
   # Requires a release that includes exit-code-3 license separation (v0.3.0+).
   GITSPEND_VERSION: "0.4.0"
 
-  # Recommended supply-chain pin: copy the exact SHA-256 for
-  # `gitspend_${GITSPEND_VERSION}_linux_amd64.tar.gz` (or `linux_arm64.tar.gz`)
-  # from the release's `checksums.txt`. Leave empty only if you rely on the
-  # release's `checksums.txt` check alone.
-  GITSPEND_SHA256: ""
+  # Update both pins with the version. Verify them against the release assets.
+  SHA256_AMD64: "37da3fa74393c2318040485f43e0f44f32010cf2dfb924d8c22dad0767de0e56"
+  SHA256_ARM64: "e8647c317ccd1723228c24f7dd446976f1874e9071034a33edf9ee8499ce2443"
 
   # Guard policy thresholds (set any threshold to "0" to disable that rule).
   GUARD_DAYS: "7"
@@ -82,8 +81,8 @@ jobs:
           set -euo pipefail
 
           case "${RUNNER_ARCH_NAME}" in
-            X64)   ARCH="amd64" ;;
-            ARM64) ARCH="arm64" ;;
+            X64)   ARCH="amd64"; EXPECTED_SHA="${SHA256_AMD64}" ;;
+            ARM64) ARCH="arm64"; EXPECTED_SHA="${SHA256_ARM64}" ;;
             *)
               echo "::error title=Unsupported runner architecture::Unsupported runner.arch: ${RUNNER_ARCH_NAME}" >&2
               exit 1
@@ -98,21 +97,6 @@ jobs:
           curl -fsSL --proto '=https' --tlsv1.2 \
             -o "${WORK_DIR}/${ARCHIVE}" \
             "${BASE_URL}/${ARCHIVE}"
-          curl -fsSL --proto '=https' --tlsv1.2 \
-            -o "${WORK_DIR}/checksums.txt" \
-            "${BASE_URL}/checksums.txt"
-
-          EXPECTED_SHA="$(awk -v file="${ARCHIVE}" '$2 == file { print $1 }' "${WORK_DIR}/checksums.txt")"
-          if [ -z "${EXPECTED_SHA}" ]; then
-            echo "::error title=Checksum lookup failed::${ARCHIVE} not found in checksums.txt for v${GITSPEND_VERSION}" >&2
-            exit 1
-          fi
-
-          if [ -n "${GITSPEND_SHA256}" ] && [ "${EXPECTED_SHA}" != "${GITSPEND_SHA256}" ]; then
-            echo "::error title=Pinned SHA-256 mismatch::checksums.txt hash does not match GITSPEND_SHA256 pin" >&2
-            exit 1
-          fi
-
           (
             cd "${WORK_DIR}"
             printf '%s  %s\n' "${EXPECTED_SHA}" "${ARCHIVE}" | sha256sum -c -
@@ -125,7 +109,7 @@ jobs:
           echo "GITSPEND_BIN=${WORK_DIR}/gitspend" >> "${GITHUB_ENV}"
 
       # -----------------------------------------------------------------------
-      # OPTIONAL: Provide or generate coding-agent session logs before running
+      # REQUIRED: Provide or generate coding-agent session logs before running
       # `gitspend guard`. For example:
       #   - Run your automated coding-agent job step earlier in this job, OR
       #   - Download/mount a session-log bundle into `${RUNNER_TEMP}/agent-home`
@@ -136,7 +120,7 @@ jobs:
       - name: Run gitspend guard policy check
         shell: bash
         env:
-          # Offline Ed25519 Pro license certificate.
+          # Signed Ed25519 Pro license certificate.
           # Passed strictly via environment; never echoed to stdout/stderr/summary.
           GITSPEND_LICENSE_KEY: ${{ secrets.GITSPEND_LICENSE_KEY }}
           # Scope guard checks to this repository name (blank out to check all repos in HOME).
@@ -145,7 +129,6 @@ jobs:
           set -euo pipefail
 
           OUT_FILE="${RUNNER_TEMP}/gitspend-guard-stdout.txt"
-          ERR_FILE="${RUNNER_TEMP}/gitspend-guard-stderr.txt"
 
           ARGS=(
             guard
@@ -155,7 +138,7 @@ jobs:
             --max-daily "${MAX_DAILY_USD}"
             --max-waste-pct "${MAX_WASTE_PCT}"
             --max-errors "${MAX_ERRORS}"
-            --no-color
+            --json
           )
 
           if [ -n "${GUARD_REPO}" ]; then
@@ -163,59 +146,51 @@ jobs:
           fi
 
           set +e
-          "${GITSPEND_BIN}" "${ARGS[@]}" > "${OUT_FILE}" 2> "${ERR_FILE}"
+          "${GITSPEND_BIN}" "${ARGS[@]}" > "${OUT_FILE}" 2>/dev/null
           EXIT_CODE=$?
           set -e
 
           case "${EXIT_CODE}" in
-            0)
-              cat "${OUT_FILE}"
+            0|2)
+              if ! SUMMARY=$(jq -e --argjson code "${EXIT_CODE}" '
+                select(.exit_code == $code and .passed == ($code == 0) and (.dry_run | not)) |
+                .summary | {evaluated_sessions, total_cost_usd, estimated_waste_usd, waste_pct,
+                  peak_session_usd, peak_daily_usd, peak_session_errors, violation_count} |
+                select(all(.[]; type == "number") and .evaluated_sessions > 0)
+              ' "${OUT_FILE}"); then
+                echo "::error title=No usable guard report::Check session logs, repository filter and date range."
+                exit 1
+              fi
+              STATUS=PASS
+              if [ "${EXIT_CODE}" = 2 ]; then
+                STATUS=FAIL
+                echo "::error title=gitspend guard policy breach::Check the numeric summary and investigate locally."
+              fi
               {
-                echo "## gitspend guard: PASS"
-                echo ""
-                echo '```text'
-                cat "${OUT_FILE}"
+                echo "## gitspend guard: ${STATUS}"
+                echo '```json'
+                printf '%s\n' "${SUMMARY}"
                 echo '```'
-              } >> "${GITHUB_STEP_SUMMARY}"
-              exit 0
-              ;;
-            2)
-              cat "${OUT_FILE}"
-              cat "${ERR_FILE}" >&2
-              {
-                echo "## gitspend guard: FAIL — Policy Violation (exit 2)"
-                echo ""
-                echo "One or more configured spend, waste, or tool-error guardrails were exceeded."
-                echo ""
-                echo '```text'
-                cat "${OUT_FILE}"
-                echo '```'
-              } >> "${GITHUB_STEP_SUMMARY}"
-              echo "::error title=gitspend guard policy breach::Budget, waste, or tool-error guardrail exceeded (exit 2). See job summary for metadata-only breakdown."
-              exit 2
+              } | tee -a "${GITHUB_STEP_SUMMARY}"
+              exit "${EXIT_CODE}"
               ;;
             3)
-              cat "${ERR_FILE}" >&2
               {
                 echo "## gitspend guard: License Configuration Error (exit 3)"
                 echo ""
-                echo "Pro license verification failed. Configure the \`GITSPEND_LICENSE_KEY\` Actions secret with a valid offline Ed25519 Pro token."
+                echo "Pro license verification failed. Configure the \`GITSPEND_LICENSE_KEY\` Actions secret with a signed certificate valid for this runner."
                 echo ""
-                echo "To preview thresholds locally without a Pro license, run \`gitspend guard --dry-run ...\` (always exits 0)."
+                echo "To preview thresholds locally without a Pro license, run \`gitspend guard --dry-run ...\`."
               } >> "${GITHUB_STEP_SUMMARY}"
               echo "::error title=gitspend Pro license error::Pro license missing, expired, or invalid (exit 3). Check secrets.GITSPEND_LICENSE_KEY."
               exit 3
               ;;
             *)
-              cat "${ERR_FILE}" >&2
               {
                 echo "## gitspend guard: Operational Error (exit ${EXIT_CODE})"
                 echo ""
                 echo "gitspend encountered a configuration, runtime, or log-parsing error (this is not a budget policy breach)."
                 echo ""
-                echo '```text'
-                cat "${ERR_FILE}"
-                echo '```'
               } >> "${GITHUB_STEP_SUMMARY}"
               echo "::error title=gitspend operational error::gitspend guard exited with operational error code ${EXIT_CODE}."
               exit "${EXIT_CODE}"
