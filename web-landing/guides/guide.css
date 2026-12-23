@@ -6,6 +6,18 @@ nav a:first-child { margin-right: auto; font-size: 1.3rem; font-weight: 750; col
 .languages a { padding: .5rem; }
 .languages [aria-current] { color: #f2f5f8; text-decoration: none; font-weight: bold; }
 body { overflow-wrap: anywhere; }
+article li, footer li { margin-block: .6rem; }
+.fineprint { color: #a7b3c5; font-size: .9rem; }
+#estimator { margin-block: 1.5rem .5rem; }
+#estimator .models:not(:empty) { margin-bottom: 1rem; }
+#estimator select { display: block; width: 100%; margin-top: .3rem; padding: .65rem; border: 1px solid #687485; border-radius: .35rem; background: #171c24; color: #f2f5f8; font-size: 1rem; }
+#estimator output { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 1rem; font-size: 1rem; }
+#estimator .estimate { display: block; border-top: 1px solid #333d4d; padding-top: .8rem; font-variant-numeric: tabular-nums; }
+#estimator .amount { display: block; font-size: 1.8rem; line-height: 1.35; letter-spacing: -.025em; }
+#estimator .detail { display: flex; justify-content: space-between; gap: .75rem; font-weight: 400; color: #c4ccd8; font-size: .88rem; }
+#estimator .rates { display: block; color: #a7b3c5; margin-top: .6rem; font-size: .8rem; font-weight: 400; }
+#estimator output.error { color: #ffb79b; }
+#estimator input:invalid { border-color: #ffb79b; }
 a, output { color: #4de0aa; text-underline-offset: .2em; }
 a:hover { color: white; }
 :focus-visible { outline: 2px solid #4de0aa; outline-offset: 4px; }

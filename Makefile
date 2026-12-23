@@ -15,7 +15,7 @@ all: build
 .PHONY: site
 site:
 	go run scripts/build-dashboard-demo.go
-	python3 scripts/build-site.py
+	python3 -B scripts/build-site.py
 
 build:
 	CGO_ENABLED=0 go build -trimpath -ldflags "$(LDFLAGS)" -o $(BINARY) $(PKG)

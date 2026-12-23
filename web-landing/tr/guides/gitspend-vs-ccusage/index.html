@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>gitspend ve ccusage: Günlük yapay zekâ kullanımı ve PR maliyeti | gitspend</title>
+  <meta name="description" content="ccusage ile 30 dolarlık günlük kullanımı Claude Code projelerine ve oturumlarına göre inceleyin. İki güne yayılan bir PR’ın maliyetini gitspend ile hesaplayın.">
+  <link rel="canonical" href="https://gitspend.dev/tr/guides/gitspend-vs-ccusage/">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/guides/guide.css?v=e8876be0c913">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="gitspend ve ccusage: Günlük yapay zekâ kullanımı ve PR maliyeti | gitspend">
+  <meta property="og:description" content="ccusage ile 30 dolarlık günlük kullanımı Claude Code projelerine ve oturumlarına göre inceleyin. İki güne yayılan bir PR’ın maliyetini gitspend ile hesaplayın.">
+  <meta property="og:url" content="https://gitspend.dev/tr/guides/gitspend-vs-ccusage/">
+  <meta property="og:image" content="https://gitspend.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "author": {
+    "@type": "Organization",
+    "name": "gitspend",
+    "url": "https://gitspend.dev/"
+  },
+  "image": "https://gitspend.dev/og-image.png",
+  "inLanguage": "tr",
+  "headline": "gitspend ve ccusage: Salı günkü harcamanın ne kadarı tek bir PR’a ait?",
+  "mainEntityOfPage": "https://gitspend.dev/tr/guides/gitspend-vs-ccusage/",
+  "description": "ccusage ile 30 dolarlık günlük kullanımı Claude Code projelerine ve oturumlarına göre inceleyin. İki güne yayılan bir PR’ın maliyetini gitspend ile hesaplayın."
+}
+  </script>
+  <link rel="alternate" hreflang="en" href="https://gitspend.dev/guides/gitspend-vs-ccusage/">
+  <link rel="alternate" hreflang="zh" href="https://gitspend.dev/zh/guides/gitspend-vs-ccusage/">
+  <link rel="alternate" hreflang="tr" href="https://gitspend.dev/tr/guides/gitspend-vs-ccusage/">
+  <link rel="alternate" hreflang="de" href="https://gitspend.dev/de/guides/gitspend-vs-ccusage/">
+  <link rel="alternate" hreflang="fr" href="https://gitspend.dev/fr/guides/gitspend-vs-ccusage/">
+  <link rel="alternate" hreflang="x-default" href="https://gitspend.dev/guides/gitspend-vs-ccusage/">
+  <meta property="og:locale" content="tr_TR">
+  <meta name="twitter:title" content="gitspend ve ccusage: Günlük yapay zekâ kullanımı ve PR maliyeti | gitspend">
+  <meta name="twitter:description" content="ccusage ile 30 dolarlık günlük kullanımı Claude Code projelerine ve oturumlarına göre inceleyin. İki güne yayılan bir PR’ın maliyetini gitspend ile hesaplayın.">
+  <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+</head>
+<body>
+  <nav aria-label="Ana gezinme"><a href="/tr/">gitspend</a><a href="/tr/demo/">Demoyu deneyin</a><a href="/tr/#install">CLI’yi kurun</a></nav>
+  <div class="languages" role="group" aria-label="Dil"><a href="/guides/gitspend-vs-ccusage/" hreflang="en" lang="en">EN</a><a href="/zh/guides/gitspend-vs-ccusage/" hreflang="zh" lang="zh">中文</a><a href="/tr/guides/gitspend-vs-ccusage/" hreflang="tr" lang="tr" aria-current="page">TR</a><a href="/de/guides/gitspend-vs-ccusage/" hreflang="de" lang="de">DE</a><a href="/fr/guides/gitspend-vs-ccusage/" hreflang="fr" lang="fr">FR</a></div>
+  <main>
+    <article>
+      <header><a href="/tr/#guides">Uygulamalı rehberler</a><h1 id="page-title">gitspend ve ccusage: Salı günkü harcamanın ne kadarı tek bir PR’a ait?</h1></header>
+      
+      
+      <p>Salı günü kod yazarken kullandığınız yapay zekânın tahmini maliyeti 30 dolar. Hem ödeme ekranında bir hatayı düzelttiniz hem de belgeleri güncellediniz. Ödeme ekranına ait pull request’e hangi tutarı yazarsınız? Günlük harcamanın neden arttığını araştırmak için <strong>ccusage</strong> kullanın. Belirli bir Git dalındaki çalışmanın önceki günler dahil toplam maliyetini tahmin etmek için <strong>gitspend</strong> kullanın.</p><h2>En yüksek maliyetli konuşmaları ccusage ile bulun</h2><pre><code>ccusage daily --last 7 --breakdown
+ccusage claude daily --instances
+ccusage claude session --project shop</code></pre><p>İlk komut bugün dahil son yedi günü kapsar. Algılanan ve desteklenen kaynaklardaki kullanımı bir araya getirir, her modelin payını gösterir. Artışın nedeni model değişikliğiyse ve amacınız yalnızca günlük bütçeyi kontrol etmekse bu rapor yeterli.</p><p>Örnekte 30 doların tamamının Claude Code kullanımından geldiğini varsayalım. İkinci komut günlük Claude Code kullanımını projelere göre gruplar. Diyelim ki <code>shop</code> için 22 dolar, <code>docs</code> için 8 dolar görüyorsunuz. Konuşmaları tek tek incelemek için üçüncü komuttaki <code>shop</code> yerine kendi proje adınızı yazın. Örneğimizde salı günü <code>shop</code> projesinde iki oturum var: ödeme hatası için 14 dolar, ilgisiz bir arama hatası için 8 dolar.</p><h2>Ödeme düzeltmesinin PR maliyetini gitspend ile hesaplayın</h2><p>Oturum kayıtlarının bulunduğu makinede deponun dizinine girip ödeme düzeltmesini yaptığınız dala geçin. <code>main</code> yerine PR’ın hedef dalını yazın.</p><pre><code>gitspend pr --dir . --base main --markdown</code></pre><p>gitspend’in salı günkü 14 dolarlık oturumla birlikte pazartesi gününden 6 dolarlık bir oturumu da bu PR ile eşleştirdiğini varsayalım. Markdown özetinde <strong>PR’ın tahmini maliyeti 20 dolar</strong> olur. 160 satır ekleyip 40 satır sildiyseniz değişen her 100 satırın maliyeti 10 dolardır. Bu 20 doları salı günkü 30 dolara eklerseniz 14 doları iki kez sayarsınız.</p><p>Tahmini paylaşmadan önce konuşma sırasında dal değiştirip değiştirmediğinizi kontrol edin. Bir oturumda iki farklı hatayı düzelttiyseniz bunu PR yorumunda belirtin. Abonelik kullanıyorsanız bu tahmin, faturaya ne kadar ek ücret yansıyacağını göstermez.</p><p>ccusage’ın <a href="https://ccusage.com/guide/daily-reports">günlük ve proje bazlı raporlar</a> ile <a href="https://ccusage.com/guide/session-reports">oturum raporları</a> hakkındaki resmi belgelerine veya <a href="/tr/guides/ai-cost-per-pull-request/">PR başına maliyet hesaplama rehberine</a> göz atın.</p>
+      <h2>Gerçek kullanımını kontrol et</h2>
+      <pre><code>gitspend scan --days 7</code></pre>
+      <a href="/tr/#install">CLI’yi kurun</a> · <a href="/tr/demo/">Demoyu deneyin</a>
+    </article>
+    <footer><a href="/tr/#guides">Uygulamalı rehberler</a><ul><li><a href="/tr/guides/claude-code-vs-codex-cost/">Claude Code ve Codex Maliyet Karşılaştırması</a></li><li><a href="/tr/guides/gitspend-vs-tokscale/">gitspend ve Tokscale: model bazında kullanım mı, PR maliyeti mi?</a></li></ul></footer>
+  </main>
+</body>
+</html>

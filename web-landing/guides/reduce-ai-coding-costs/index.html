@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reduce AI coding costs: retries, cache misses and Git diffs | gitspend</title>
+  <meta name="description" content="Use gitspend waste to spot repeated tool failures and poor cache reuse, check zero-diff sessions and compare cost per completed fix before and after a change.">
+  <link rel="canonical" href="https://gitspend.dev/guides/reduce-ai-coding-costs/">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/guides/guide.css?v=e8876be0c913">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Reduce AI coding costs: retries, cache misses and Git diffs | gitspend">
+  <meta property="og:description" content="Use gitspend waste to spot repeated tool failures and poor cache reuse, check zero-diff sessions and compare cost per completed fix before and after a change.">
+  <meta property="og:url" content="https://gitspend.dev/guides/reduce-ai-coding-costs/">
+  <meta property="og:image" content="https://gitspend.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "author": {
+    "@type": "Organization",
+    "name": "gitspend",
+    "url": "https://gitspend.dev/"
+  },
+  "image": "https://gitspend.dev/og-image.png",
+  "inLanguage": "en",
+  "headline": "How to cut AI coding costs without cutting useful reviews",
+  "mainEntityOfPage": "https://gitspend.dev/guides/reduce-ai-coding-costs/",
+  "description": "Use gitspend waste to spot repeated tool failures and poor cache reuse, check zero-diff sessions and compare cost per completed fix before and after a change."
+}
+  </script>
+  <link rel="alternate" hreflang="en" href="https://gitspend.dev/guides/reduce-ai-coding-costs/">
+  <link rel="alternate" hreflang="zh" href="https://gitspend.dev/zh/guides/reduce-ai-coding-costs/">
+  <link rel="alternate" hreflang="tr" href="https://gitspend.dev/tr/guides/reduce-ai-coding-costs/">
+  <link rel="alternate" hreflang="de" href="https://gitspend.dev/de/guides/reduce-ai-coding-costs/">
+  <link rel="alternate" hreflang="fr" href="https://gitspend.dev/fr/guides/reduce-ai-coding-costs/">
+  <link rel="alternate" hreflang="x-default" href="https://gitspend.dev/guides/reduce-ai-coding-costs/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:title" content="Reduce AI coding costs: retries, cache misses and Git diffs | gitspend">
+  <meta name="twitter:description" content="Use gitspend waste to spot repeated tool failures and poor cache reuse, check zero-diff sessions and compare cost per completed fix before and after a change.">
+  <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+</head>
+<body>
+  <nav aria-label="Primary navigation"><a href="/">gitspend</a><a href="/demo/">Try the demo</a><a href="/#install">Install CLI</a></nav>
+  <div class="languages" role="group" aria-label="Language"><a href="/guides/reduce-ai-coding-costs/" hreflang="en" lang="en" aria-current="page">EN</a><a href="/zh/guides/reduce-ai-coding-costs/" hreflang="zh" lang="zh">中文</a><a href="/tr/guides/reduce-ai-coding-costs/" hreflang="tr" lang="tr">TR</a><a href="/de/guides/reduce-ai-coding-costs/" hreflang="de" lang="de">DE</a><a href="/fr/guides/reduce-ai-coding-costs/" hreflang="fr" lang="fr">FR</a></div>
+  <main>
+    <article>
+      <header><a href="/#guides">Practical guides</a><h1 id="page-title">How to cut AI coding costs without cutting useful reviews</h1></header>
+      
+      
+      <p>In <a href="/#benchmark">one 30-day analysis</a>, seven sessions with no recorded Git changes accounted for $69.60 of the $95.81 flagged as potential waste. The overall cache hit rate was 97.1%. Before tuning prompts, check what those sessions were supposed to deliver.</p><h2>Start with one repository</h2><p>After you <a href="/#install">install gitspend</a>, replace <code>payments</code> with your repository name. Use the first command for total spend and the second to find sessions worth inspecting.</p><pre><code>gitspend scan --repo payments --days 7
+gitspend waste --repo payments --days 7</code></pre><h2>Decide what to change</h2><ul><li><strong>Repeated failures:</strong> <code>error_loop</code> flags four consecutive tool errors or eight in a session. Check the first failure. If the test runner cannot find a fixture, stop after three failed attempts, correct the working directory and run just the failing test before retrying the suite.</li><li><strong>Cache misses:</strong> <code>low_cache_hit</code> requires at least $0.50 in spend, at least 200,000 tokens across <code>Input + CacheRead</code> and a hit rate below 35%. If you control the prompt, keep shared instructions and tool definitions identical at the start. Put changing logs last. <a href='https://platform.openai.com/docs/guides/prompt-caching'>OpenAI documents why exact prefixes matter</a>.</li><li><strong>No recorded edits:</strong> <code>zero_diff_burn</code> requires at least $1.50, eight or more turns and zero lines added or removed. A review that identified a race condition delivered useful work. Exclude it from your savings estimate. For an unfinished fix, give the agent the failing test and target file.</li></ul><h2>Compare completed fixes</h2><p>Illustrative example: ten accepted fixes cost $40 before the retry rule. Ten comparable fixes with the same model cost $32 afterward. Cost per fix fell from $4 to $3.20, or 20%. Check that the same tests passed and count failed attempts in both totals.</p><p>The <a href='https://github.com/voidvenom/gitspend/blob/main/internal/waste/detector.go'>detector</a> caps overlapping estimates at session spend. Treat that figure as a review queue. Use your measured cost per fix to <a href="/guides/ai-coding-budget-tracker/">set a coding budget</a>.</p>
+      <h2>Check your actual usage</h2>
+      <pre><code>gitspend scan --days 7</code></pre>
+      <a href="/#install">Install CLI</a> · <a href="/demo/">Try the demo</a>
+    </article>
+    <footer><a href="/#guides">Practical guides</a><ul><li><a href="/guides/claude-code-codex-usage/">Track Claude Code and Codex token usage by project</a></li><li><a href="/guides/ai-coding-budget-tracker/">AI coding budget tracker: forecast monthly spend and set a daily limit</a></li></ul></footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI coding budget tracker: forecast monthly spend and set a daily limit | gitspend</title>
+  <meta name="description" content="See why $120 spent in 10 days leaves $9 a day on a $300 monthly budget. Trace costs locally with gitspend and preview a daily CI check.">
+  <link rel="canonical" href="https://gitspend.dev/guides/ai-coding-budget-tracker/">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/guides/guide.css?v=e8876be0c913">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="AI coding budget tracker: forecast monthly spend and set a daily limit | gitspend">
+  <meta property="og:description" content="See why $120 spent in 10 days leaves $9 a day on a $300 monthly budget. Trace costs locally with gitspend and preview a daily CI check.">
+  <meta property="og:url" content="https://gitspend.dev/guides/ai-coding-budget-tracker/">
+  <meta property="og:image" content="https://gitspend.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "author": {
+    "@type": "Organization",
+    "name": "gitspend",
+    "url": "https://gitspend.dev/"
+  },
+  "image": "https://gitspend.dev/og-image.png",
+  "inLanguage": "en",
+  "headline": "How much can you spend on AI coding each day?",
+  "mainEntityOfPage": "https://gitspend.dev/guides/ai-coding-budget-tracker/",
+  "description": "See why $120 spent in 10 days leaves $9 a day on a $300 monthly budget. Trace costs locally with gitspend and preview a daily CI check."
+}
+  </script>
+  <link rel="alternate" hreflang="en" href="https://gitspend.dev/guides/ai-coding-budget-tracker/">
+  <link rel="alternate" hreflang="zh" href="https://gitspend.dev/zh/guides/ai-coding-budget-tracker/">
+  <link rel="alternate" hreflang="tr" href="https://gitspend.dev/tr/guides/ai-coding-budget-tracker/">
+  <link rel="alternate" hreflang="de" href="https://gitspend.dev/de/guides/ai-coding-budget-tracker/">
+  <link rel="alternate" hreflang="fr" href="https://gitspend.dev/fr/guides/ai-coding-budget-tracker/">
+  <link rel="alternate" hreflang="x-default" href="https://gitspend.dev/guides/ai-coding-budget-tracker/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:title" content="AI coding budget tracker: forecast monthly spend and set a daily limit | gitspend">
+  <meta name="twitter:description" content="See why $120 spent in 10 days leaves $9 a day on a $300 monthly budget. Trace costs locally with gitspend and preview a daily CI check.">
+  <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+</head>
+<body>
+  <nav aria-label="Primary navigation"><a href="/">gitspend</a><a href="/demo/">Try the demo</a><a href="/#install">Install CLI</a></nav>
+  <div class="languages" role="group" aria-label="Language"><a href="/guides/ai-coding-budget-tracker/" hreflang="en" lang="en" aria-current="page">EN</a><a href="/zh/guides/ai-coding-budget-tracker/" hreflang="zh" lang="zh">中文</a><a href="/tr/guides/ai-coding-budget-tracker/" hreflang="tr" lang="tr">TR</a><a href="/de/guides/ai-coding-budget-tracker/" hreflang="de" lang="de">DE</a><a href="/fr/guides/ai-coding-budget-tracker/" hreflang="fr" lang="fr">FR</a></div>
+  <main>
+    <article>
+      <header><a href="/#guides">Practical guides</a><h1 id="page-title">How much can you spend on AI coding each day?</h1></header>
+      
+      <form id="estimator" data-labels="{&quot;projected&quot;: &quot;Projected total&quot;, &quot;daily&quot;: &quot;Available per remaining day&quot;, &quot;over&quot;: &quot;Over budget&quot;, &quot;estimate&quot;: &quot;Estimated API cost&quot;, &quot;invalid&quot;: &quot;Check the fields. Use nonnegative numbers and whole counts.&quot;, &quot;badCache&quot;: &quot;Cache hits cannot exceed total input.&quot;, &quot;badDays&quot;: &quot;Use 28–31 days and at least one elapsed day, up to the length of the month.&quot;, &quot;context&quot;: &quot;GPT-5.4 requests over 272,000 input tokens use different rates. This estimate covers short context only.&quot;, &quot;rates&quot;: &quot;USD per million tokens&quot;}" aria-labelledby="page-title">
+        <div class="fields models"></div>
+        <div class="fields"><label>Monthly limit ($)<input type="number" name="limit" inputmode="decimal" min="0" step="0.01" value="300" required></label><label>Spent so far ($)<input type="number" name="spent" inputmode="decimal" min="0" step="0.01" value="120" required></label><label>Days in month<input type="number" name="days" inputmode="numeric" min="0" step="1" value="30" required></label><label>Days elapsed<input type="number" name="elapsed" inputmode="numeric" min="0" step="1" value="10" required></label></div>
+        <output aria-live="polite" aria-atomic="true"></output>
+        <button type="reset">Reset example</button>
+      </form>
+      <p class="fineprint">Calculated in this tab. The projection assumes your current daily pace continues.</p>
+      <script src="/guides/estimate.js?v=6b6ec3749309" defer></script>
+      <p>Ten days into a 30-day month, you’ve spent $120 of a $300 AI coding budget. You’re averaging $12 a day. At that pace, you’ll spend <strong>$360 by month-end</strong>, or $60 over budget. You have $180 left for 20 days, so aim for <strong>$9 a day</strong>.</p><h2>Choose the number you want to track</h2><p>For a cash budget, use your provider’s charges from June 1 through the end of June 10. For a usage budget, use the cost of the same ten days of agent activity. A subscription may cover some of that usage. Adding its fee to the estimated API value of included requests would count them twice.</p><p><a href="/#install">Install gitspend</a> and run these commands at the end of day ten to investigate recent spend:</p><pre><code>gitspend scan --days 10
+gitspend repos --days 10
+gitspend waste --days 10</code></pre><p>The window rolls forward each day. Keep the calendar dates fixed when checking your bill. Look for an expensive repository, then check whether repeated tool failures explain the spike. Estimated waste is already included in spend.</p><h2>Preview the daily limit in CI</h2><p>Run this after the coding agent has written its logs on the runner:</p><pre><code>gitspend guard --dry-run --max-daily 9</code></pre><p>The free preview lists breaches but returns exit code 0 after a successful evaluation. With Pro, remove <code>--dry-run</code> to return 2 on a breach. A failed check can block a merge; it can’t stop provider charges or recover money already spent.</p><p>A hosted runner can’t see your laptop’s logs. Keep raw transcripts on their original machine. gitspend reads usage metadata locally, but detailed JSON can expose paths and session IDs. See the <a href="https://github.com/voidvenom/gitspend/blob/main/examples/github-actions/gitspend-guard.yml">GitHub Actions example</a>.</p><h2>Recalculate after a costly day</h2><p>If day 11 costs $28, you have $152 for 19 days. Lower the daily target to $8 and <a href="/guides/reduce-ai-coding-costs/">review ways to cut AI coding costs</a> before the next long run.</p>
+      <h2>Check your actual usage</h2>
+      <pre><code>gitspend scan --days 7</code></pre>
+      <a href="/#install">Install CLI</a> · <a href="/demo/">Try the demo</a>
+    </article>
+    <footer><a href="/#guides">Practical guides</a><ul><li><a href="/guides/claude-code-codex-usage/">Track Claude Code and Codex token usage by project</a></li><li><a href="/guides/reduce-ai-coding-costs/">Reduce AI coding costs: retries, cache misses and Git diffs</a></li></ul></footer>
+  </main>
+</body>
+</html>

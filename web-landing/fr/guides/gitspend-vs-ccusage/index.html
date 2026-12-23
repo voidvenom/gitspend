@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>gitspend ou ccusage : coût de l’IA par jour ou par pull request ? | gitspend</title>
+  <meta name="description" content="Avec ccusage, détaillez 30 $ de consommation par projet et par session Claude Code. Avec gitspend, estimez le coût d’une pull request sur deux jours.">
+  <link rel="canonical" href="https://gitspend.dev/fr/guides/gitspend-vs-ccusage/">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/guides/guide.css?v=e8876be0c913">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="gitspend ou ccusage : coût de l’IA par jour ou par pull request ? | gitspend">
+  <meta property="og:description" content="Avec ccusage, détaillez 30 $ de consommation par projet et par session Claude Code. Avec gitspend, estimez le coût d’une pull request sur deux jours.">
+  <meta property="og:url" content="https://gitspend.dev/fr/guides/gitspend-vs-ccusage/">
+  <meta property="og:image" content="https://gitspend.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "author": {
+    "@type": "Organization",
+    "name": "gitspend",
+    "url": "https://gitspend.dev/"
+  },
+  "image": "https://gitspend.dev/og-image.png",
+  "inLanguage": "fr",
+  "headline": "gitspend ou ccusage : quelle part des dépenses de mardi attribuer à une PR ?",
+  "mainEntityOfPage": "https://gitspend.dev/fr/guides/gitspend-vs-ccusage/",
+  "description": "Avec ccusage, détaillez 30 $ de consommation par projet et par session Claude Code. Avec gitspend, estimez le coût d’une pull request sur deux jours."
+}
+  </script>
+  <link rel="alternate" hreflang="en" href="https://gitspend.dev/guides/gitspend-vs-ccusage/">
+  <link rel="alternate" hreflang="zh" href="https://gitspend.dev/zh/guides/gitspend-vs-ccusage/">
+  <link rel="alternate" hreflang="tr" href="https://gitspend.dev/tr/guides/gitspend-vs-ccusage/">
+  <link rel="alternate" hreflang="de" href="https://gitspend.dev/de/guides/gitspend-vs-ccusage/">
+  <link rel="alternate" hreflang="fr" href="https://gitspend.dev/fr/guides/gitspend-vs-ccusage/">
+  <link rel="alternate" hreflang="x-default" href="https://gitspend.dev/guides/gitspend-vs-ccusage/">
+  <meta property="og:locale" content="fr_FR">
+  <meta name="twitter:title" content="gitspend ou ccusage : coût de l’IA par jour ou par pull request ? | gitspend">
+  <meta name="twitter:description" content="Avec ccusage, détaillez 30 $ de consommation par projet et par session Claude Code. Avec gitspend, estimez le coût d’une pull request sur deux jours.">
+  <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+</head>
+<body>
+  <nav aria-label="Navigation principale"><a href="/fr/">gitspend</a><a href="/fr/demo/">Essayer la démo</a><a href="/fr/#install">Installer la CLI</a></nav>
+  <div class="languages" role="group" aria-label="Langue"><a href="/guides/gitspend-vs-ccusage/" hreflang="en" lang="en">EN</a><a href="/zh/guides/gitspend-vs-ccusage/" hreflang="zh" lang="zh">中文</a><a href="/tr/guides/gitspend-vs-ccusage/" hreflang="tr" lang="tr">TR</a><a href="/de/guides/gitspend-vs-ccusage/" hreflang="de" lang="de">DE</a><a href="/fr/guides/gitspend-vs-ccusage/" hreflang="fr" lang="fr" aria-current="page">FR</a></div>
+  <main>
+    <article>
+      <header><a href="/fr/#guides">Guides pratiques</a><h1 id="page-title">gitspend ou ccusage : quelle part des dépenses de mardi attribuer à une PR ?</h1></header>
+      
+      
+      <p>Mardi, vous avez corrigé un bug de paiement et mis à jour la documentation. Le coût estimé de votre utilisation de l’IA s’élève à 30 $ pour la journée. Quel montant indiquer dans la pull request du correctif de paiement ? Utilisez <strong>ccusage</strong> pour comprendre le pic de consommation de mardi. Avec <strong>gitspend</strong>, vous pouvez estimer le coût du travail sur une branche Git précise, y compris les jours précédents.</p><h2>Repérer les conversations les plus coûteuses avec ccusage</h2><pre><code>ccusage daily --last 7 --breakdown
+ccusage claude daily --instances
+ccusage claude session --project shop</code></pre><p>La première commande couvre les sept derniers jours, aujourd’hui compris. Elle regroupe les données de toutes les sources compatibles détectées et détaille la consommation par modèle. Si un changement de modèle explique le pic et que vous souhaitez simplement vérifier votre budget quotidien, ce rapport suffit.</p><p>Supposons que les 30 $ proviennent entièrement de Claude Code. La deuxième commande ventile sa consommation quotidienne par projet. Imaginons que <code>shop</code> représente 22 $ et <code>docs</code> 8 $. Dans la troisième commande, remplacez <code>shop</code> par le nom de votre projet pour consulter chaque conversation. Dans notre exemple, les deux sessions de mardi sur <code>shop</code> correspondent à 14 $ pour le paiement et à 8 $ pour un bug distinct dans la recherche.</p><h2>Estimer le coût de la PR avec gitspend</h2><p>Sur la machine qui contient les journaux de session, ouvrez le dépôt et placez-vous sur la branche du correctif de paiement. Remplacez <code>main</code> par la branche cible de la PR.</p><pre><code>gitspend pr --dir . --base main --markdown</code></pre><p>Supposons que gitspend associe à la PR la session de mardi à 14 $ et une autre de lundi à 6 $. Le résumé en Markdown indique alors <strong>un coût estimé de 20 $ pour la PR</strong>. Avec 160 lignes ajoutées et 40 supprimées, cela donne 10 $ pour 100 lignes modifiées. Ajouter ces 20 $ aux 30 $ de mardi reviendrait à compter deux fois les 14 $.</p><p>Avant de publier ce chiffre, vérifiez si vous avez changé de branche en cours de conversation. Si une session a servi aux deux correctifs, précisez-le dans le commentaire de la PR. Si vous avez un abonnement, cette estimation ne permet pas de déduire le supplément éventuel sur votre facture.</p><p>Consultez la documentation officielle de ccusage sur les <a href="https://ccusage.com/guide/daily-reports">rapports quotidiens et par projet</a> et les <a href="https://ccusage.com/guide/session-reports">rapports par session</a>, ou suivez le <a href="/fr/guides/ai-cost-per-pull-request/">guide de calcul du coût par pull request</a>.</p>
+      <h2>Vérifier votre consommation réelle</h2>
+      <pre><code>gitspend scan --days 7</code></pre>
+      <a href="/fr/#install">Installer la CLI</a> · <a href="/fr/demo/">Essayer la démo</a>
+    </article>
+    <footer><a href="/fr/#guides">Guides pratiques</a><ul><li><a href="/fr/guides/claude-code-vs-codex-cost/">Claude Code ou Codex : comparateur de coûts</a></li><li><a href="/fr/guides/gitspend-vs-tokscale/">gitspend ou Tokscale : consommation par modèle ou coût par PR ?</a></li></ul></footer>
+  </main>
+</body>
+</html>

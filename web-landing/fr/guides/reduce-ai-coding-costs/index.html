@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Réduire le coût du code assisté par IA : erreurs et cache | gitspend</title>
+  <meta name="description" content="Repérez les échecs répétés avec gitspend waste, vérifiez le cache et les sessions sans diff Git, puis comparez le coût par correctif avant et après intervention.">
+  <link rel="canonical" href="https://gitspend.dev/fr/guides/reduce-ai-coding-costs/">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/guides/guide.css?v=e8876be0c913">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Réduire le coût du code assisté par IA : erreurs et cache | gitspend">
+  <meta property="og:description" content="Repérez les échecs répétés avec gitspend waste, vérifiez le cache et les sessions sans diff Git, puis comparez le coût par correctif avant et après intervention.">
+  <meta property="og:url" content="https://gitspend.dev/fr/guides/reduce-ai-coding-costs/">
+  <meta property="og:image" content="https://gitspend.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "author": {
+    "@type": "Organization",
+    "name": "gitspend",
+    "url": "https://gitspend.dev/"
+  },
+  "image": "https://gitspend.dev/og-image.png",
+  "inLanguage": "fr",
+  "headline": "Réduire les coûts de l’IA sans sacrifier les revues de code utiles",
+  "mainEntityOfPage": "https://gitspend.dev/fr/guides/reduce-ai-coding-costs/",
+  "description": "Repérez les échecs répétés avec gitspend waste, vérifiez le cache et les sessions sans diff Git, puis comparez le coût par correctif avant et après intervention."
+}
+  </script>
+  <link rel="alternate" hreflang="en" href="https://gitspend.dev/guides/reduce-ai-coding-costs/">
+  <link rel="alternate" hreflang="zh" href="https://gitspend.dev/zh/guides/reduce-ai-coding-costs/">
+  <link rel="alternate" hreflang="tr" href="https://gitspend.dev/tr/guides/reduce-ai-coding-costs/">
+  <link rel="alternate" hreflang="de" href="https://gitspend.dev/de/guides/reduce-ai-coding-costs/">
+  <link rel="alternate" hreflang="fr" href="https://gitspend.dev/fr/guides/reduce-ai-coding-costs/">
+  <link rel="alternate" hreflang="x-default" href="https://gitspend.dev/guides/reduce-ai-coding-costs/">
+  <meta property="og:locale" content="fr_FR">
+  <meta name="twitter:title" content="Réduire le coût du code assisté par IA : erreurs et cache | gitspend">
+  <meta name="twitter:description" content="Repérez les échecs répétés avec gitspend waste, vérifiez le cache et les sessions sans diff Git, puis comparez le coût par correctif avant et après intervention.">
+  <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+</head>
+<body>
+  <nav aria-label="Navigation principale"><a href="/fr/">gitspend</a><a href="/fr/demo/">Essayer la démo</a><a href="/fr/#install">Installer la CLI</a></nav>
+  <div class="languages" role="group" aria-label="Langue"><a href="/guides/reduce-ai-coding-costs/" hreflang="en" lang="en">EN</a><a href="/zh/guides/reduce-ai-coding-costs/" hreflang="zh" lang="zh">中文</a><a href="/tr/guides/reduce-ai-coding-costs/" hreflang="tr" lang="tr">TR</a><a href="/de/guides/reduce-ai-coding-costs/" hreflang="de" lang="de">DE</a><a href="/fr/guides/reduce-ai-coding-costs/" hreflang="fr" lang="fr" aria-current="page">FR</a></div>
+  <main>
+    <article>
+      <header><a href="/fr/#guides">Guides pratiques</a><h1 id="page-title">Réduire les coûts de l’IA sans sacrifier les revues de code utiles</h1></header>
+      
+      
+      <p>Dans <a href="/fr/#benchmark">une analyse sur 30 jours</a>, sept sessions sans modification Git enregistrée représentaient 69,60 $ sur les 95,81 $ de dépenses jugées potentiellement évitables. Le taux global de succès du cache atteignait 97,1 %. Avant de retoucher vos prompts, vérifiez ce que ces sessions devaient produire.</p><h2>Commencez par un dépôt</h2><p>Après avoir <a href="/fr/#install">installé gitspend</a>, remplacez <code>payments</code> par le nom de votre dépôt. La première commande indique la dépense totale. La seconde repère les sessions à examiner.</p><pre><code>gitspend scan --repo payments --days 7
+gitspend waste --repo payments --days 7</code></pre><h2>Choisissez où intervenir</h2><ul><li><strong>Échecs répétés :</strong> <code>error_loop</code> signale quatre erreurs d’outil consécutives ou huit dans une session. Examinez la première erreur. Si le lanceur de tests ne trouve pas un fichier de données, arrêtez après trois échecs. Corrigez le répertoire de travail et relancez uniquement le test concerné avant de reprendre toute la suite.</li><li><strong>Cache peu réutilisé :</strong> <code>low_cache_hit</code> exige une dépense d’au moins 0,50 $, au moins 200 000 tokens pour <code>Input + CacheRead</code> et un taux de succès inférieur à 35 %. Si vous maîtrisez le prompt, gardez les consignes communes et les définitions d’outils à l’identique au début. Placez les journaux variables à la fin. <a href='https://platform.openai.com/docs/guides/prompt-caching'>OpenAI explique pourquoi le préfixe doit être identique</a>.</li><li><strong>Aucune modification enregistrée :</strong> <code>zero_diff_burn</code> se déclenche à partir de 1,50 $ et de huit tours, sans aucune ligne ajoutée ni supprimée. Une revue qui a révélé un problème de concurrence a rempli son rôle. Excluez-la des économies envisagées. Pour un correctif inachevé, indiquez à l’agent le test en échec et le fichier à modifier.</li></ul><h2>Comparez les coûts par correctif validé</h2><p>Exemple chiffré : avant de limiter les tentatives, dix correctifs validés coûtaient 40 $. Ensuite, dix correctifs comparables avec le même modèle coûtent 32 $. Le coût unitaire passe de 4 $ à 3,20 $, soit une baisse de 20 %. Vérifiez que les mêmes tests ont réussi et incluez les tentatives infructueuses dans les deux totaux.</p><p>Le <a href='https://github.com/voidvenom/gitspend/blob/main/internal/waste/detector.go'>détecteur</a> plafonne les estimations qui se recoupent au coût de la session. Utilisez-les pour choisir les sessions à examiner en priorité. Pour <a href="/fr/guides/ai-coding-budget-tracker/">fixer votre budget IA</a>, partez du coût mesuré par correctif.</p>
+      <h2>Vérifier votre consommation réelle</h2>
+      <pre><code>gitspend scan --days 7</code></pre>
+      <a href="/fr/#install">Installer la CLI</a> · <a href="/fr/demo/">Essayer la démo</a>
+    </article>
+    <footer><a href="/fr/#guides">Guides pratiques</a><ul><li><a href="/fr/guides/claude-code-codex-usage/">Suivre les tokens de Claude Code et Codex par projet</a></li><li><a href="/fr/guides/ai-coding-budget-tracker/">Suivi du budget de développement avec l’IA : prévision et plafond quotidien</a></li></ul></footer>
+  </main>
+</body>
+</html>

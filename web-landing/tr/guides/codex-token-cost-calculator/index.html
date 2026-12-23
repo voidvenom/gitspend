@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Codex Token Maliyeti Hesaplayıcı | gitspend</title>
+  <meta name="description" content="GPT-5.4 ve GPT-5.4 mini ile bir Codex oturumunun API karşılığını hesapla. Önbellekten gelen girdiyi iki kez saymadan tam ücretli girdiden ayır.">
+  <link rel="canonical" href="https://gitspend.dev/tr/guides/codex-token-cost-calculator/">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/guides/guide.css?v=e8876be0c913">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Codex Token Maliyeti Hesaplayıcı | gitspend">
+  <meta property="og:description" content="GPT-5.4 ve GPT-5.4 mini ile bir Codex oturumunun API karşılığını hesapla. Önbellekten gelen girdiyi iki kez saymadan tam ücretli girdiden ayır.">
+  <meta property="og:url" content="https://gitspend.dev/tr/guides/codex-token-cost-calculator/">
+  <meta property="og:image" content="https://gitspend.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "author": {
+    "@type": "Organization",
+    "name": "gitspend",
+    "url": "https://gitspend.dev/"
+  },
+  "image": "https://gitspend.dev/og-image.png",
+  "inLanguage": "tr",
+  "headline": "Codex CLI token maliyetini hesapla",
+  "mainEntityOfPage": "https://gitspend.dev/tr/guides/codex-token-cost-calculator/",
+  "description": "GPT-5.4 ve GPT-5.4 mini ile bir Codex oturumunun API karşılığını hesapla. Önbellekten gelen girdiyi iki kez saymadan tam ücretli girdiden ayır."
+}
+  </script>
+  <link rel="alternate" hreflang="en" href="https://gitspend.dev/guides/codex-token-cost-calculator/">
+  <link rel="alternate" hreflang="zh" href="https://gitspend.dev/zh/guides/codex-token-cost-calculator/">
+  <link rel="alternate" hreflang="tr" href="https://gitspend.dev/tr/guides/codex-token-cost-calculator/">
+  <link rel="alternate" hreflang="de" href="https://gitspend.dev/de/guides/codex-token-cost-calculator/">
+  <link rel="alternate" hreflang="fr" href="https://gitspend.dev/fr/guides/codex-token-cost-calculator/">
+  <link rel="alternate" hreflang="x-default" href="https://gitspend.dev/guides/codex-token-cost-calculator/">
+  <meta property="og:locale" content="tr_TR">
+  <meta name="twitter:title" content="Codex Token Maliyeti Hesaplayıcı | gitspend">
+  <meta name="twitter:description" content="GPT-5.4 ve GPT-5.4 mini ile bir Codex oturumunun API karşılığını hesapla. Önbellekten gelen girdiyi iki kez saymadan tam ücretli girdiden ayır.">
+  <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+</head>
+<body>
+  <nav aria-label="Ana gezinme"><a href="/tr/">gitspend</a><a href="/tr/demo/">Demoyu deneyin</a><a href="/tr/#install">CLI’yi kurun</a></nav>
+  <div class="languages" role="group" aria-label="Dil"><a href="/guides/codex-token-cost-calculator/" hreflang="en" lang="en">EN</a><a href="/zh/guides/codex-token-cost-calculator/" hreflang="zh" lang="zh">中文</a><a href="/tr/guides/codex-token-cost-calculator/" hreflang="tr" lang="tr" aria-current="page">TR</a><a href="/de/guides/codex-token-cost-calculator/" hreflang="de" lang="de">DE</a><a href="/fr/guides/codex-token-cost-calculator/" hreflang="fr" lang="fr">FR</a></div>
+  <main>
+    <article>
+      <header><a href="/tr/#guides">Uygulamalı rehberler</a><h1 id="page-title">Codex CLI token maliyetini hesapla</h1></header>
+      <p>Tek bir istek veya kısa bağlamlı bir örnek kullan. İlk alana input_tokens, ikinciye cached_input_tokens değerini gir. Akıl yürütme tokenları çıktıya dahildir, tekrar ekleme.</p>
+      <form id="estimator" data-labels="{&quot;fresh&quot;: &quot;Önbelleksiz girdi&quot;, &quot;cached&quot;: &quot;Önbellekten okunan&quot;, &quot;output&quot;: &quot;Çıktı&quot;, &quot;short&quot;: &quot;5 dk. yazım&quot;, &quot;long&quot;: &quot;1 saatlik yazım&quot;, &quot;estimate&quot;: &quot;Tahmini API maliyeti&quot;, &quot;invalid&quot;: &quot;Alanları kontrol et. Negatif değer girme, adetlerde tam sayı kullan.&quot;, &quot;badCache&quot;: &quot;Önbellekten okunan miktar toplam girdiyi aşamaz.&quot;, &quot;badDays&quot;: &quot;Ay uzunluğu 28–31 gün, geçen gün sayısı ise 1 ile ay uzunluğu arasında olmalı.&quot;, &quot;context&quot;: &quot;GPT-5.4’te 272.000 girdi tokenını aşan istekler farklı fiyatlandırılır. Burada yalnızca kısa bağlam hesaplanır.&quot;, &quot;rates&quot;: &quot;Milyon token başına USD&quot;}" aria-labelledby="page-title">
+        <div class="fields models"><label>Codex<select name="codex"><option data-rates="[2.5, 0.25, 15]">GPT-5.4</option><option data-rates="[0.75, 0.075, 4.5]">GPT-5.4 mini</option></select></label></div>
+        <div class="fields"><label>Toplam girdi<input type="number" name="input" inputmode="numeric" min="0" step="1" value="100000" required></label><label>Önbellekten okunan<input type="number" name="cached" inputmode="numeric" min="0" step="1" value="40000" required></label><label>Çıktı<input type="number" name="output" inputmode="numeric" min="0" step="1" value="10000" required></label></div>
+        <output aria-live="polite" aria-atomic="true"></output>
+        <button type="reset">Örneği sıfırla</button>
+      </form>
+      <p class="fineprint">Standart metin fiyatları USD cinsindendir. Araçlar, bölgesel ek ücretler, indirimler ve abonelik bedelleri hariçtir. Girdiler bu sekmede kalır. Fiyat kaynakları (2026-12-23): <a href="https://developers.openai.com/api/docs/models/gpt-5.4">GPT-5.4</a> · <a href="https://developers.openai.com/api/docs/models/gpt-5.4-mini">GPT-5.4 mini</a>.</p>
+      <script src="/guides/estimate.js?v=6b6ec3749309" defer></script>
+      <h2>Birikimli sayaçları bir kez say</h2><p>Oturumun girdi sayacı 80.000’den 100.000’e çıktıysa artış 20.000’dir. Oturum için iki ölçümü toplamak yerine son değeri kullan. GPT-5.4’te 40.000’i önbellekten gelen 100.000 girdi ve 10.000 çıktı tokenı 0,31 dolar tutar.</p>
+      <h2>Gerçek kullanımını kontrol et</h2>
+      <pre><code>gitspend scan --days 7</code></pre>
+      <a href="/tr/#install">CLI’yi kurun</a> · <a href="/tr/demo/">Demoyu deneyin</a>
+    </article>
+    <footer><a href="/tr/#guides">Uygulamalı rehberler</a><ul><li><a href="/tr/guides/claude-code-cost-calculator/">Claude Code Maliyet Hesaplayıcı</a></li><li><a href="/tr/guides/ai-cost-per-pull-request/">Pull request başına yapay zekâ maliyetini hesapla</a></li></ul></footer>
+  </main>
+</body>
+</html>

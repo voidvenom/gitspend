@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Claude Code ve Codex Maliyet Karşılaştırması | gitspend</title>
+  <meta name="description" content="Aynı token kullanımını iki farklı modelde fiyatlandır. Girdi, çıktı ve önbellek ücretlerini karşılaştır, ardından kendi PR’ındaki farkı ölç.">
+  <link rel="canonical" href="https://gitspend.dev/tr/guides/claude-code-vs-codex-cost/">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/guides/guide.css?v=e8876be0c913">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Claude Code ve Codex Maliyet Karşılaştırması | gitspend">
+  <meta property="og:description" content="Aynı token kullanımını iki farklı modelde fiyatlandır. Girdi, çıktı ve önbellek ücretlerini karşılaştır, ardından kendi PR’ındaki farkı ölç.">
+  <meta property="og:url" content="https://gitspend.dev/tr/guides/claude-code-vs-codex-cost/">
+  <meta property="og:image" content="https://gitspend.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "author": {
+    "@type": "Organization",
+    "name": "gitspend",
+    "url": "https://gitspend.dev/"
+  },
+  "image": "https://gitspend.dev/og-image.png",
+  "inLanguage": "tr",
+  "headline": "Claude Code ile Codex maliyetlerini karşılaştır",
+  "mainEntityOfPage": "https://gitspend.dev/tr/guides/claude-code-vs-codex-cost/",
+  "description": "Aynı token kullanımını iki farklı modelde fiyatlandır. Girdi, çıktı ve önbellek ücretlerini karşılaştır, ardından kendi PR’ındaki farkı ölç."
+}
+  </script>
+  <link rel="alternate" hreflang="en" href="https://gitspend.dev/guides/claude-code-vs-codex-cost/">
+  <link rel="alternate" hreflang="zh" href="https://gitspend.dev/zh/guides/claude-code-vs-codex-cost/">
+  <link rel="alternate" hreflang="tr" href="https://gitspend.dev/tr/guides/claude-code-vs-codex-cost/">
+  <link rel="alternate" hreflang="de" href="https://gitspend.dev/de/guides/claude-code-vs-codex-cost/">
+  <link rel="alternate" hreflang="fr" href="https://gitspend.dev/fr/guides/claude-code-vs-codex-cost/">
+  <link rel="alternate" hreflang="x-default" href="https://gitspend.dev/guides/claude-code-vs-codex-cost/">
+  <meta property="og:locale" content="tr_TR">
+  <meta name="twitter:title" content="Claude Code ve Codex Maliyet Karşılaştırması | gitspend">
+  <meta name="twitter:description" content="Aynı token kullanımını iki farklı modelde fiyatlandır. Girdi, çıktı ve önbellek ücretlerini karşılaştır, ardından kendi PR’ındaki farkı ölç.">
+  <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+</head>
+<body>
+  <nav aria-label="Ana gezinme"><a href="/tr/">gitspend</a><a href="/tr/demo/">Demoyu deneyin</a><a href="/tr/#install">CLI’yi kurun</a></nav>
+  <div class="languages" role="group" aria-label="Dil"><a href="/guides/claude-code-vs-codex-cost/" hreflang="en" lang="en">EN</a><a href="/zh/guides/claude-code-vs-codex-cost/" hreflang="zh" lang="zh">中文</a><a href="/tr/guides/claude-code-vs-codex-cost/" hreflang="tr" lang="tr" aria-current="page">TR</a><a href="/de/guides/claude-code-vs-codex-cost/" hreflang="de" lang="de">DE</a><a href="/fr/guides/claude-code-vs-codex-cost/" hreflang="fr" lang="fr">FR</a></div>
+  <main>
+    <article>
+      <header><a href="/tr/#guides">Uygulamalı rehberler</a><h1 id="page-title">Claude Code ile Codex maliyetlerini karşılaştır</h1></header>
+      <p>Her aileden bir model seç. İki hesap da aynı toplam girdi, önbellek okuması ve çıktıyı kullanır. Yeni önbellek yazımı yoktur. Böylece birim fiyat farkını görürsün. Gerçek token kullanımı modele göre değişir.</p>
+      <form id="estimator" data-labels="{&quot;fresh&quot;: &quot;Önbelleksiz girdi&quot;, &quot;cached&quot;: &quot;Önbellekten okunan&quot;, &quot;output&quot;: &quot;Çıktı&quot;, &quot;short&quot;: &quot;5 dk. yazım&quot;, &quot;long&quot;: &quot;1 saatlik yazım&quot;, &quot;estimate&quot;: &quot;Tahmini API maliyeti&quot;, &quot;invalid&quot;: &quot;Alanları kontrol et. Negatif değer girme, adetlerde tam sayı kullan.&quot;, &quot;badCache&quot;: &quot;Önbellekten okunan miktar toplam girdiyi aşamaz.&quot;, &quot;badDays&quot;: &quot;Ay uzunluğu 28–31 gün, geçen gün sayısı ise 1 ile ay uzunluğu arasında olmalı.&quot;, &quot;context&quot;: &quot;GPT-5.4’te 272.000 girdi tokenını aşan istekler farklı fiyatlandırılır. Burada yalnızca kısa bağlam hesaplanır.&quot;, &quot;rates&quot;: &quot;Milyon token başına USD&quot;}" aria-labelledby="page-title">
+        <div class="fields models"><label>Claude<select name="claude"><option data-rates="[2, 0.1, 10, 2.5, 4]">Sonnet 5.6</option><option data-rates="[4, 0.2, 20, 5, 8]">Opus 5.6</option><option data-rates="[3, 0.3, 15, 3.75, 6]">Sonnet 4.6</option></select></label><label>Codex<select name="codex"><option data-rates="[2.5, 0.25, 15]">GPT-5.4</option><option data-rates="[0.75, 0.075, 4.5]">GPT-5.4 mini</option></select></label></div>
+        <div class="fields"><label>Toplam girdi<input type="number" name="input" inputmode="numeric" min="0" step="1" value="100000" required></label><label>Önbellekten okunan<input type="number" name="cached" inputmode="numeric" min="0" step="1" value="40000" required></label><label>Çıktı<input type="number" name="output" inputmode="numeric" min="0" step="1" value="10000" required></label></div>
+        <output aria-live="polite" aria-atomic="true"></output>
+        <button type="reset">Örneği sıfırla</button>
+      </form>
+      <p class="fineprint">Standart metin fiyatları USD cinsindendir. Araçlar, bölgesel ek ücretler, indirimler ve abonelik bedelleri hariçtir. Girdiler bu sekmede kalır. Fiyat kaynakları (2026-12-23): <a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic</a> · <a href="https://developers.openai.com/api/docs/models/gpt-5.4">GPT-5.4</a> · <a href="https://developers.openai.com/api/docs/models/gpt-5.4-mini">GPT-5.4 mini</a>.</p>
+      <script src="/guides/estimate.js?v=6b6ec3749309" defer></script>
+      <h2>Tamamlanan aynı işi karşılaştır</h2><p>Önbellek kullanmadan kısa isteklere bölünen bir milyon girdi tokenı Sonnet 5.6’da 2 dolar, GPT-5.4’te 2,50 dolar tutar. Ek bir deneme bu avantajı tersine çevirebilir. Aynı committen başla, aynı testlerin geçmesini şart koş ve tüm denemelerin toplam maliyetini karşılaştır.</p>
+      <h2>Gerçek kullanımını kontrol et</h2>
+      <pre><code>gitspend scan --days 7</code></pre>
+      <a href="/tr/#install">CLI’yi kurun</a> · <a href="/tr/demo/">Demoyu deneyin</a>
+    </article>
+    <footer><a href="/tr/#guides">Uygulamalı rehberler</a><ul><li><a href="/tr/guides/gitspend-vs-ccusage/">gitspend ve ccusage: Günlük yapay zekâ kullanımı ve PR maliyeti</a></li><li><a href="/tr/guides/gitspend-vs-tokscale/">gitspend ve Tokscale: model bazında kullanım mı, PR maliyeti mi?</a></li></ul></footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Claude Code ou Codex : comparateur de coûts | gitspend</title>
+  <meta name="description" content="Comparez les coûts d’entrée, de sortie et de cache de deux modèles pour une même consommation. Vérifiez ensuite l’écart sur une pull request réelle.">
+  <link rel="canonical" href="https://gitspend.dev/fr/guides/claude-code-vs-codex-cost/">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/guides/guide.css?v=e8876be0c913">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Claude Code ou Codex : comparateur de coûts | gitspend">
+  <meta property="og:description" content="Comparez les coûts d’entrée, de sortie et de cache de deux modèles pour une même consommation. Vérifiez ensuite l’écart sur une pull request réelle.">
+  <meta property="og:url" content="https://gitspend.dev/fr/guides/claude-code-vs-codex-cost/">
+  <meta property="og:image" content="https://gitspend.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "author": {
+    "@type": "Organization",
+    "name": "gitspend",
+    "url": "https://gitspend.dev/"
+  },
+  "image": "https://gitspend.dev/og-image.png",
+  "inLanguage": "fr",
+  "headline": "Comparer les coûts de Claude Code et Codex",
+  "mainEntityOfPage": "https://gitspend.dev/fr/guides/claude-code-vs-codex-cost/",
+  "description": "Comparez les coûts d’entrée, de sortie et de cache de deux modèles pour une même consommation. Vérifiez ensuite l’écart sur une pull request réelle."
+}
+  </script>
+  <link rel="alternate" hreflang="en" href="https://gitspend.dev/guides/claude-code-vs-codex-cost/">
+  <link rel="alternate" hreflang="zh" href="https://gitspend.dev/zh/guides/claude-code-vs-codex-cost/">
+  <link rel="alternate" hreflang="tr" href="https://gitspend.dev/tr/guides/claude-code-vs-codex-cost/">
+  <link rel="alternate" hreflang="de" href="https://gitspend.dev/de/guides/claude-code-vs-codex-cost/">
+  <link rel="alternate" hreflang="fr" href="https://gitspend.dev/fr/guides/claude-code-vs-codex-cost/">
+  <link rel="alternate" hreflang="x-default" href="https://gitspend.dev/guides/claude-code-vs-codex-cost/">
+  <meta property="og:locale" content="fr_FR">
+  <meta name="twitter:title" content="Claude Code ou Codex : comparateur de coûts | gitspend">
+  <meta name="twitter:description" content="Comparez les coûts d’entrée, de sortie et de cache de deux modèles pour une même consommation. Vérifiez ensuite l’écart sur une pull request réelle.">
+  <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+</head>
+<body>
+  <nav aria-label="Navigation principale"><a href="/fr/">gitspend</a><a href="/fr/demo/">Essayer la démo</a><a href="/fr/#install">Installer la CLI</a></nav>
+  <div class="languages" role="group" aria-label="Langue"><a href="/guides/claude-code-vs-codex-cost/" hreflang="en" lang="en">EN</a><a href="/zh/guides/claude-code-vs-codex-cost/" hreflang="zh" lang="zh">中文</a><a href="/tr/guides/claude-code-vs-codex-cost/" hreflang="tr" lang="tr">TR</a><a href="/de/guides/claude-code-vs-codex-cost/" hreflang="de" lang="de">DE</a><a href="/fr/guides/claude-code-vs-codex-cost/" hreflang="fr" lang="fr" aria-current="page">FR</a></div>
+  <main>
+    <article>
+      <header><a href="/fr/#guides">Guides pratiques</a><h1 id="page-title">Comparer les coûts de Claude Code et Codex</h1></header>
+      <p>Choisissez un modèle de chaque famille. Les deux calculs reprennent les mêmes entrées, lectures et sorties sans nouvelle écriture en cache. Cela isole les tarifs. La consommation réelle dépend du modèle.</p>
+      <form id="estimator" data-labels="{&quot;fresh&quot;: &quot;Entrée hors cache&quot;, &quot;cached&quot;: &quot;Entrée en cache&quot;, &quot;output&quot;: &quot;Sortie&quot;, &quot;short&quot;: &quot;Écriture 5 min&quot;, &quot;long&quot;: &quot;Écriture 1 h&quot;, &quot;estimate&quot;: &quot;Coût API estimé&quot;, &quot;invalid&quot;: &quot;Vérifiez les champs. Utilisez des valeurs positives ou nulles et des nombres entiers pour les quantités.&quot;, &quot;badCache&quot;: &quot;Les entrées en cache dépassent le total des entrées.&quot;, &quot;badDays&quot;: &quot;Le mois compte 28 à 31 jours. Indiquez entre 1 et le nombre total de jours écoulés dans le mois.&quot;, &quot;context&quot;: &quot;GPT-5.4 applique un autre tarif au-delà de 272 000 tokens d’entrée par requête. Seul le contexte court est estimé ici.&quot;, &quot;rates&quot;: &quot;USD par million de tokens&quot;}" aria-labelledby="page-title">
+        <div class="fields models"><label>Claude<select name="claude"><option data-rates="[2, 0.1, 10, 2.5, 4]">Sonnet 5.6</option><option data-rates="[4, 0.2, 20, 5, 8]">Opus 5.6</option><option data-rates="[3, 0.3, 15, 3.75, 6]">Sonnet 4.6</option></select></label><label>Codex<select name="codex"><option data-rates="[2.5, 0.25, 15]">GPT-5.4</option><option data-rates="[0.75, 0.075, 4.5]">GPT-5.4 mini</option></select></label></div>
+        <div class="fields"><label>Entrée totale<input type="number" name="input" inputmode="numeric" min="0" step="1" value="100000" required></label><label>Entrée en cache<input type="number" name="cached" inputmode="numeric" min="0" step="1" value="40000" required></label><label>Sortie<input type="number" name="output" inputmode="numeric" min="0" step="1" value="10000" required></label></div>
+        <output aria-live="polite" aria-atomic="true"></output>
+        <button type="reset">Réinitialiser l’exemple</button>
+      </form>
+      <p class="fineprint">Tarifs standard du texte en USD, hors outils, suppléments régionaux, remises et abonnements. Les saisies restent dans cet onglet. Sources des tarifs (2026-12-23): <a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic</a> · <a href="https://developers.openai.com/api/docs/models/gpt-5.4">GPT-5.4</a> · <a href="https://developers.openai.com/api/docs/models/gpt-5.4-mini">GPT-5.4 mini</a>.</p>
+      <script src="/guides/estimate.js?v=6b6ec3749309" defer></script>
+      <h2>Comparez une même tâche terminée</h2><p>Sans cache, un million de tokens d’entrée répartis entre des requêtes courtes coûtent 2 USD sur Sonnet 5.6 et 2,50 USD sur GPT-5.4. Une tentative de plus peut inverser cet avantage. Partez du même commit, exigez les mêmes tests et additionnez les coûts de chaque tentative.</p>
+      <h2>Vérifier votre consommation réelle</h2>
+      <pre><code>gitspend scan --days 7</code></pre>
+      <a href="/fr/#install">Installer la CLI</a> · <a href="/fr/demo/">Essayer la démo</a>
+    </article>
+    <footer><a href="/fr/#guides">Guides pratiques</a><ul><li><a href="/fr/guides/gitspend-vs-ccusage/">gitspend ou ccusage : coût de l’IA par jour ou par pull request ?</a></li><li><a href="/fr/guides/gitspend-vs-tokscale/">gitspend ou Tokscale : consommation par modèle ou coût par PR ?</a></li></ul></footer>
+  </main>
+</body>
+</html>

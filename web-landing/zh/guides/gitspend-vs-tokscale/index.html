@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>gitspend 与 Tokscale 对比：按模型看用量，还是按 PR 算成本？ | gitspend</title>
+  <meta name="description" content="对比两款工具支持的编程智能体、终端命令和可选分享功能。以一个改动 250 行、花费 20 美元的 PR 为例，区分工作区总支出与单个 PR 的估算成本。">
+  <link rel="canonical" href="https://gitspend.dev/zh/guides/gitspend-vs-tokscale/">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/guides/guide.css?v=e8876be0c913">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="gitspend 与 Tokscale 对比：按模型看用量，还是按 PR 算成本？ | gitspend">
+  <meta property="og:description" content="对比两款工具支持的编程智能体、终端命令和可选分享功能。以一个改动 250 行、花费 20 美元的 PR 为例，区分工作区总支出与单个 PR 的估算成本。">
+  <meta property="og:url" content="https://gitspend.dev/zh/guides/gitspend-vs-tokscale/">
+  <meta property="og:image" content="https://gitspend.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "author": {
+    "@type": "Organization",
+    "name": "gitspend",
+    "url": "https://gitspend.dev/"
+  },
+  "image": "https://gitspend.dev/og-image.png",
+  "inLanguage": "zh",
+  "headline": "用 gitspend 和 Tokscale 从用量高峰查到单个 PR 的成本",
+  "mainEntityOfPage": "https://gitspend.dev/zh/guides/gitspend-vs-tokscale/",
+  "description": "对比两款工具支持的编程智能体、终端命令和可选分享功能。以一个改动 250 行、花费 20 美元的 PR 为例，区分工作区总支出与单个 PR 的估算成本。"
+}
+  </script>
+  <link rel="alternate" hreflang="en" href="https://gitspend.dev/guides/gitspend-vs-tokscale/">
+  <link rel="alternate" hreflang="zh" href="https://gitspend.dev/zh/guides/gitspend-vs-tokscale/">
+  <link rel="alternate" hreflang="tr" href="https://gitspend.dev/tr/guides/gitspend-vs-tokscale/">
+  <link rel="alternate" hreflang="de" href="https://gitspend.dev/de/guides/gitspend-vs-tokscale/">
+  <link rel="alternate" hreflang="fr" href="https://gitspend.dev/fr/guides/gitspend-vs-tokscale/">
+  <link rel="alternate" hreflang="x-default" href="https://gitspend.dev/guides/gitspend-vs-tokscale/">
+  <meta property="og:locale" content="zh_CN">
+  <meta name="twitter:title" content="gitspend 与 Tokscale 对比：按模型看用量，还是按 PR 算成本？ | gitspend">
+  <meta name="twitter:description" content="对比两款工具支持的编程智能体、终端命令和可选分享功能。以一个改动 250 行、花费 20 美元的 PR 为例，区分工作区总支出与单个 PR 的估算成本。">
+  <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+</head>
+<body>
+  <nav aria-label="主导航"><a href="/zh/">gitspend</a><a href="/zh/demo/">试用演示</a><a href="/zh/#install">安装 CLI</a></nav>
+  <div class="languages" role="group" aria-label="语言"><a href="/guides/gitspend-vs-tokscale/" hreflang="en" lang="en">EN</a><a href="/zh/guides/gitspend-vs-tokscale/" hreflang="zh" lang="zh" aria-current="page">中文</a><a href="/tr/guides/gitspend-vs-tokscale/" hreflang="tr" lang="tr">TR</a><a href="/de/guides/gitspend-vs-tokscale/" hreflang="de" lang="de">DE</a><a href="/fr/guides/gitspend-vs-tokscale/" hreflang="fr" lang="fr">FR</a></div>
+  <main>
+    <article>
+      <header><a href="/zh/#guides">实用指南</a><h1 id="page-title">用 gitspend 和 Tokscale 从用量高峰查到单个 PR 的成本</h1></header>
+      
+      
+      <p>如果你交替使用 Cursor 和 Claude Code，可以先用 <strong>Tokscale</strong> 在同一份报告里查看两者的用量。如果同事在代码评审时问起某个 PR 花了多少 AI 费用，就用 <strong>gitspend</strong> 把本地会话与对应的分支匹配起来。</p><h2>在终端里比较模型用量</h2><p>两款工具都支持 Claude Code、Codex CLI、OpenCode 和 Gemini CLI。<a href="https://github.com/junhoyeo/tokscale#overview">Tokscale 支持的客户端</a>还包括 GitHub Copilot CLI 和 Cursor IDE。Tokscale 从本地缓存中读取 Cursor API 返回的用量数据。如果报表中没有 Cursor 这一行，先检查缓存，别急着把用量记为零。</p><p>运行 <code>tokscale</code> 可打开交互界面。要按工作区和模型分组查看表格，请运行：</p><pre><code>tokscale models --light --group-by workspace,model --month</code></pre><p>如果每个功能都在单独的 Git 工作树中开发，可以加上 <code>--merge-worktrees</code> 查看合计用量。要排查哪个功能导致用量激增，则保留各工作树的独立统计。</p><h2>估算单个 PR 的成本</h2><p>假设支付工作区里有多个功能，合计花费 64 美元。如果 PR 的目标分支是 <code>main</code>，且本地的 <code>main</code> 已更新到最新版本，请在功能分支上运行：</p><pre><code>gitspend pr --dir . --base main --markdown</code></pre><p>假设匹配到的会话花费 20 美元，代码新增 200 行、删除 50 行，那么每改动 100 行的成本就是 <code>20 × 100 / 250 = 8</code> 美元。如果只按净增的 150 行计算，就会高估单位成本。这项估算只涵盖匹配到的本地会话，仅记录在同事电脑上的工作不会计入。</p><h2>决定分享哪些数据</h2><p>你可以自行决定是否使用 Tokscale 的<a href="https://github.com/junhoyeo/tokscale#social-platform">公开个人主页和排行榜</a>。用 <code>tokscale submit --dry-run</code> 预览将要提交的数据。注意查看警告：Tokscale 会在提交时排除无法计算价格的消息。</p><p><a href="https://github.com/voidvenom/gitspend#privacy-guarantee">gitspend 在本地处理元数据</a>，不保存提示词或源代码。PR 命令会输出 Markdown，你可以检查后再粘贴到评论中。如果只想对比这两款智能体，可以<a href="/zh/guides/claude-code-codex-usage/">一起查看 Claude Code 和 Codex 的用量</a>。</p>
+      <h2>查看实际用量</h2>
+      <pre><code>gitspend scan --days 7</code></pre>
+      <a href="/zh/#install">安装 CLI</a> · <a href="/zh/demo/">试用演示</a>
+    </article>
+    <footer><a href="/zh/#guides">实用指南</a><ul><li><a href="/zh/guides/claude-code-vs-codex-cost/">Claude Code 与 Codex 费用对比计算器</a></li><li><a href="/zh/guides/gitspend-vs-ccusage/">gitspend 与 ccusage 对比：按天统计 AI 用量，还是按 PR 估算成本？</a></li></ul></footer>
+  </main>
+</body>
+</html>

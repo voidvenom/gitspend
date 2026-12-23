@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>gitspend vs ccusage: Daily AI usage or cost per pull request? | gitspend</title>
+  <meta name="description" content="Use ccusage to trace a $30 day to a Claude Code project and its sessions, then use gitspend to estimate the cost of a pull request spanning two days.">
+  <link rel="canonical" href="https://gitspend.dev/guides/gitspend-vs-ccusage/">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/guides/guide.css?v=e8876be0c913">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="gitspend vs ccusage: Daily AI usage or cost per pull request? | gitspend">
+  <meta property="og:description" content="Use ccusage to trace a $30 day to a Claude Code project and its sessions, then use gitspend to estimate the cost of a pull request spanning two days.">
+  <meta property="og:url" content="https://gitspend.dev/guides/gitspend-vs-ccusage/">
+  <meta property="og:image" content="https://gitspend.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "author": {
+    "@type": "Organization",
+    "name": "gitspend",
+    "url": "https://gitspend.dev/"
+  },
+  "image": "https://gitspend.dev/og-image.png",
+  "inLanguage": "en",
+  "headline": "gitspend vs ccusage: How much of Tuesday’s spend belongs to one PR?",
+  "mainEntityOfPage": "https://gitspend.dev/guides/gitspend-vs-ccusage/",
+  "description": "Use ccusage to trace a $30 day to a Claude Code project and its sessions, then use gitspend to estimate the cost of a pull request spanning two days."
+}
+  </script>
+  <link rel="alternate" hreflang="en" href="https://gitspend.dev/guides/gitspend-vs-ccusage/">
+  <link rel="alternate" hreflang="zh" href="https://gitspend.dev/zh/guides/gitspend-vs-ccusage/">
+  <link rel="alternate" hreflang="tr" href="https://gitspend.dev/tr/guides/gitspend-vs-ccusage/">
+  <link rel="alternate" hreflang="de" href="https://gitspend.dev/de/guides/gitspend-vs-ccusage/">
+  <link rel="alternate" hreflang="fr" href="https://gitspend.dev/fr/guides/gitspend-vs-ccusage/">
+  <link rel="alternate" hreflang="x-default" href="https://gitspend.dev/guides/gitspend-vs-ccusage/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:title" content="gitspend vs ccusage: Daily AI usage or cost per pull request? | gitspend">
+  <meta name="twitter:description" content="Use ccusage to trace a $30 day to a Claude Code project and its sessions, then use gitspend to estimate the cost of a pull request spanning two days.">
+  <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+</head>
+<body>
+  <nav aria-label="Primary navigation"><a href="/">gitspend</a><a href="/demo/">Try the demo</a><a href="/#install">Install CLI</a></nav>
+  <div class="languages" role="group" aria-label="Language"><a href="/guides/gitspend-vs-ccusage/" hreflang="en" lang="en" aria-current="page">EN</a><a href="/zh/guides/gitspend-vs-ccusage/" hreflang="zh" lang="zh">中文</a><a href="/tr/guides/gitspend-vs-ccusage/" hreflang="tr" lang="tr">TR</a><a href="/de/guides/gitspend-vs-ccusage/" hreflang="de" lang="de">DE</a><a href="/fr/guides/gitspend-vs-ccusage/" hreflang="fr" lang="fr">FR</a></div>
+  <main>
+    <article>
+      <header><a href="/#guides">Practical guides</a><h1 id="page-title">gitspend vs ccusage: How much of Tuesday’s spend belongs to one PR?</h1></header>
+      
+      
+      <p>Suppose Tuesday’s AI coding estimate is $30. You worked on a checkout fix and updated some docs. What number goes in the checkout pull request? Use <strong>ccusage</strong> to investigate the daily spike. Use <strong>gitspend</strong> when the question is how much work on a particular Git branch cost, including work from earlier days.</p><h2>Find the expensive conversations with ccusage</h2><pre><code>ccusage daily --last 7 --breakdown
+ccusage claude daily --instances
+ccusage claude session --project shop</code></pre><p>The first command covers the last seven days, including today. It combines detected supported sources and breaks down usage by model. If a model switch explains the spike and you only need a daily budget check, you can stop here.</p><p>For this example, assume all $30 came from Claude Code. The second command groups its daily usage by project. Say you see $22 in <code>shop</code> and $8 in <code>docs</code>. Substitute your project name in the third command to inspect individual conversations. In <code>shop</code>, two Tuesday sessions account for $14 on checkout and $8 on an unrelated search fix.</p><h2>Estimate the checkout PR with gitspend</h2><p>On the machine with the session logs, open the repository on the checkout branch. Replace <code>main</code> with the PR’s actual target branch.</p><pre><code>gitspend pr --dir . --base main --markdown</code></pre><p>Suppose gitspend matches Tuesday’s $14 session and a $6 session from Monday. The Markdown summary gives you a <strong>$20 PR estimate</strong>. With 160 additions and 40 deletions, that’s $10 per 100 changed lines. Adding the $20 to Tuesday’s $30 would count the $14 twice.</p><p>Before sharing the estimate, check whether you switched branches mid-conversation. A single session can cover two fixes, so flag any shared work in the PR comment. For a subscription, the estimate also won’t tell you how much extra you’ll pay.</p><p>See the official ccusage guides to <a href="https://ccusage.com/guide/daily-reports">daily and project reports</a> and <a href="https://ccusage.com/guide/session-reports">session reports</a>, or follow the <a href="/guides/ai-cost-per-pull-request/">PR cost walkthrough</a>.</p>
+      <h2>Check your actual usage</h2>
+      <pre><code>gitspend scan --days 7</code></pre>
+      <a href="/#install">Install CLI</a> · <a href="/demo/">Try the demo</a>
+    </article>
+    <footer><a href="/#guides">Practical guides</a><ul><li><a href="/guides/claude-code-vs-codex-cost/">Claude Code vs Codex Cost Calculator</a></li><li><a href="/guides/gitspend-vs-tokscale/">gitspend vs Tokscale: token usage by model or cost per PR?</a></li></ul></footer>
+  </main>
+</body>
+</html>

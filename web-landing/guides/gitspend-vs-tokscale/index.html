@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>gitspend vs Tokscale: token usage by model or cost per PR? | gitspend</title>
+  <meta name="description" content="Compare agent coverage, terminal commands and optional sharing. See how a $20 PR with 250 changed lines differs from a workspace total.">
+  <link rel="canonical" href="https://gitspend.dev/guides/gitspend-vs-tokscale/">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/guides/guide.css?v=e8876be0c913">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="gitspend vs Tokscale: token usage by model or cost per PR? | gitspend">
+  <meta property="og:description" content="Compare agent coverage, terminal commands and optional sharing. See how a $20 PR with 250 changed lines differs from a workspace total.">
+  <meta property="og:url" content="https://gitspend.dev/guides/gitspend-vs-tokscale/">
+  <meta property="og:image" content="https://gitspend.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "author": {
+    "@type": "Organization",
+    "name": "gitspend",
+    "url": "https://gitspend.dev/"
+  },
+  "image": "https://gitspend.dev/og-image.png",
+  "inLanguage": "en",
+  "headline": "gitspend vs Tokscale: from a usage spike to a pull request",
+  "mainEntityOfPage": "https://gitspend.dev/guides/gitspend-vs-tokscale/",
+  "description": "Compare agent coverage, terminal commands and optional sharing. See how a $20 PR with 250 changed lines differs from a workspace total."
+}
+  </script>
+  <link rel="alternate" hreflang="en" href="https://gitspend.dev/guides/gitspend-vs-tokscale/">
+  <link rel="alternate" hreflang="zh" href="https://gitspend.dev/zh/guides/gitspend-vs-tokscale/">
+  <link rel="alternate" hreflang="tr" href="https://gitspend.dev/tr/guides/gitspend-vs-tokscale/">
+  <link rel="alternate" hreflang="de" href="https://gitspend.dev/de/guides/gitspend-vs-tokscale/">
+  <link rel="alternate" hreflang="fr" href="https://gitspend.dev/fr/guides/gitspend-vs-tokscale/">
+  <link rel="alternate" hreflang="x-default" href="https://gitspend.dev/guides/gitspend-vs-tokscale/">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:title" content="gitspend vs Tokscale: token usage by model or cost per PR? | gitspend">
+  <meta name="twitter:description" content="Compare agent coverage, terminal commands and optional sharing. See how a $20 PR with 250 changed lines differs from a workspace total.">
+  <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+</head>
+<body>
+  <nav aria-label="Primary navigation"><a href="/">gitspend</a><a href="/demo/">Try the demo</a><a href="/#install">Install CLI</a></nav>
+  <div class="languages" role="group" aria-label="Language"><a href="/guides/gitspend-vs-tokscale/" hreflang="en" lang="en" aria-current="page">EN</a><a href="/zh/guides/gitspend-vs-tokscale/" hreflang="zh" lang="zh">中文</a><a href="/tr/guides/gitspend-vs-tokscale/" hreflang="tr" lang="tr">TR</a><a href="/de/guides/gitspend-vs-tokscale/" hreflang="de" lang="de">DE</a><a href="/fr/guides/gitspend-vs-tokscale/" hreflang="fr" lang="fr">FR</a></div>
+  <main>
+    <article>
+      <header><a href="/#guides">Practical guides</a><h1 id="page-title">gitspend vs Tokscale: from a usage spike to a pull request</h1></header>
+      
+      
+      <p>If you switch between Cursor and Claude Code, start with <strong>Tokscale</strong> to see both in one usage report. If a reviewer asks how much AI work went into a particular pull request, use <strong>gitspend</strong> to match local sessions to the branch.</p><h2>Compare models in the terminal</h2><p>Both tools cover Claude Code, Codex CLI, OpenCode and Gemini CLI. <a href="https://github.com/junhoyeo/tokscale#overview">Tokscale’s client list</a> also includes GitHub Copilot CLI and Cursor IDE. Cursor usage comes from a local cache of its API data, so check that cache before interpreting a missing row as zero usage.</p><p>Run <code>tokscale</code> for the interactive view. For a table grouped by workspace and model, run:</p><pre><code>tokscale models --light --group-by workspace,model --month</code></pre><p>If you use a separate Git worktree for each feature, add <code>--merge-worktrees</code> to see them together. Keep them separate when investigating which feature drove a spike.</p><h2>Estimate the cost of one PR</h2><p>Suppose the payments workspace shows $64 across several features. From the feature branch, with an up-to-date local <code>main</code> as the PR target, run:</p><pre><code>gitspend pr --dir . --base main --markdown</code></pre><p>Say the matching sessions cost $20 and the diff adds 200 lines and deletes 50. That’s <code>$20 × 100 / 250 = $8</code> per 100 changed lines. Using the net increase of 150 would overstate the rate. The estimate covers matching local sessions, so work logged only on a teammate’s machine won’t appear.</p><h2>Decide what to share</h2><p>Tokscale’s <a href="https://github.com/junhoyeo/tokscale#social-platform">public profile and leaderboard</a> are optional. Preview a submission with <code>tokscale submit --dry-run</code>. Check for warnings: Tokscale excludes messages it can’t price from submissions.</p><p><a href="https://github.com/voidvenom/gitspend#privacy-guarantee">gitspend processes metadata locally</a> without retaining prompts or source code. The PR command prints Markdown for you to review and paste. For a narrower comparison, <a href="/guides/claude-code-codex-usage/">check Claude Code and Codex usage together</a>.</p>
+      <h2>Check your actual usage</h2>
+      <pre><code>gitspend scan --days 7</code></pre>
+      <a href="/#install">Install CLI</a> · <a href="/demo/">Try the demo</a>
+    </article>
+    <footer><a href="/#guides">Practical guides</a><ul><li><a href="/guides/claude-code-vs-codex-cost/">Claude Code vs Codex Cost Calculator</a></li><li><a href="/guides/gitspend-vs-ccusage/">gitspend vs ccusage: Daily AI usage or cost per pull request?</a></li></ul></footer>
+  </main>
+</body>
+</html>

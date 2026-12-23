@@ -644,6 +644,11 @@
     }
 
     .section-head { margin-bottom: 24px; max-width: 66ch; }
+    .guide-directory { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 2rem; }
+    .guide-directory h3 { font-size: 1.15rem; color: var(--emerald); }
+    .guide-directory ul { list-style: none; padding: 0; margin: .85rem 0 0; }
+    .guide-directory a { display: block; padding: .85rem 0; color: var(--text-2); border-top: 1px solid var(--border-strong); overflow-wrap: anywhere; }
+    .guide-directory a:hover, .guide-directory a:focus-visible { color: var(--emerald-hover); text-decoration: underline; text-underline-offset: .22em; }
     .section-sub {
       color: var(--muted);
       margin: 8px 0 0;
@@ -1628,9 +1633,11 @@
     .footer-links a:hover { color: var(--text); }
 
     /* Responsive */
-    @media (max-width: 980px) {
+    @media (max-width: 1120px) {
       .nav-links { display: none; }
       .menu-btn { display: inline-flex; }
+    }
+    @media (max-width: 980px) {
       .hero-top {
         grid-template-columns: 1fr;
         gap: 28px;
@@ -1727,6 +1734,7 @@
           <a href="#compare" data-i18n="nav.compare">Core vs Pro</a>
           <a href="#how-it-works" data-i18n="nav.how">Fonctionnement</a>
           <a href="#pricing" data-i18n="nav.pricing">Tarifs</a>
+          <a href="#guides" data-i18n="nav.guides">Guides</a>
           <a href="#faq" data-i18n="nav.faq">FAQ</a>
           <a href="/fr/demo/" data-i18n="nav.demo">Démo</a>
           <a href="https://github.com/voidvenom/gitspend" rel="noopener noreferrer">GitHub</a>
@@ -1772,6 +1780,7 @@
         <a href="#how-it-works" data-i18n="nav.how">Fonctionnement</a>
         <a href="#pricing" data-i18n="nav.pricing">Tarifs</a>
         <a href="#faq" data-i18n="nav.faq">FAQ</a>
+        <a href="#guides" data-i18n="guides.label">Guides pratiques</a>
         <a href="/fr/demo/" data-i18n="nav.demo">Démo</a>
         <a href="https://github.com/voidvenom/gitspend" rel="noopener noreferrer">GitHub</a>
         <a href="#checkout-pro" data-i18n="nav.activate">Activer Pro</a>
@@ -2406,8 +2415,7 @@ $ echo $?
         <div class="section-head">
           <h2 id="guides-title" data-i18n="guides.label">Guides pratiques</h2>
         </div>
-        <p><a href="/fr/guides/claude-code-codex-usage/" hreflang="fr" data-i18n="guides.usage">Suivre les tokens de Claude Code et Codex par projet</a></p>
-        <p><a href="/fr/guides/ai-cost-per-pull-request/" hreflang="fr" data-i18n="guides.pr">Calculer le coût de l’IA par pull request</a></p>
+        <div class="guide-directory"><div><h3>Calculateurs de coûts</h3><ul><li><a href="/fr/guides/claude-code-cost-calculator/">Calculateur de coût Claude Code</a></li><li><a href="/fr/guides/codex-token-cost-calculator/">Calculateur de coût des tokens Codex</a></li><li><a href="/fr/guides/ai-cost-per-pull-request/">Calculer le coût de l’IA par pull request</a></li></ul></div><div><h3>Comparatifs</h3><ul><li><a href="/fr/guides/claude-code-vs-codex-cost/">Claude Code ou Codex : comparateur de coûts</a></li><li><a href="/fr/guides/gitspend-vs-ccusage/">gitspend ou ccusage : coût de l’IA par jour ou par pull request ?</a></li><li><a href="/fr/guides/gitspend-vs-tokscale/">gitspend ou Tokscale : consommation par modèle ou coût par PR ?</a></li></ul></div><div><h3>Utilisation et budget</h3><ul><li><a href="/fr/guides/claude-code-codex-usage/">Suivre les tokens de Claude Code et Codex par projet</a></li><li><a href="/fr/guides/ai-coding-budget-tracker/">Suivi du budget de développement avec l’IA : prévision et plafond quotidien</a></li><li><a href="/fr/guides/reduce-ai-coding-costs/">Réduire le coût du code assisté par IA : erreurs et cache</a></li></ul></div></div>
       </div>
     </section>
 
@@ -2482,7 +2490,7 @@ $ echo $?
 
   <div class="sr-only" aria-live="polite" id="live-announcer"></div>
 
-  <script src="/i18n.js?v=a45759485499" defer></script>
-  <script src="/site.js?v=680c43e0804e" defer></script>
+  <script src="/i18n.js?v=b16e6b3e96bc" defer></script>
+  <script src="/site.js?v=51190a8ba71a" defer></script>
 </body>
 </html>

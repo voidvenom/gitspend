@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Claude Code 费用计算器 | gitspend</title>
+  <meta name="description" content="分别计算 Claude 输入、输出、缓存命中和 5 分钟或 1 小时缓存写入的成本，了解读取多少次才能抵消写入费用。">
+  <link rel="canonical" href="https://gitspend.dev/zh/guides/claude-code-cost-calculator/">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/guides/guide.css?v=e8876be0c913">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Claude Code 费用计算器 | gitspend">
+  <meta property="og:description" content="分别计算 Claude 输入、输出、缓存命中和 5 分钟或 1 小时缓存写入的成本，了解读取多少次才能抵消写入费用。">
+  <meta property="og:url" content="https://gitspend.dev/zh/guides/claude-code-cost-calculator/">
+  <meta property="og:image" content="https://gitspend.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "author": {
+    "@type": "Organization",
+    "name": "gitspend",
+    "url": "https://gitspend.dev/"
+  },
+  "image": "https://gitspend.dev/og-image.png",
+  "inLanguage": "zh",
+  "headline": "估算 Claude Code 费用和缓存写入成本",
+  "mainEntityOfPage": "https://gitspend.dev/zh/guides/claude-code-cost-calculator/",
+  "description": "分别计算 Claude 输入、输出、缓存命中和 5 分钟或 1 小时缓存写入的成本，了解读取多少次才能抵消写入费用。"
+}
+  </script>
+  <link rel="alternate" hreflang="en" href="https://gitspend.dev/guides/claude-code-cost-calculator/">
+  <link rel="alternate" hreflang="zh" href="https://gitspend.dev/zh/guides/claude-code-cost-calculator/">
+  <link rel="alternate" hreflang="tr" href="https://gitspend.dev/tr/guides/claude-code-cost-calculator/">
+  <link rel="alternate" hreflang="de" href="https://gitspend.dev/de/guides/claude-code-cost-calculator/">
+  <link rel="alternate" hreflang="fr" href="https://gitspend.dev/fr/guides/claude-code-cost-calculator/">
+  <link rel="alternate" hreflang="x-default" href="https://gitspend.dev/guides/claude-code-cost-calculator/">
+  <meta property="og:locale" content="zh_CN">
+  <meta name="twitter:title" content="Claude Code 费用计算器 | gitspend">
+  <meta name="twitter:description" content="分别计算 Claude 输入、输出、缓存命中和 5 分钟或 1 小时缓存写入的成本，了解读取多少次才能抵消写入费用。">
+  <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+</head>
+<body>
+  <nav aria-label="主导航"><a href="/zh/">gitspend</a><a href="/zh/demo/">试用演示</a><a href="/zh/#install">安装 CLI</a></nav>
+  <div class="languages" role="group" aria-label="语言"><a href="/guides/claude-code-cost-calculator/" hreflang="en" lang="en">EN</a><a href="/zh/guides/claude-code-cost-calculator/" hreflang="zh" lang="zh" aria-current="page">中文</a><a href="/tr/guides/claude-code-cost-calculator/" hreflang="tr" lang="tr">TR</a><a href="/de/guides/claude-code-cost-calculator/" hreflang="de" lang="de">DE</a><a href="/fr/guides/claude-code-cost-calculator/" hreflang="fr" lang="fr">FR</a></div>
+  <main>
+    <article>
+      <header><a href="/zh/#guides">实用指南</a><h1 id="page-title">估算 Claude Code 费用和缓存写入成本</h1></header>
+      <p>输入总量包含缓存命中，但不包含缓存写入。将 Anthropic 用量中的 input_tokens 和 cache_read_input_tokens 相加填入第一栏。按缓存时长分别填写 cache_creation。</p>
+      <form id="estimator" data-labels="{&quot;fresh&quot;: &quot;未缓存输入&quot;, &quot;cached&quot;: &quot;缓存输入&quot;, &quot;output&quot;: &quot;输出&quot;, &quot;short&quot;: &quot;5 分钟写入&quot;, &quot;long&quot;: &quot;1 小时写入&quot;, &quot;estimate&quot;: &quot;预估 API 费用&quot;, &quot;invalid&quot;: &quot;请检查输入。金额不能为负，数量须为非负整数。&quot;, &quot;badCache&quot;: &quot;缓存命中不能超过输入总量。&quot;, &quot;badDays&quot;: &quot;当月共 28 至 31 天。已过天数至少为 1，且不能超过当月天数。&quot;, &quot;context&quot;: &quot;GPT-5.4 单次输入超过 272,000 个 token 时采用不同费率。此处仅估算短上下文费用。&quot;, &quot;rates&quot;: &quot;每百万 token 的美元价格&quot;}" aria-labelledby="page-title">
+        <div class="fields models"><label>Claude<select name="claude"><option data-rates="[2, 0.1, 10, 2.5, 4]">Sonnet 5.6</option><option data-rates="[4, 0.2, 20, 5, 8]">Opus 5.6</option><option data-rates="[3, 0.3, 15, 3.75, 6]">Sonnet 4.6</option></select></label></div>
+        <div class="fields"><label>输入总量<input type="number" name="input" inputmode="numeric" min="0" step="1" value="100000" required></label><label>缓存输入<input type="number" name="cached" inputmode="numeric" min="0" step="1" value="40000" required></label><label>输出<input type="number" name="output" inputmode="numeric" min="0" step="1" value="10000" required></label><label>5 分钟写入<input type="number" name="short" inputmode="numeric" min="0" step="1" value="0" required></label><label>1 小时写入<input type="number" name="long" inputmode="numeric" min="0" step="1" value="0" required></label></div>
+        <output aria-live="polite" aria-atomic="true"></output>
+        <button type="reset">重置示例</button>
+      </form>
+      <p class="fineprint">采用标准文本美元价格，不含工具、地区附加费、折扣和订阅费。输入数据仅保留在此标签页。 费率来源 (2026-12-23): <a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic</a>.</p>
+      <script src="/guides/estimate.js?v=6b6ec3749309" defer></script>
+      <h2>什么时候用缓存更省钱？</h2><p>5 分钟缓存写入按普通输入的 1.25 倍计费，1 小时按 2 倍计费。用 Sonnet 5.6 缓存一百万个 token 5 分钟并读取一次，费用为 2.60 美元。不使用缓存发送两次需 4 美元。使用 1 小时缓存时，读取两次才更划算。</p>
+      <h2>查看实际用量</h2>
+      <pre><code>gitspend scan --days 7</code></pre>
+      <a href="/zh/#install">安装 CLI</a> · <a href="/zh/demo/">试用演示</a>
+    </article>
+    <footer><a href="/zh/#guides">实用指南</a><ul><li><a href="/zh/guides/codex-token-cost-calculator/">Codex Token 费用计算器</a></li><li><a href="/zh/guides/ai-cost-per-pull-request/">计算每个 PR 的 AI 成本</a></li></ul></footer>
+  </main>
+</body>
+</html>

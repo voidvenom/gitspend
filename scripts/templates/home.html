@@ -623,6 +623,11 @@
     }
 
     .section-head { margin-bottom: 24px; max-width: 66ch; }
+    .guide-directory { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 2rem; }
+    .guide-directory h3 { font-size: 1.15rem; color: var(--emerald); }
+    .guide-directory ul { list-style: none; padding: 0; margin: .85rem 0 0; }
+    .guide-directory a { display: block; padding: .85rem 0; color: var(--text-2); border-top: 1px solid var(--border-strong); overflow-wrap: anywhere; }
+    .guide-directory a:hover, .guide-directory a:focus-visible { color: var(--emerald-hover); text-decoration: underline; text-underline-offset: .22em; }
     .section-sub {
       color: var(--muted);
       margin: 8px 0 0;
@@ -1607,9 +1612,11 @@
     .footer-links a:hover { color: var(--text); }
 
     /* Responsive */
-    @media (max-width: 980px) {
+    @media (max-width: 1120px) {
       .nav-links { display: none; }
       .menu-btn { display: inline-flex; }
+    }
+    @media (max-width: 980px) {
       .hero-top {
         grid-template-columns: 1fr;
         gap: 28px;
@@ -1699,6 +1706,7 @@
           <a href="#compare" data-i18n="nav.compare">Core vs Pro</a>
           <a href="#how-it-works" data-i18n="nav.how">How it works</a>
           <a href="#pricing" data-i18n="nav.pricing">Pricing</a>
+          <a href="#guides" data-i18n="nav.guides">Guides</a>
           <a href="#faq" data-i18n="nav.faq">FAQ</a>
           <a href="./demo/" data-i18n="nav.demo">Demo</a>
           <a href="https://github.com/voidvenom/gitspend" rel="noopener noreferrer">GitHub</a>
@@ -1744,6 +1752,7 @@
         <a href="#how-it-works" data-i18n="nav.how">How it works</a>
         <a href="#pricing" data-i18n="nav.pricing">Pricing</a>
         <a href="#faq" data-i18n="nav.faq">FAQ</a>
+        <a href="#guides" data-i18n="guides.label">Practical guides</a>
         <a href="./demo/" data-i18n="nav.demo">Demo</a>
         <a href="https://github.com/voidvenom/gitspend" rel="noopener noreferrer">GitHub</a>
         <a href="#checkout-pro" data-i18n="nav.activate">Activate Pro</a>
@@ -2397,8 +2406,7 @@ $ echo $?
         <div class="section-head">
           <h2 id="guides-title" data-i18n="guides.label">Practical guides</h2>
         </div>
-        <p><a href="/guides/claude-code-codex-usage/" hreflang="en" data-i18n="guides.usage">Track Claude Code and Codex token usage by project</a></p>
-        <p><a href="/guides/ai-cost-per-pull-request/" hreflang="en" data-i18n="guides.pr">Calculate AI cost per pull request</a></p>
+        <!--GUIDES-->
       </div>
     </section>
 

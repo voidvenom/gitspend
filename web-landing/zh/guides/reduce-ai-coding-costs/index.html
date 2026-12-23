@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>如何降低 AI 编程成本：排查重复尝试、缓存未命中和零改动会话 | gitspend</title>
+  <meta name="description" content="用 gitspend waste 定位反复出现的工具错误和缓存复用问题，核实没有 Git 改动的会话，再比较调整前后每次修复的平均成本。">
+  <link rel="canonical" href="https://gitspend.dev/zh/guides/reduce-ai-coding-costs/">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/guides/guide.css?v=e8876be0c913">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="如何降低 AI 编程成本：排查重复尝试、缓存未命中和零改动会话 | gitspend">
+  <meta property="og:description" content="用 gitspend waste 定位反复出现的工具错误和缓存复用问题，核实没有 Git 改动的会话，再比较调整前后每次修复的平均成本。">
+  <meta property="og:url" content="https://gitspend.dev/zh/guides/reduce-ai-coding-costs/">
+  <meta property="og:image" content="https://gitspend.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "author": {
+    "@type": "Organization",
+    "name": "gitspend",
+    "url": "https://gitspend.dev/"
+  },
+  "image": "https://gitspend.dev/og-image.png",
+  "inLanguage": "zh",
+  "headline": "降低 AI 编程成本，别把有价值的代码审查算成浪费",
+  "mainEntityOfPage": "https://gitspend.dev/zh/guides/reduce-ai-coding-costs/",
+  "description": "用 gitspend waste 定位反复出现的工具错误和缓存复用问题，核实没有 Git 改动的会话，再比较调整前后每次修复的平均成本。"
+}
+  </script>
+  <link rel="alternate" hreflang="en" href="https://gitspend.dev/guides/reduce-ai-coding-costs/">
+  <link rel="alternate" hreflang="zh" href="https://gitspend.dev/zh/guides/reduce-ai-coding-costs/">
+  <link rel="alternate" hreflang="tr" href="https://gitspend.dev/tr/guides/reduce-ai-coding-costs/">
+  <link rel="alternate" hreflang="de" href="https://gitspend.dev/de/guides/reduce-ai-coding-costs/">
+  <link rel="alternate" hreflang="fr" href="https://gitspend.dev/fr/guides/reduce-ai-coding-costs/">
+  <link rel="alternate" hreflang="x-default" href="https://gitspend.dev/guides/reduce-ai-coding-costs/">
+  <meta property="og:locale" content="zh_CN">
+  <meta name="twitter:title" content="如何降低 AI 编程成本：排查重复尝试、缓存未命中和零改动会话 | gitspend">
+  <meta name="twitter:description" content="用 gitspend waste 定位反复出现的工具错误和缓存复用问题，核实没有 Git 改动的会话，再比较调整前后每次修复的平均成本。">
+  <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+</head>
+<body>
+  <nav aria-label="主导航"><a href="/zh/">gitspend</a><a href="/zh/demo/">试用演示</a><a href="/zh/#install">安装 CLI</a></nav>
+  <div class="languages" role="group" aria-label="语言"><a href="/guides/reduce-ai-coding-costs/" hreflang="en" lang="en">EN</a><a href="/zh/guides/reduce-ai-coding-costs/" hreflang="zh" lang="zh" aria-current="page">中文</a><a href="/tr/guides/reduce-ai-coding-costs/" hreflang="tr" lang="tr">TR</a><a href="/de/guides/reduce-ai-coding-costs/" hreflang="de" lang="de">DE</a><a href="/fr/guides/reduce-ai-coding-costs/" hreflang="fr" lang="fr">FR</a></div>
+  <main>
+    <article>
+      <header><a href="/zh/#guides">实用指南</a><h1 id="page-title">降低 AI 编程成本，别把有价值的代码审查算成浪费</h1></header>
+      
+      
+      <p>在<a href="/zh/#benchmark">一次为期 30 天的分析</a>中，gitspend 标出了 95.81 美元的潜在浪费，其中 69.60 美元来自 7 个没有记录到 Git 改动的会话。同期整体缓存命中率高达 97.1%。先看看这些会话原本要交付什么，再决定要不要改提示词。</p><h2>先分析一个仓库</h2><p><a href="/zh/#install">安装 gitspend</a> 后，把 <code>payments</code> 换成你的仓库名。第一条命令查看总支出，第二条找出值得细查的会话。</p><pre><code>gitspend scan --repo payments --days 7
+gitspend waste --repo payments --days 7</code></pre><h2>根据会话记录决定怎么改</h2><ul><li><strong>工具反复报错：</strong>连续出现 4 次工具错误，或单个会话累计出现 8 次，就会触发 <code>error_loop</code>。先看第一次报错。如果测试运行器找不到测试数据文件，尝试 3 次仍然失败就停下来。修正工作目录，先单独运行失败的测试，再跑整套测试。</li><li><strong>缓存命中率低：</strong>触发 <code>low_cache_hit</code> 需要同时满足三个条件：费用至少为 0.50 美元，<code>Input + CacheRead</code> 至少为 20 万个 token，且缓存命中率低于 35%。如果你能控制提示词，就把共用指令和工具定义放在开头，保持内容一致，把每次都会变化的日志放在末尾。<a href='https://platform.openai.com/docs/guides/prompt-caching'>OpenAI 文档解释了为什么前缀必须完全匹配</a>。</li><li><strong>没有记录到改动：</strong>费用至少为 1.50 美元、交互至少 8 轮，且没有新增或删除任何代码行，就会触发 <code>zero_diff_burn</code>。如果代码审查发现了竞态条件，这次会话就有实际价值，不应计入可节省的费用。如果原本要修复缺陷却没完成，可以直接告诉智能体哪项测试失败、该改哪个文件。</li></ul><h2>比较每次完成修复的成本</h2><p>举个算例：限制重试次数前，10 个通过验收的修复共花费 40 美元。调整后，用同一模型完成 10 个难度相近的修复，花费 32 美元。平均每次修复从 4 美元降至 3.20 美元，降幅为 20%。比较时要确认两组都通过了相同的测试，且两边的总费用都包含失败尝试的开销。</p><p>当同一会话触发多条规则时，<a href='https://github.com/voidvenom/gitspend/blob/main/internal/waste/detector.go'>检测器</a>会将潜在浪费的估算总额限制在该会话的费用以内。用估算值决定优先排查哪些会话，再根据实际测得的单次修复成本<a href="/zh/guides/ai-coding-budget-tracker/">制定 AI 编程预算</a>。</p>
+      <h2>查看实际用量</h2>
+      <pre><code>gitspend scan --days 7</code></pre>
+      <a href="/zh/#install">安装 CLI</a> · <a href="/zh/demo/">试用演示</a>
+    </article>
+    <footer><a href="/zh/#guides">实用指南</a><ul><li><a href="/zh/guides/claude-code-codex-usage/">按项目追踪 Claude Code 和 Codex 的 Token 用量</a></li><li><a href="/zh/guides/ai-coding-budget-tracker/">AI 编程预算跟踪器：预测月末支出，计算每日可用额度</a></li></ul></footer>
+  </main>
+</body>
+</html>

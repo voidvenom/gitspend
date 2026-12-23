@@ -425,7 +425,7 @@
       setDrawerOpen(false, false);
     });
 
-    const desktopMQ = window.matchMedia('(min-width: 981px)');
+    const desktopMQ = window.matchMedia('(min-width: 1121px)');
     const handleMQ = (e) => {
       if (e.matches && !navDrawer.hidden) setDrawerOpen(false, false);
     };

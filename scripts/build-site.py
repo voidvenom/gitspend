@@ -2,10 +2,13 @@
 import hashlib
 import json
 import re
+from functools import cache
 from html import escape, unescape
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin
+
+from guides import guide_pages
 
 SITE = Path('web-landing')
 SOURCE = Path('scripts')
@@ -21,6 +24,7 @@ DEMO = {
 VOID = set('area base br col embed hr img input link meta param source track wbr'.split())
 
 
+@cache
 def asset_url(path):
     digest = hashlib.sha256((SITE / path.lstrip('/')).read_bytes()).hexdigest()
     return f'{path}?v={digest[:12]}'
@@ -37,7 +41,7 @@ def route(lang, path):
 
 def attr(raw, name, value):
     token = f'{name}="{escape(value)}"'
-    pattern = rf'(?<=\s){re.escape(name)}="[^"]*"'
+    pattern = rf'''(?<=\s){re.escape(name)}=(?:"[^"]*"|'[^']*')'''
     if re.search(pattern, raw):
         return re.sub(pattern, lambda _: token, raw, count=1)
     return re.sub(r'\s*/?>$', lambda m: ' ' + token + m[0], raw)
@@ -56,7 +60,7 @@ class Page(HTMLParser):
         self.schema = None
 
     def translate(self, text):
-        return self.guide[text] if self.lang != 'en' else text
+        return self.guide[text] if self.guide else text
 
     def handle_decl(self, decl):
         self.out.append(f'<!{decl}>')
@@ -232,9 +236,14 @@ def main():
     outputs = {}
     for lang in LANGS:
         translations = {} if lang == 'en' else json.loads((SOURCE / 'locales' / f'{lang}.json').read_text())
-        for path, source in pages.items():
-            page = Page(path, lang, (dashboard if path == '/demo/' else home)[lang],
-                        translations if path.startswith('/guides/') else None)
+        directory, articles = guide_pages(lang, home[lang], translations)
+        for path, source in (pages | articles).items():
+            guide = None
+            if path == '/':
+                source = source.replace('<!--GUIDES-->', directory)
+            elif path.startswith('/guides/'):
+                guide = {} if path in articles else translations
+            page = Page(path, lang, (dashboard if path == '/demo/' else home)[lang], guide)
             outputs[SITE / route(lang, path).strip('/') / 'index.html'] = page.render(source)
             sitemap.append(f'  <url><loc>{page.url}</loc></url>')
     for file, html in outputs.items():

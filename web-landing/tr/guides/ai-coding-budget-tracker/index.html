@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Yapay zekâ ile kodlama bütçesi: aylık tahmin ve günlük sınır | gitspend</title>
+  <meta name="description" content="300 dolarlık aylık bütçeden 10 günde 120 dolar harcadıysanız günlük hedefiniz 9 dolar. gitspend ile giderleri inceleyin ve CI’da sınırı deneyin.">
+  <link rel="canonical" href="https://gitspend.dev/tr/guides/ai-coding-budget-tracker/">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/guides/guide.css?v=e8876be0c913">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Yapay zekâ ile kodlama bütçesi: aylık tahmin ve günlük sınır | gitspend">
+  <meta property="og:description" content="300 dolarlık aylık bütçeden 10 günde 120 dolar harcadıysanız günlük hedefiniz 9 dolar. gitspend ile giderleri inceleyin ve CI’da sınırı deneyin.">
+  <meta property="og:url" content="https://gitspend.dev/tr/guides/ai-coding-budget-tracker/">
+  <meta property="og:image" content="https://gitspend.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "author": {
+    "@type": "Organization",
+    "name": "gitspend",
+    "url": "https://gitspend.dev/"
+  },
+  "image": "https://gitspend.dev/og-image.png",
+  "inLanguage": "tr",
+  "headline": "Yapay zekâ ile kodlamaya günde ne kadar ayırabilirsiniz?",
+  "mainEntityOfPage": "https://gitspend.dev/tr/guides/ai-coding-budget-tracker/",
+  "description": "300 dolarlık aylık bütçeden 10 günde 120 dolar harcadıysanız günlük hedefiniz 9 dolar. gitspend ile giderleri inceleyin ve CI’da sınırı deneyin."
+}
+  </script>
+  <link rel="alternate" hreflang="en" href="https://gitspend.dev/guides/ai-coding-budget-tracker/">
+  <link rel="alternate" hreflang="zh" href="https://gitspend.dev/zh/guides/ai-coding-budget-tracker/">
+  <link rel="alternate" hreflang="tr" href="https://gitspend.dev/tr/guides/ai-coding-budget-tracker/">
+  <link rel="alternate" hreflang="de" href="https://gitspend.dev/de/guides/ai-coding-budget-tracker/">
+  <link rel="alternate" hreflang="fr" href="https://gitspend.dev/fr/guides/ai-coding-budget-tracker/">
+  <link rel="alternate" hreflang="x-default" href="https://gitspend.dev/guides/ai-coding-budget-tracker/">
+  <meta property="og:locale" content="tr_TR">
+  <meta name="twitter:title" content="Yapay zekâ ile kodlama bütçesi: aylık tahmin ve günlük sınır | gitspend">
+  <meta name="twitter:description" content="300 dolarlık aylık bütçeden 10 günde 120 dolar harcadıysanız günlük hedefiniz 9 dolar. gitspend ile giderleri inceleyin ve CI’da sınırı deneyin.">
+  <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+</head>
+<body>
+  <nav aria-label="Ana gezinme"><a href="/tr/">gitspend</a><a href="/tr/demo/">Demoyu deneyin</a><a href="/tr/#install">CLI’yi kurun</a></nav>
+  <div class="languages" role="group" aria-label="Dil"><a href="/guides/ai-coding-budget-tracker/" hreflang="en" lang="en">EN</a><a href="/zh/guides/ai-coding-budget-tracker/" hreflang="zh" lang="zh">中文</a><a href="/tr/guides/ai-coding-budget-tracker/" hreflang="tr" lang="tr" aria-current="page">TR</a><a href="/de/guides/ai-coding-budget-tracker/" hreflang="de" lang="de">DE</a><a href="/fr/guides/ai-coding-budget-tracker/" hreflang="fr" lang="fr">FR</a></div>
+  <main>
+    <article>
+      <header><a href="/tr/#guides">Uygulamalı rehberler</a><h1 id="page-title">Yapay zekâ ile kodlamaya günde ne kadar ayırabilirsiniz?</h1></header>
+      
+      <form id="estimator" data-labels="{&quot;projected&quot;: &quot;Ay sonu tahmini&quot;, &quot;daily&quot;: &quot;Kalan gün başına bütçe&quot;, &quot;over&quot;: &quot;Bütçe aşımı&quot;, &quot;estimate&quot;: &quot;Tahmini API maliyeti&quot;, &quot;invalid&quot;: &quot;Alanları kontrol et. Negatif değer girme, adetlerde tam sayı kullan.&quot;, &quot;badCache&quot;: &quot;Önbellekten okunan miktar toplam girdiyi aşamaz.&quot;, &quot;badDays&quot;: &quot;Ay uzunluğu 28–31 gün, geçen gün sayısı ise 1 ile ay uzunluğu arasında olmalı.&quot;, &quot;context&quot;: &quot;GPT-5.4’te 272.000 girdi tokenını aşan istekler farklı fiyatlandırılır. Burada yalnızca kısa bağlam hesaplanır.&quot;, &quot;rates&quot;: &quot;Milyon token başına USD&quot;}" aria-labelledby="page-title">
+        <div class="fields models"></div>
+        <div class="fields"><label>Aylık sınır ($)<input type="number" name="limit" inputmode="decimal" min="0" step="0.01" value="300" required></label><label>Şu ana kadar harcanan ($)<input type="number" name="spent" inputmode="decimal" min="0" step="0.01" value="120" required></label><label>Aydaki gün sayısı<input type="number" name="days" inputmode="numeric" min="0" step="1" value="30" required></label><label>Geçen gün<input type="number" name="elapsed" inputmode="numeric" min="0" step="1" value="10" required></label></div>
+        <output aria-live="polite" aria-atomic="true"></output>
+        <button type="reset">Örneği sıfırla</button>
+      </form>
+      <p class="fineprint">Hesaplama bu sekmede yapılır. Tahmin, günlük harcama hızının sabit kalacağını varsayar.</p>
+      <script src="/guides/estimate.js?v=6b6ec3749309" defer></script>
+      <p>30 günlük bir ayın ilk 10 gününde, yapay zekâ ile kodlamaya ayırdığınız 300 doların 120 dolarını harcadınız. Günlük ortalamanız 12 dolar. Böyle devam ederseniz <strong>ay sonunda 360 dolar</strong> harcayacak, bütçeyi 60 dolar aşacaksınız. Kalan 20 gün için elinizde 180 dolar var. Yeni hedefiniz <strong>günde 9 dolar</strong>.</p><h2>Hangi tutarı takip edeceğinizi seçin</h2><p>Ödeyeceğiniz tutarı izliyorsanız sağlayıcınızın 1 Haziran’dan 10 Haziran gün sonuna kadar hesabınıza yansıttığı ücretleri kullanın. Kullanımı izliyorsanız aynı dönemdeki kodlama oturumlarının maliyetini esas alın. Aboneliğe dahil isteklerin tahmini API maliyetini abonelik ücretine eklerseniz aynı kullanımı iki kez sayarsınız.</p><p><a href="/tr/#install">gitspend’i kurun</a> ve son harcamaları incelemek için onuncu günün sonunda şu komutları çalıştırın:</p><pre><code>gitspend scan --days 10
+gitspend repos --days 10
+gitspend waste --days 10</code></pre><p>Bu komutların kapsadığı dönem her gün bir gün ileri kayar. Faturayla karşılaştırırken aynı tarih aralığını kullanın. Önce hangi depoda harcamanın yükseldiğine, ardından artışın tekrarlanan araç hatalarından kaynaklanıp kaynaklanmadığına bakın. Tahmini israf tutarı zaten toplam harcamaya dahildir.</p><h2>Günlük sınırı CI’da deneyin</h2><p>Kodlama ajanı kayıtlarını CI ortamına yazdıktan sonra şu komutu çalıştırın:</p><pre><code>gitspend guard --dry-run --max-daily 9</code></pre><p>Ücretsiz önizleme sınır aşımlarını listeler. Değerlendirme tamamlandığında aşım olsa bile çıkış kodu 0’dır. Pro’da <code>--dry-run</code> seçeneğini kaldırırsanız aşım durumunda komut 2 koduyla çıkar. Başarısız bir kontrol birleştirmeyi engelleyebilir. Sağlayıcının ücretlendirmesini durduramaz veya geçmiş harcamaları geri alamaz.</p><p>Buluttaki CI sunucusu dizüstü bilgisayarınızın kayıtlarına erişemez. Ham oturum kayıtlarını oluştukları makinede tutun. gitspend kullanım üst verilerini yerel olarak okur ancak ayrıntılı JSON çıktısı dosya yollarını ve oturum kimliklerini gösterebilir. <a href="https://github.com/voidvenom/gitspend/blob/main/examples/github-actions/gitspend-guard.yml">GitHub Actions örneğini inceleyin</a>.</p><h2>Pahalı bir günün ardından hedefi güncelleyin</h2><p>11. gün 28 dolar harcarsanız kalan 19 gün için 152 dolarınız olur. Günlük hedefi 8 dolara indirin ve bir sonraki uzun oturumdan önce <a href="/tr/guides/reduce-ai-coding-costs/">kodlama maliyetlerini düşürmenin yollarına bakın</a>.</p>
+      <h2>Gerçek kullanımını kontrol et</h2>
+      <pre><code>gitspend scan --days 7</code></pre>
+      <a href="/tr/#install">CLI’yi kurun</a> · <a href="/tr/demo/">Demoyu deneyin</a>
+    </article>
+    <footer><a href="/tr/#guides">Uygulamalı rehberler</a><ul><li><a href="/tr/guides/claude-code-codex-usage/">Claude Code ve Codex token kullanımını projeye göre izle</a></li><li><a href="/tr/guides/reduce-ai-coding-costs/">Yapay zekâ ile kodlama maliyetini düşürme: tekrarlar ve önbellek</a></li></ul></footer>
+  </main>
+</body>
+</html>

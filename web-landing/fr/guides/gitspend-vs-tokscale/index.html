@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>gitspend ou Tokscale : consommation par modèle ou coût par PR ? | gitspend</title>
+  <meta name="description" content="Comparez les agents pris en charge, les commandes et les options de partage. Distinguez le coût d’une PR de 250 lignes modifiées du total de l’espace de travail.">
+  <link rel="canonical" href="https://gitspend.dev/fr/guides/gitspend-vs-tokscale/">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/guides/guide.css?v=e8876be0c913">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="gitspend ou Tokscale : consommation par modèle ou coût par PR ? | gitspend">
+  <meta property="og:description" content="Comparez les agents pris en charge, les commandes et les options de partage. Distinguez le coût d’une PR de 250 lignes modifiées du total de l’espace de travail.">
+  <meta property="og:url" content="https://gitspend.dev/fr/guides/gitspend-vs-tokscale/">
+  <meta property="og:image" content="https://gitspend.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "author": {
+    "@type": "Organization",
+    "name": "gitspend",
+    "url": "https://gitspend.dev/"
+  },
+  "image": "https://gitspend.dev/og-image.png",
+  "inLanguage": "fr",
+  "headline": "gitspend et Tokscale : du pic de consommation à la pull request",
+  "mainEntityOfPage": "https://gitspend.dev/fr/guides/gitspend-vs-tokscale/",
+  "description": "Comparez les agents pris en charge, les commandes et les options de partage. Distinguez le coût d’une PR de 250 lignes modifiées du total de l’espace de travail."
+}
+  </script>
+  <link rel="alternate" hreflang="en" href="https://gitspend.dev/guides/gitspend-vs-tokscale/">
+  <link rel="alternate" hreflang="zh" href="https://gitspend.dev/zh/guides/gitspend-vs-tokscale/">
+  <link rel="alternate" hreflang="tr" href="https://gitspend.dev/tr/guides/gitspend-vs-tokscale/">
+  <link rel="alternate" hreflang="de" href="https://gitspend.dev/de/guides/gitspend-vs-tokscale/">
+  <link rel="alternate" hreflang="fr" href="https://gitspend.dev/fr/guides/gitspend-vs-tokscale/">
+  <link rel="alternate" hreflang="x-default" href="https://gitspend.dev/guides/gitspend-vs-tokscale/">
+  <meta property="og:locale" content="fr_FR">
+  <meta name="twitter:title" content="gitspend ou Tokscale : consommation par modèle ou coût par PR ? | gitspend">
+  <meta name="twitter:description" content="Comparez les agents pris en charge, les commandes et les options de partage. Distinguez le coût d’une PR de 250 lignes modifiées du total de l’espace de travail.">
+  <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+</head>
+<body>
+  <nav aria-label="Navigation principale"><a href="/fr/">gitspend</a><a href="/fr/demo/">Essayer la démo</a><a href="/fr/#install">Installer la CLI</a></nav>
+  <div class="languages" role="group" aria-label="Langue"><a href="/guides/gitspend-vs-tokscale/" hreflang="en" lang="en">EN</a><a href="/zh/guides/gitspend-vs-tokscale/" hreflang="zh" lang="zh">中文</a><a href="/tr/guides/gitspend-vs-tokscale/" hreflang="tr" lang="tr">TR</a><a href="/de/guides/gitspend-vs-tokscale/" hreflang="de" lang="de">DE</a><a href="/fr/guides/gitspend-vs-tokscale/" hreflang="fr" lang="fr" aria-current="page">FR</a></div>
+  <main>
+    <article>
+      <header><a href="/fr/#guides">Guides pratiques</a><h1 id="page-title">gitspend et Tokscale : du pic de consommation à la pull request</h1></header>
+      
+      
+      <p>Si vous alternez entre Cursor et Claude Code, commencez par <strong>Tokscale</strong> pour consulter leur consommation dans un même rapport. Si l’on vous demande en revue de code combien a coûté l’IA pour une pull request précise, utilisez <strong>gitspend</strong> pour rattacher les sessions locales à la branche concernée.</p><h2>Comparer les modèles dans le terminal</h2><p>Les deux outils prennent en charge Claude Code, Codex CLI, OpenCode et Gemini CLI. La <a href="https://github.com/junhoyeo/tokscale#overview">liste des clients de Tokscale</a> comprend aussi GitHub Copilot CLI et Cursor IDE. Pour Cursor, Tokscale utilise les données de l’API mises en cache localement. Si Cursor ne figure pas dans le rapport, vérifiez ce cache avant de conclure à une consommation nulle.</p><p>Lancez <code>tokscale</code> pour ouvrir la vue interactive. Pour obtenir un tableau par espace de travail et par modèle, exécutez :</p><pre><code>tokscale models --light --group-by workspace,model --month</code></pre><p>Si chaque fonctionnalité dispose de son propre worktree Git, ajoutez <code>--merge-worktrees</code> pour regrouper les résultats. Gardez les worktrees séparés pour repérer la fonctionnalité à l’origine du pic.</p><h2>Estimer le coût d’une seule PR</h2><p>Supposons que l’espace de travail consacré aux paiements affiche 64 $ pour plusieurs fonctionnalités. Si la PR cible <code>main</code> et que votre copie locale de cette branche est à jour, lancez cette commande depuis la branche de développement :</p><pre><code>gitspend pr --dir . --base main --markdown</code></pre><p>Les sessions retenues coûtent par exemple 20 $. Avec 200 lignes ajoutées et 50 supprimées, le coût pour 100 lignes modifiées est de <code>20 × 100 / 250 = 8 $</code>. Ne compter que les 150 lignes de croissance nette gonflerait ce montant. L’estimation repose sur les sessions locales correspondantes. Les sessions enregistrées uniquement sur le poste d’un collègue en sont exclues.</p><h2>Choisir ce que vous partagez</h2><p>Le <a href="https://github.com/junhoyeo/tokscale#social-platform">profil public et le classement</a> de Tokscale sont facultatifs. Prévisualisez l’envoi avec <code>tokscale submit --dry-run</code>. Consultez les avertissements : Tokscale exclut de l’envoi les messages dont il ne peut pas calculer le coût.</p><p><a href="https://github.com/voidvenom/gitspend#privacy-guarantee">gitspend traite les métadonnées localement</a> sans conserver les prompts ni le code source. La commande PR affiche du Markdown que vous pouvez relire avant de le coller. Pour cibler deux agents, <a href="/fr/guides/claude-code-codex-usage/">comparez la consommation de Claude Code et de Codex</a>.</p>
+      <h2>Vérifier votre consommation réelle</h2>
+      <pre><code>gitspend scan --days 7</code></pre>
+      <a href="/fr/#install">Installer la CLI</a> · <a href="/fr/demo/">Essayer la démo</a>
+    </article>
+    <footer><a href="/fr/#guides">Guides pratiques</a><ul><li><a href="/fr/guides/claude-code-vs-codex-cost/">Claude Code ou Codex : comparateur de coûts</a></li><li><a href="/fr/guides/gitspend-vs-ccusage/">gitspend ou ccusage : coût de l’IA par jour ou par pull request ?</a></li></ul></footer>
+  </main>
+</body>
+</html>

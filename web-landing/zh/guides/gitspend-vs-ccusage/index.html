@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>gitspend 与 ccusage 对比：按天统计 AI 用量，还是按 PR 估算成本？ | gitspend</title>
+  <meta name="description" content="用 ccusage 按 Claude Code 项目和会话拆解一天 30 美元的 AI 开销，再用 gitspend 估算一个跨两天开发的 PR 花了多少钱。">
+  <link rel="canonical" href="https://gitspend.dev/zh/guides/gitspend-vs-ccusage/">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/guides/guide.css?v=e8876be0c913">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="gitspend 与 ccusage 对比：按天统计 AI 用量，还是按 PR 估算成本？ | gitspend">
+  <meta property="og:description" content="用 ccusage 按 Claude Code 项目和会话拆解一天 30 美元的 AI 开销，再用 gitspend 估算一个跨两天开发的 PR 花了多少钱。">
+  <meta property="og:url" content="https://gitspend.dev/zh/guides/gitspend-vs-ccusage/">
+  <meta property="og:image" content="https://gitspend.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "author": {
+    "@type": "Organization",
+    "name": "gitspend",
+    "url": "https://gitspend.dev/"
+  },
+  "image": "https://gitspend.dev/og-image.png",
+  "inLanguage": "zh",
+  "headline": "gitspend 与 ccusage：周二的 AI 开销中，有多少该算到这个 PR 上？",
+  "mainEntityOfPage": "https://gitspend.dev/zh/guides/gitspend-vs-ccusage/",
+  "description": "用 ccusage 按 Claude Code 项目和会话拆解一天 30 美元的 AI 开销，再用 gitspend 估算一个跨两天开发的 PR 花了多少钱。"
+}
+  </script>
+  <link rel="alternate" hreflang="en" href="https://gitspend.dev/guides/gitspend-vs-ccusage/">
+  <link rel="alternate" hreflang="zh" href="https://gitspend.dev/zh/guides/gitspend-vs-ccusage/">
+  <link rel="alternate" hreflang="tr" href="https://gitspend.dev/tr/guides/gitspend-vs-ccusage/">
+  <link rel="alternate" hreflang="de" href="https://gitspend.dev/de/guides/gitspend-vs-ccusage/">
+  <link rel="alternate" hreflang="fr" href="https://gitspend.dev/fr/guides/gitspend-vs-ccusage/">
+  <link rel="alternate" hreflang="x-default" href="https://gitspend.dev/guides/gitspend-vs-ccusage/">
+  <meta property="og:locale" content="zh_CN">
+  <meta name="twitter:title" content="gitspend 与 ccusage 对比：按天统计 AI 用量，还是按 PR 估算成本？ | gitspend">
+  <meta name="twitter:description" content="用 ccusage 按 Claude Code 项目和会话拆解一天 30 美元的 AI 开销，再用 gitspend 估算一个跨两天开发的 PR 花了多少钱。">
+  <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+</head>
+<body>
+  <nav aria-label="主导航"><a href="/zh/">gitspend</a><a href="/zh/demo/">试用演示</a><a href="/zh/#install">安装 CLI</a></nav>
+  <div class="languages" role="group" aria-label="语言"><a href="/guides/gitspend-vs-ccusage/" hreflang="en" lang="en">EN</a><a href="/zh/guides/gitspend-vs-ccusage/" hreflang="zh" lang="zh" aria-current="page">中文</a><a href="/tr/guides/gitspend-vs-ccusage/" hreflang="tr" lang="tr">TR</a><a href="/de/guides/gitspend-vs-ccusage/" hreflang="de" lang="de">DE</a><a href="/fr/guides/gitspend-vs-ccusage/" hreflang="fr" lang="fr">FR</a></div>
+  <main>
+    <article>
+      <header><a href="/zh/#guides">实用指南</a><h1 id="page-title">gitspend 与 ccusage：周二的 AI 开销中，有多少该算到这个 PR 上？</h1></header>
+      
+      
+      <p>假设周二你用 AI 修复了结账流程中的一个问题，还更新了文档。当天的 AI 使用成本估计为 30 美元。提交结账修复的拉取请求（PR）时，该填多少？想查明当天的用量为什么突然上升，可以用 <strong>ccusage</strong>。想估算某个 Git 分支上的工作一共花了多少钱，连前几天的工作也算进去，可以用 <strong>gitspend</strong>。</p><h2>用 ccusage 找出开销最大的对话</h2><pre><code>ccusage daily --last 7 --breakdown
+ccusage claude daily --instances
+ccusage claude session --project shop</code></pre><p>第一条命令统计包括今天在内的最近七天，汇总检测到的所有受支持数据源的用量，并按模型列出明细。如果你只想核对每日预算，而切换模型就能解释这次用量激增，看到这里就够了。</p><p>假设这 30 美元都来自 Claude Code。第二条命令会按项目汇总 Claude Code 的每日用量。比如，<code>shop</code> 占 22 美元，<code>docs</code> 占 8 美元。把第三条命令里的 <code>shop</code> 换成你的项目名，就能逐条查看会话。在这个例子中，周二的 <code>shop</code> 项目有两次会话：修复结账问题花了 14 美元，另外 8 美元用来修复一个无关的搜索问题。</p><h2>用 gitspend 估算结账修复 PR 的成本</h2><p>在保存会话日志的机器上进入仓库目录，切换到修复结账问题的分支。将 <code>main</code> 换成这个 PR 实际要合入的目标分支。</p><pre><code>gitspend pr --dir . --base main --markdown</code></pre><p>假设 gitspend 除了匹配到周二那次 14 美元的会话，还匹配到周一一次 6 美元的会话。Markdown 摘要中，<strong>这个 PR 的估算成本就是 20 美元</strong>。如果新增了 160 行、删除了 40 行，那么每变更 100 行的成本为 10 美元。如果把这 20 美元再加到周二的 30 美元上，就会重复计算其中的 14 美元。</p><p>发布估算结果前，回想一下自己是否在对话中途切换过分支。如果同一次会话涉及两项修复，请在 PR 评论里注明。使用订阅套餐时，也不能根据这个估算值判断账单上会多收多少钱。</p><p>进一步了解：阅读 ccusage 官方的<a href="https://ccusage.com/guide/daily-reports">每日用量与项目报表说明</a>和<a href="https://ccusage.com/guide/session-reports">会话报表说明</a>，或参照<a href="/zh/guides/ai-cost-per-pull-request/">按 PR 估算 AI 成本的操作指南</a>。</p>
+      <h2>查看实际用量</h2>
+      <pre><code>gitspend scan --days 7</code></pre>
+      <a href="/zh/#install">安装 CLI</a> · <a href="/zh/demo/">试用演示</a>
+    </article>
+    <footer><a href="/zh/#guides">实用指南</a><ul><li><a href="/zh/guides/claude-code-vs-codex-cost/">Claude Code 与 Codex 费用对比计算器</a></li><li><a href="/zh/guides/gitspend-vs-tokscale/">gitspend 与 Tokscale 对比：按模型看用量，还是按 PR 算成本？</a></li></ul></footer>
+  </main>
+</body>
+</html>

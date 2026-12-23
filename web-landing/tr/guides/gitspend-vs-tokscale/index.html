@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>gitspend ve Tokscale: model bazında kullanım mı, PR maliyeti mi? | gitspend</title>
+  <meta name="description" content="İki aracın desteklediği ajanları, terminal komutlarını ve paylaşım seçeneklerini karşılaştırın. 250 satırın değiştiği 20 dolarlık bir PR’ın maliyetini hesaplayın.">
+  <link rel="canonical" href="https://gitspend.dev/tr/guides/gitspend-vs-tokscale/">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/guides/guide.css?v=e8876be0c913">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="gitspend ve Tokscale: model bazında kullanım mı, PR maliyeti mi? | gitspend">
+  <meta property="og:description" content="İki aracın desteklediği ajanları, terminal komutlarını ve paylaşım seçeneklerini karşılaştırın. 250 satırın değiştiği 20 dolarlık bir PR’ın maliyetini hesaplayın.">
+  <meta property="og:url" content="https://gitspend.dev/tr/guides/gitspend-vs-tokscale/">
+  <meta property="og:image" content="https://gitspend.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "author": {
+    "@type": "Organization",
+    "name": "gitspend",
+    "url": "https://gitspend.dev/"
+  },
+  "image": "https://gitspend.dev/og-image.png",
+  "inLanguage": "tr",
+  "headline": "gitspend ve Tokscale ile kullanım artışından PR maliyetine",
+  "mainEntityOfPage": "https://gitspend.dev/tr/guides/gitspend-vs-tokscale/",
+  "description": "İki aracın desteklediği ajanları, terminal komutlarını ve paylaşım seçeneklerini karşılaştırın. 250 satırın değiştiği 20 dolarlık bir PR’ın maliyetini hesaplayın."
+}
+  </script>
+  <link rel="alternate" hreflang="en" href="https://gitspend.dev/guides/gitspend-vs-tokscale/">
+  <link rel="alternate" hreflang="zh" href="https://gitspend.dev/zh/guides/gitspend-vs-tokscale/">
+  <link rel="alternate" hreflang="tr" href="https://gitspend.dev/tr/guides/gitspend-vs-tokscale/">
+  <link rel="alternate" hreflang="de" href="https://gitspend.dev/de/guides/gitspend-vs-tokscale/">
+  <link rel="alternate" hreflang="fr" href="https://gitspend.dev/fr/guides/gitspend-vs-tokscale/">
+  <link rel="alternate" hreflang="x-default" href="https://gitspend.dev/guides/gitspend-vs-tokscale/">
+  <meta property="og:locale" content="tr_TR">
+  <meta name="twitter:title" content="gitspend ve Tokscale: model bazında kullanım mı, PR maliyeti mi? | gitspend">
+  <meta name="twitter:description" content="İki aracın desteklediği ajanları, terminal komutlarını ve paylaşım seçeneklerini karşılaştırın. 250 satırın değiştiği 20 dolarlık bir PR’ın maliyetini hesaplayın.">
+  <meta name="twitter:image" content="https://gitspend.dev/og-image.png">
+</head>
+<body>
+  <nav aria-label="Ana gezinme"><a href="/tr/">gitspend</a><a href="/tr/demo/">Demoyu deneyin</a><a href="/tr/#install">CLI’yi kurun</a></nav>
+  <div class="languages" role="group" aria-label="Dil"><a href="/guides/gitspend-vs-tokscale/" hreflang="en" lang="en">EN</a><a href="/zh/guides/gitspend-vs-tokscale/" hreflang="zh" lang="zh">中文</a><a href="/tr/guides/gitspend-vs-tokscale/" hreflang="tr" lang="tr" aria-current="page">TR</a><a href="/de/guides/gitspend-vs-tokscale/" hreflang="de" lang="de">DE</a><a href="/fr/guides/gitspend-vs-tokscale/" hreflang="fr" lang="fr">FR</a></div>
+  <main>
+    <article>
+      <header><a href="/tr/#guides">Uygulamalı rehberler</a><h1 id="page-title">gitspend ve Tokscale ile kullanım artışından PR maliyetine</h1></header>
+      
+      
+      <p>Cursor ve Claude Code arasında geçiş yapıyorsanız ikisinin kullanımını tek raporda görmek için <strong>Tokscale</strong> ile başlayın. Kod incelemesinde belirli bir PR için yapay zekâya ne kadar harcandığı sorulduğunda ise <strong>gitspend</strong> ile yerel oturumları ilgili Git dalıyla eşleştirin.</p><h2>Modelleri terminalde karşılaştırın</h2><p>İki araç da Claude Code, Codex CLI, OpenCode ve Gemini CLI’ı destekler. <a href="https://github.com/junhoyeo/tokscale#overview">Tokscale’in desteklediği istemciler</a> arasında GitHub Copilot CLI ve Cursor IDE de var. Tokscale, Cursor kullanımını API verilerinin yerel önbelleğinden alır. Raporda Cursor satırı yoksa hiç kullanım olmadığını varsaymadan önce önbelleği kontrol edin.</p><p>Etkileşimli görünüm için <code>tokscale</code> komutunu çalıştırın. Çalışma alanına ve modele göre gruplandırılmış bir tablo için şu komutu kullanın:</p><pre><code>tokscale models --light --group-by workspace,model --month</code></pre><p>Her özellik için ayrı bir Git çalışma ağacı kullanıyorsanız toplamı görmek için <code>--merge-worktrees</code> ekleyin. Artışın hangi özellikten kaynaklandığını araştırırken çalışma ağaçlarını ayrı tutun.</p><h2>Tek bir PR’ın maliyetini hesaplayın</h2><p>Diyelim ki ödeme sistemiyle ilgili birkaç özelliğin geliştirildiği çalışma alanında toplam 64 dolar görünüyor. PR’ın hedefi <code>main</code> ise ve bu dalın yerel kopyası güncelse, özellik dalındayken şu komutu çalıştırın:</p><pre><code>gitspend pr --dir . --base main --markdown</code></pre><p>Eşleşen oturumların maliyeti 20 dolar olsun. 200 satır eklenip 50 satır silindiyse değişen her 100 satırın maliyeti <code>20 × 100 / 250 = 8</code> dolardır. Net artış olan 150 satırı esas alırsanız birim maliyet yüksek çıkar. Tahmin yalnızca eşleşen yerel oturumları kapsar. Sadece ekip arkadaşınızın bilgisayarında kayıtlı çalışmalar hesaba katılmaz.</p><h2>Neyi paylaşacağınıza karar verin</h2><p>Tokscale’de <a href="https://github.com/junhoyeo/tokscale#social-platform">herkese açık profil oluşturmak ve sıralamaya katılmak</a> isteğe bağlıdır. Gönderilecek verileri <code>tokscale submit --dry-run</code> ile önizleyin. Uyarılara dikkat edin: Tokscale, maliyetini hesaplayamadığı mesajları gönderime dahil etmez.</p><p><a href="https://github.com/voidvenom/gitspend#privacy-guarantee">gitspend üst verileri yerel olarak işler</a>, istemleri ve kaynak kodunu saklamaz. PR komutu, inceleyip yapıştırabileceğiniz Markdown çıktısı verir. Daha dar kapsamlı bir karşılaştırma için <a href="/tr/guides/claude-code-codex-usage/">Claude Code ve Codex kullanımını birlikte inceleyin</a>.</p>
+      <h2>Gerçek kullanımını kontrol et</h2>
+      <pre><code>gitspend scan --days 7</code></pre>
+      <a href="/tr/#install">CLI’yi kurun</a> · <a href="/tr/demo/">Demoyu deneyin</a>
+    </article>
+    <footer><a href="/tr/#guides">Uygulamalı rehberler</a><ul><li><a href="/tr/guides/claude-code-vs-codex-cost/">Claude Code ve Codex Maliyet Karşılaştırması</a></li><li><a href="/tr/guides/gitspend-vs-ccusage/">gitspend ve ccusage: Günlük yapay zekâ kullanımı ve PR maliyeti</a></li></ul></footer>
+  </main>
+</body>
+</html>
