@@ -65,12 +65,12 @@
         "Calculer le coût de l’IA par pull request",
         "Détection de gaspillage"
       ],
-      "softwareVersion": "0.4.0",
+      "softwareVersion": "0.4.1",
       "license": "https://opensource.org/licenses/MIT",
       "url": "https://gitspend.dev/fr/",
       "image": "https://gitspend.dev/og-image.png",
       "sameAs": "https://github.com/voidvenom/gitspend",
-      "downloadUrl": "https://github.com/voidvenom/gitspend/releases/tag/v0.4.0",
+      "downloadUrl": "https://github.com/voidvenom/gitspend/releases/tag/v0.4.1",
       "description": "Suivez les tokens de Claude Code, Codex CLI, OpenCode et Gemini CLI par projet. Estimez le coût par PR et repérez les essais coûteux en local.",
       "offers": [
         {
@@ -199,7 +199,7 @@
           "name": "Pourquoi license activate est-il absent ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Lancez gitspend version. Mettez à jour vers v0.4.0 ou plus récent et vérifiez que le nouveau binaire apparaît en premier dans votre PATH."
+            "text": "Lancez gitspend version. Mettez à jour vers v0.4.1 ou plus récent et vérifiez que le nouveau binaire apparaît en premier dans votre PATH."
           }
         }
       ],
@@ -1738,7 +1738,7 @@
           <path d="M15.5 7.2v6.4M13.8 8.7c0-.8.8-1.3 1.7-1.3 1 0 1.7.5 1.7 1.2s-.8 1.1-1.7 1.4c-.9.3-1.7.6-1.7 1.4 0 .8.8 1.3 1.7 1.3 1 0 1.7-.5 1.7-1.3" stroke="#F2F5F8" stroke-width="1.4" stroke-linecap="round"/>
         </svg>
         <span>gitspend</span>
-        <span class="brand-ver">v0.4.0</span>
+        <span class="brand-ver">v0.4.1</span>
       </a>
 
       <div class="nav-right">
@@ -1815,9 +1815,9 @@
               <a class="btn-secondary" href="#pricing" data-i18n="nav.pricing">Tarifs</a>
             </div>
             <div class="hero-install">
-              <div class="cmd-label"><span>Go 1.27.5+</span><a href="https://github.com/voidvenom/gitspend/releases/tag/v0.4.0" data-i18n="hero.prebuilt">Télécharger sans Go</a></div>
+              <div class="cmd-label"><span>Go 1.27.5+</span><a href="https://github.com/voidvenom/gitspend/releases/tag/v0.4.1" data-i18n="hero.prebuilt">Télécharger sans Go</a></div>
               <div class="copy-row">
-                <code id="hero-install-cmd">go install github.com/voidvenom/gitspend/cmd/gitspend@v0.4.0</code>
+                <code id="hero-install-cmd">go install github.com/voidvenom/gitspend/cmd/gitspend@v0.4.1</code>
                 <button class="copy-btn" type="button" data-copy="hero-install-cmd" data-i18n="btn.copy" aria-label="Copier la commande d&#x27;installation" data-i18n-attr="aria-label:btn.copyInstallAria">Copier</button>
               </div>
             </div>
@@ -1827,7 +1827,7 @@
               <li><span class="spec-dot" aria-hidden="true"></span><span data-i18n="hero.specOpenCode">OpenCode (SQLite ro)</span></li>
               <li><span class="spec-dot" aria-hidden="true"></span>Gemini CLI</li>
             </ul>
-            <p class="spec-facts" data-i18n="hero.specFacts">1 541 tarifs modèles · MIT Core · CGO_ENABLED=0</p>
+            <p class="spec-facts" data-i18n="hero.specFacts">1 545 tarifs modèles · MIT Core · CGO_ENABLED=0</p>
           </div>
 
           <figure class="walkthrough">
@@ -2205,8 +2205,8 @@ $ echo $?
                 <p class="spec-row-desc" data-i18n="how.p4">Lit les compteurs de tokens, ID de modèles, tours et erreurs.</p>
               </li>
               <li>
-                <div class="spec-row-top"><strong data-i18n="how.p5Title">Catalogue tarifaire</strong><code data-i18n="how.p5Count">1 541 modèles</code></div>
-                <p class="spec-row-desc" data-i18n="how.p5">1 431 tarifs LiteLLM + 110 OpenRouter. Actualisez via <code data-i18n-slot="sync">gitspend pricing sync</code> ou surchargez dans <code data-i18n-slot="cfg">pricing.json</code>. Les modèles inconnus comptent pour $0.</p>
+                <div class="spec-row-top"><strong data-i18n="how.p5Title">Catalogue tarifaire</strong><code data-i18n="how.p5Count">1 545 modèles</code></div>
+                <p class="spec-row-desc" data-i18n="how.p5">1 435 tarifs LiteLLM + 110 OpenRouter. Actualisez via <code data-i18n-slot="sync">gitspend pricing sync</code> ou surchargez dans <code data-i18n-slot="cfg">pricing.json</code>. Les modèles inconnus comptent pour $0.</p>
               </li>
               <li>
                 <div class="spec-row-top"><strong data-i18n="how.p6Title">Confidentialité</strong><code>127.0.0.1</code></div>
@@ -2373,7 +2373,7 @@ $ echo $?
         <div class="install-band">
           <div class="install-split">
             <div class="install-col">
-              <h3 data-i18n="install.coreTitle">Installer Core (v0.4.0)</h3>
+              <h3 data-i18n="install.coreTitle">Installer Core (v0.4.1)</h3>
               <p class="col-sub" data-i18n="install.coreSub">Go 1.27.5+ requis depuis les sources. Les binaires précompilés tournent sur Linux, macOS et Windows (amd64/arm64) sans Go.</p>
 
               <div class="cmd-label">
@@ -2381,7 +2381,7 @@ $ echo $?
                 <span class="tabular">CGO_ENABLED=0</span>
               </div>
               <div class="copy-row">
-                <code id="install-cmd-section">go install github.com/voidvenom/gitspend/cmd/gitspend@v0.4.0</code>
+                <code id="install-cmd-section">go install github.com/voidvenom/gitspend/cmd/gitspend@v0.4.1</code>
                 <button class="copy-btn" type="button" data-copy="install-cmd-section" data-i18n="btn.copy" aria-label="Copier la commande d&#x27;installation" data-i18n-attr="aria-label:btn.copyInstallAria">Copier</button>
               </div>
 
@@ -2392,7 +2392,7 @@ $ echo $?
               </div>
 
               <div class="col-actions">
-                <a class="btn-primary" href="https://github.com/voidvenom/gitspend/releases/tag/v0.4.0" rel="noopener noreferrer" data-i18n="install.download">Télécharger</a>
+                <a class="btn-primary" href="https://github.com/voidvenom/gitspend/releases/tag/v0.4.1" rel="noopener noreferrer" data-i18n="install.download">Télécharger</a>
                 <a class="btn-secondary" href="https://github.com/voidvenom/gitspend" rel="noopener noreferrer">GitHub</a>
               </div>
             </div>
@@ -2490,7 +2490,7 @@ $ echo $?
 
             <details class="faq-item">
               <summary data-i18n="faq.q8">Pourquoi license activate est-il absent ?</summary>
-              <p data-i18n="faq.a8">Lancez <code data-i18n-slot="ver">gitspend version</code>. Mettez à jour vers v0.4.0 ou plus récent et vérifiez que le nouveau binaire apparaît en premier dans votre <code data-i18n-slot="path">PATH</code>.</p>
+              <p data-i18n="faq.a8">Lancez <code data-i18n-slot="ver">gitspend version</code>. Mettez à jour vers v0.4.1 ou plus récent et vérifiez que le nouveau binaire apparaît en premier dans votre <code data-i18n-slot="path">PATH</code>.</p>
             </details>
           </div>
         </div>
@@ -2500,7 +2500,7 @@ $ echo $?
 
   <footer>
     <div class="container footer-inner">
-      <div data-i18n="footer.copy"><strong data-i18n-slot="brand">gitspend</strong> · v0.4.0 · MIT Core · Pur Go</div>
+      <div data-i18n="footer.copy"><strong data-i18n-slot="brand">gitspend</strong> · v0.4.1 · MIT Core · Pur Go</div>
       <div class="footer-links">
         <a href="/fr/demo/" data-i18n="nav.demo">Démo</a>
         <a href="https://github.com/voidvenom/gitspend" rel="noopener noreferrer">GitHub</a>
@@ -2514,7 +2514,7 @@ $ echo $?
 
   <div class="sr-only" aria-live="polite" id="live-announcer"></div>
 
-  <script src="/i18n.js?v=aea55cabd20a" defer></script>
+  <script src="/i18n.js?v=ff3ec3e03110" defer></script>
   <script src="/site.js?v=6ce6e6c00464" defer></script>
 </body>
 </html>

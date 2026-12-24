@@ -45,11 +45,11 @@ env:
   # Pin an official gitspend release version (without leading "v") from:
   #   https://github.com/voidvenom/gitspend/releases
   # Requires a release that includes exit-code-3 license separation (v0.3.0+).
-  GITSPEND_VERSION: "0.4.0"
+  GITSPEND_VERSION: "0.4.1"
 
   # Update both pins with the version. Verify them against the release assets.
-  SHA256_AMD64: "37da3fa74393c2318040485f43e0f44f32010cf2dfb924d8c22dad0767de0e56"
-  SHA256_ARM64: "e8647c317ccd1723228c24f7dd446976f1874e9071034a33edf9ee8499ce2443"
+  SHA256_AMD64: "572b900e5292e8d954f8ade889aacd51ffc39a8fb66a429d8b64985a2c319407"
+  SHA256_ARM64: "a178c122d36f9e528d643dacf6419b417b4d6678812cb4cf672345d735f85c7b"
 
   # Guard policy thresholds (set any threshold to "0" to disable that rule).
   GUARD_DAYS: "7"
