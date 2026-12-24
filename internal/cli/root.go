@@ -27,7 +27,7 @@ import (
 
 var (
 	// Version is the semantic version injected via ldflags at build time.
-	Version = "0.4.0"
+	Version = "0.4.1"
 	// Commit is the git commit SHA injected via ldflags at build time.
 	Commit = "none"
 	// Date is the UTC build timestamp injected via ldflags at build time.

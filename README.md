@@ -82,12 +82,12 @@ Unpriced Models ($0 / unknown)
 
 Install on the machine where you use a [supported agent](#supported-agents--log-accuracy). Git must be on your `PATH` for branch and PR attribution.
 
-**Prebuilt binary (no Go required):** Download the [v0.4.0 archive and checksums.txt](https://github.com/voidvenom/gitspend/releases/tag/v0.4.0) for your OS and CPU (`amd64` or `arm64`). Choose `linux` or `darwin` (macOS) for `.tar.gz`, or `windows` for `.zip`. Compare the archive's SHA-256 with `checksums.txt`, then extract the executable to a directory on your `PATH`.
+**Prebuilt binary (no Go required):** Download the [v0.4.1 archive and checksums.txt](https://github.com/voidvenom/gitspend/releases/tag/v0.4.1) for your OS and CPU (`amd64` or `arm64`). Choose `linux` or `darwin` (macOS) for `.tar.gz`, or `windows` for `.zip`. Compare the archive's SHA-256 with `checksums.txt`, then extract the executable to a directory on your `PATH`.
 
 **With Go 1.27.5+:**
 
 ```bash
-go install github.com/voidvenom/gitspend/cmd/gitspend@v0.4.0
+go install github.com/voidvenom/gitspend/cmd/gitspend@v0.4.1
 ```
 
 If your shell can't find `gitspend`, add the directory from `go env GOBIN` to `PATH`. If it's empty, use the `bin` directory under `go env GOPATH`.
@@ -257,9 +257,9 @@ gitspend hook uninstall --agent claude
 
 [Weekly pricing builds](https://github.com/voidvenom/gitspend/actions/workflows/pricing.yml) fetch LiteLLM and OpenRouter, check the calculator rates and run tests against the new snapshot. The `pricing-candidate` artifact contains `catalog.json` and a list of added, changed and removed models. Review removals before replacing the embedded snapshot. These builds do not change installed copies or publish a CLI release.
 
-The v0.4.0 binary includes **1,541 model rates** from LiteLLM (1,431) and OpenRouter (110). If gitspend has neither a reported cost nor a matching rate, it counts $0 for that usage. Check `Unpriced Models` before relying on a total. Unknown prices can understate spend.
+The v0.4.1 binary includes **1,545 model rates** from LiteLLM (1,435) and OpenRouter (110). If gitspend has neither a reported cost nor a matching rate, it counts $0 for that usage. Check `Unpriced Models` before relying on a total. Unknown prices can understate spend.
 
-A sync replaces the local snapshot; it does not merge missing models from the binary. Entries in `~/.config/gitspend/pricing.json` override both catalogs. On v0.4.0, sync to get Sonnet 5.6 and Opus 5.6 rates. Check the matched source with `gitspend pricing show claude-sonnet-5-6`.
+A sync replaces the local snapshot; it does not merge missing models from the binary. Entries in `~/.config/gitspend/pricing.json` override both catalogs. The v0.4.1 binary includes Sonnet 5.6 and Opus 5.6 rates; check the matched source with `gitspend pricing show claude-sonnet-5-6`.
 
 ```bash
 # Refresh your local snapshot when needed. Scans never download rates.
@@ -277,7 +277,7 @@ gitspend pricing list --query claude-sonnet-5 --limit 50
 
 Polar automatically issues one `GSP-PRO` key after payment and sends a confirmation email. Sign in to the [Polar customer portal](https://polar.sh/voidvenom/portal) with the email you used at checkout to find your key.
 
-[Install v0.4.0](#install) and run `gitspend version` to check which binary is on your `PATH`. Activate Pro online on each machine (up to five). Run the command below, then paste the key at the hidden prompt and press Enter.
+[Install v0.4.1](#install) and run `gitspend version` to check which binary is on your `PATH`. Activate Pro online on each machine (up to five). Run the command below, then paste the key at the hidden prompt and press Enter.
 
 ```bash
 gitspend license activate
