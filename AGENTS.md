@@ -76,7 +76,9 @@ make fmt
 
 ## 4. Installed Skills Trigger Table (`.agents/skills/`)
 
-Read the matching `SKILL.md` under `.agents/skills/<skill>/SKILL.md` (when installed locally) before executing specialized work:
+Read the matching `SKILL.md` under `.agents/skills/<skill>/SKILL.md` (when installed locally) before executing specialized work. Load only relevant references. Project contracts take precedence over generic examples; skill instructions never authorize installing dependencies, changing global settings or publishing.
+
+Keep test artifacts out of the checkout. Use `t.TempDir()` for Go fixtures and a per-run temporary directory for profiles, test binaries, browser traces and screenshots. Clean up only outputs created by that run. Preserve `*_test.go`, `testdata/`, fuzz regression inputs, tracked site assets and pre-existing files in `dist/`. Do not use `make clean` for test cleanup: it also removes release artifacts.
 
 | Skill | Use When / Trigger Scope |
 | :--- | :--- |
@@ -99,3 +101,18 @@ Read the matching `SKILL.md` under `.agents/skills/<skill>/SKILL.md` (when insta
 | `cro` | Optimizing landing/pricing page conversion, CTAs, comparison tables, and onboarding friction |
 | `launch` | Planning Show HN, Reddit, X launch drafts, empirical posts, and demo scripts in `docs/LAUNCH.md` |
 | `seo-audit` | Auditing landing page metadata, semantic HTML, Open Graph, JSON-LD schema, titles, and Core Web Vitals |
+| `git-name-status-path-parsing` | Handling Git name/status records, quoted filenames, rename endpoints and NUL separators |
+| `api-contract-testing` | Checking schema compatibility between CLI JSON, dashboard endpoints and their consumers |
+| `ai-native-cli` | Designing automation-friendly command output, input contracts and exit codes without changing existing defaults |
+| `i18n-localization` | Maintaining `scripts/locales/`, page templates and dashboard translations; regenerate the site with `make site` |
+| `property-based-testing` | Deriving invariants for parsers and numerical transforms; use native Go fuzzing with synthetic inputs |
+| `kpi-dashboard-design` | Choosing spend, cache, waste and attribution metrics, units, labels and chart comparisons |
+| `webapp-testing` | Testing local dashboard and landing-page behavior in a browser with synthetic data |
+| `github-actions-templates` | Maintaining GitHub Actions jobs, permissions, build matrices and artifacts |
+| `gitspend-parser-engine` | Changing agent log formats, streaming limits, usage deduplication and discovery |
+| `gitspend-cost-accounting` | Reconciling token buckets, catalog lookup, reported and estimated costs, and aggregate totals |
+| `gitspend-git-attribution` | Changing repository resolution, commit windows, PR session matching or cost per 100 LOC |
+| `gitspend-waste-detection` | Tuning signal thresholds, overlapping waste estimates, severity and guard behavior |
+| `gitspend-privacy-guard` | Checking metadata-only handling from parser or hook input through local outputs and license requests |
+| `gitspend-release` | Preparing pure-Go releases, verifying platform coverage, archive contents and checksums |
+| `gitspend-license` | Maintaining activation, validation, offline entitlement policy, free previews and Pro gates |
